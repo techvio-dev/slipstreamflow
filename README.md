@@ -56,6 +56,32 @@ uv pip compile --python-version 3.11 --python-platform x86_64-manylinux_2_28 \
   --no-annotate requirements-hpc.in -o requirements-hpc.lock
 ```
 
+### CAMD AMD MI210
+
+On CAMD nodes with ROCm 6.3, use the separate PyTorch `2.7.1+rocm6.3` environment:
+
+```bash
+make setup-rocm
+make test pilot-one PYTHON=.venv-rocm/bin/python
+```
+
+Inside a Slurm MI210 allocation, check that PyTorch sees the card:
+
+```bash
+.venv-rocm/bin/python -c 'import torch; assert torch.version.hip and torch.cuda.is_available(); print(torch.__version__, torch.cuda.get_device_name(0))'
+```
+
+Use `.venv-rocm/bin/python` to run the PyTorch trainers in the allocation. The Kin-XGBoost
+baseline uses CPU on CAMD. The grid launcher below targets the original NVIDIA cluster.
+Use the same hardware and software environment for performance comparisons.
+
+To refresh the AMD lock:
+
+```bash
+uv pip compile --python-version 3.11 --python-platform x86_64-manylinux_2_28 \
+  --no-annotate requirements-rocm.in -o requirements-rocm.lock
+```
+
 ## Reproduce the pilot
 See `PILOT_REPORT.md §8`.
 
