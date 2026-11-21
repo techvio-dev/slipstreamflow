@@ -1,0 +1,163 @@
+<title>SlipstreamFlow Pilot Demos</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  /* Layout: a single reading column of "timing-screen" panels; figures sit on white plates so the
+     matplotlib output reads identically in both themes. Accent = F1 timing purple (fastest sector). */
+  :root {
+    --bg: #f3f4f7;
+    --panel: #ffffff;
+    --ink: #151a2d;
+    --muted: #5b6275;
+    --rule: #dfe2ea;
+    --purple: #6b2fd6;
+    --green: #138a43;
+    --yellow: #a87400;
+    --plate: #ffffff;
+    --display: "Titillium Web", "Segoe UI", system-ui, sans-serif;
+    --body: "Inter", system-ui, -apple-system, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1220; --panel: #171b2d; --ink: #e8eaf2; --muted: #a2a8bd; --rule: #2a3049;
+      --purple: #a98bff; --green: #43c47a; --yellow: #e0b44c; --plate: #ffffff; color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1220; --panel: #171b2d; --ink: #e8eaf2; --muted: #a2a8bd; --rule: #2a3049;
+    --purple: #a98bff; --green: #43c47a; --yellow: #e0b44c; --plate: #ffffff; color-scheme: dark;
+  }
+  body {
+    background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.55;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 28px 56px;
+  }
+  .wrap { max-width: 1040px; margin: 0 auto; display: grid; gap: 28px; }
+  header { display: grid; gap: 10px; }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(30px, 5vw, 44px); line-height: 1.08; margin: 0; text-wrap: balance; }
+  h2 { font-family: var(--display); font-weight: 700; font-size: 24px; margin: 0; text-wrap: balance; }
+  h3 { font-family: var(--display); font-weight: 600; font-size: 18px; margin: 0; }
+  p { margin: 0; max-width: 68ch; }
+  .lede { color: var(--muted); font-size: 16px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+  .tile { background: var(--panel); border: 1px solid var(--rule); border-radius: 10px; padding: 14px 16px; display: grid; gap: 4px; }
+  .tile b { font-family: var(--mono); font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .tile span { color: var(--muted); font-size: 13px; }
+  .tile.best b { color: var(--purple); }
+  section { background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; padding: 22px; display: grid; gap: 14px; min-width: 0; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; }
+  figure { margin: 0; display: grid; gap: 8px; min-width: 0; }
+  figure img { background: var(--plate); border: 1px solid var(--rule); border-radius: 8px; width: 100%; height: auto; display: block; }
+  figcaption { color: var(--muted); font-size: 13px; }
+  .pill { display: inline-block; font-family: var(--mono); font-size: 12px; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; }
+  .pass { color: var(--green); } .fail { color: var(--yellow); } .best { color: var(--purple); }
+  .tablewrap { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  th { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  td.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  tr.top td { color: var(--purple); font-weight: 600; }
+  ul { margin: 0; padding-left: 20px; display: grid; gap: 6px; max-width: 70ch; }
+  footer { color: var(--muted); font-size: 13px; display: grid; gap: 6px; }
+  a { color: var(--purple); }
+  :focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+</style>
+
+<div class="wrap">
+  <header>
+    <div class="eyebrow">AI2210 custom project · feasibility pilot · 10 Grands Prix 2023–2025</div>
+    <h1>Do Formula 1 rivals predict each other?</h1>
+    <p class="lede">Given 4 seconds of a close duel, three models trained from scratch forecast the next 8 seconds. These pages show what the pilot data look like, what the models predict, and what the controlled arena taught us about reading the result.</p>
+  </header>
+
+  <div class="tiles">
+    <div class="tile"><b>±0.036 s</b><span>gap accuracy vs official timing loops (≈2.7 m)</span></div>
+    <div class="tile"><b>4.17 Hz</b><span>all 20 cars sampled at the same instants</span></div>
+    <div class="tile"><b>~17k</b><span>prefix-qualified duel windows per race</span></div>
+    <div class="tile best"><b>0.300</b><span>best validation energy score (SlipstreamFlow)</span></div>
+    <div class="tile"><b>76 GPU-h</b><span>measured cost of the full 2018–2025 study</span></div>
+  </div>
+
+  <section id="overtake">
+    <h2>Demo 1 · an overtake at Monza</h2>
+    <p id="case-overtake">Italian Grand Prix 2024, lap 25: Albon is 0.07 s behind Bottas at the end of the main straight and passes him into the first chicane. Solid lines are the 4 observed seconds; dotted lines are what happened next.</p>
+    <div class="grid2">
+      <figure><img src="img/demo_overtake_trackmap.png" alt="Track map of Monza with the leader and follower paths during the duel"><figcaption>Where the duel happens. Orange dots mark braking zones from the qualifying reference lap.</figcaption></figure>
+      <figure><img src="img/demo_overtake.gif" alt="Animated replay of the two cars with the forecast cloud of twenty SlipstreamFlow samples"><figcaption>Replay at 4 frames per second. After t = 0 the faint dots are 20 SlipstreamFlow samples of where each car will be.</figcaption></figure>
+    </div>
+    <figure><img src="img/demo_overtake_forecasts.png" alt="Forecast fan charts for the three models and the signed gap"><figcaption>Left: the leader's progress relative to the physics extrapolation, 20 samples per model against the truth. Right: the signed gap; crossing zero means the order swapped. Only the two joint models forecast both cars.</figcaption></figure>
+    <figure><img src="img/demo_overtake_speeds.png" alt="Speed traces of both cars with forecast samples"><figcaption>Speeds: observed prefix, true future and the SlipstreamFlow speed samples for the leader.</figcaption></figure>
+  </section>
+
+  <section id="held">
+    <h2>Demo 2 · an attack that was held</h2>
+    <p id="case-held">British Grand Prix 2024, lap 17: Pérez is 0.33 s behind Ricciardo and closes in, but Ricciardo stays ahead. "Closed but held" is the outcome in about one window in five.</p>
+    <figure><img src="img/demo_attack_held_forecasts.png" alt="Forecasts for a closed-but-held attack"><figcaption>Same layout as Demo 1.</figcaption></figure>
+  </section>
+
+  <section id="quiet">
+    <h2>Demo 3 · quiet following</h2>
+    <p id="case-quiet">British Grand Prix 2024, lap 5: Ricciardo sits 0.42 s behind Zhou without attacking. About half of all windows look like this, which is why averaged scores move only a little.</p>
+    <figure><img src="img/demo_quiet_following_forecasts.png" alt="Forecasts for a quiet following window"><figcaption>Same layout as Demo 1.</figcaption></figure>
+  </section>
+
+  <section id="scores">
+    <h2>How the three models compare</h2>
+    <div class="tablewrap">
+      <table>
+        <thead><tr><th>model (leader as ego)</th><th>energy score ↓</th><th>seeds 0 / 1 / 2</th><th>median 8 s error</th><th>spread / skill</th><th>sample cost (K=20)</th></tr></thead>
+        <tbody>
+          <tr><td>Kin-XGBoost · rival history</td><td class="num">0.337</td><td class="num">0.337 / 0.338 / 0.335</td><td class="num">8.0 m</td><td class="num">1.20</td><td class="num">0.015 ms</td></tr>
+          <tr><td>Kin-XGBoost · summary only</td><td class="num">0.340</td><td class="num">0.340 / 0.336 / 0.341</td><td class="num">8.0 m</td><td class="num">1.21</td><td class="num">0.013 ms</td></tr>
+          <tr><td>ST-GNN-SSM · rival history</td><td class="num">0.371</td><td class="num">0.372 / 0.362 / –</td><td class="num">7.0 m</td><td class="num">1.01</td><td class="num">0.78 ms</td></tr>
+          <tr><td>ST-GNN-SSM · summary only</td><td class="num">0.393</td><td class="num">0.393 / 0.371 / 0.363</td><td class="num">6.9 m</td><td class="num">1.26</td><td class="num">0.22 ms</td></tr>
+          <tr class="top"><td>SlipstreamFlow · rival history</td><td class="num">0.293</td><td class="num">0.292 / running</td><td class="num">6.0 m</td><td class="num">0.94</td><td class="num">5.96 ms</td></tr>
+          <tr><td>SlipstreamFlow · summary only</td><td class="num">0.296</td><td class="num">0.295 / running</td><td class="num">6.0 m</td><td class="num">1.06</td><td class="num">5.43 ms</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="lede">Pilot runs on an RTX 5000 Ada with early stopping and a sampling temperature chosen on validation, trained on 80k windows and scored on the same 4,096 validation windows. Spread/skill near 1 means the stated uncertainty matches the actual error.</p>
+    <figure><img src="img/val_es_by_horizon.png" alt="Energy score by forecast horizon and rank histograms of the 8-second forecast"><figcaption>Left: error grows with the horizon for every model; solid = with rival history, dashed = summary only. Right: where the true 8-second position falls among the 20 samples. All three models show a U shape: the truth lands outside the sampled range 2–3 times more often than it should, so the tails are too narrow. This is the first calibration target for the full study.</figcaption></figure>
+  </section>
+
+  <section id="small">
+    <h2>Why the rival effect looks small</h2>
+    <ul>
+      <li>Over 8 seconds, most of a car's future is fixed by its own speed and the corners ahead. A rival can change braking points and lines, but only in a minority of moments.</li>
+      <li>About half of all windows are quiet following. Averaging over them dilutes the moments where the rival matters, so the full study also scores braking zones, sub-0.5 s gaps and the overtake probability separately.</li>
+      <li>At pilot scale the rival effect is the same size as seed-to-seed noise. For Kin-XGBoost the rival-versus-summary difference is about 0.7%, with a spread across seeds of about 0.6%. For ST-GNN-SSM the seed spread is about ±4%.</li>
+      <li>So the pilot cannot yet say whether rivals matter. The full study uses 27 times more training data, three seeds per model and paired, race-clustered tests on 415k test windows.</li>
+      <li>Even two cars that never interact show a small "rival gain" in duel data, because cars that stay close tend to be equally fast. The arena measures that floor (0.3–1%), and a real effect has to clear it.</li>
+    </ul>
+  </section>
+
+  <section id="audit">
+    <h2>Measurement audit</h2>
+    <div class="grid2">
+      <figure><img src="img/gap_residuals.png" alt="Histograms of gap error against the timing loops"><figcaption>Gap between two cars from position data, minus the gap measured by the official timing loops. <span class="pill pass">fused ±0.035 s</span> <span class="pill pass">causal ±0.038 s</span> <span class="pill fail">position only ±0.064 s</span></figcaption></figure>
+      <div style="display:grid; gap:10px; align-content:start">
+        <h3>What the data can and cannot do</h3>
+        <ul>
+          <li><span class="pill pass">pass</span> Gap and closing speed: accurate to a few metres.</li>
+          <li><span class="pill pass">pass</span> Overtakes: 85% of loop-confirmed passes show one clean order swap; 98% also appear in OpenF1.</li>
+          <li><span class="pill fail">fail</span> Lateral position: two cars side by side during real passes are 2.7 cm apart in the feed, so the feed is snapped to one racing line. The study stays longitudinal.</li>
+          <li><span class="pill pass">pass</span> Leakage: inputs rebuilt from data cut at t0 match to within 0.015 mm.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="arena">
+    <h2>The arena: when does "rival information" mean interaction?</h2>
+    <p>A simulator calibrated on the 2023 Bahrain race runs three worlds: A, independent cars; B, a true coupling (dirty air, defending); C, hidden shared conditions. The same forecasting test runs in each world. A good test must stay silent in A.</p>
+    <figure><img src="img/arena_rejection_rates.png" alt="Rejection rates of each test in regimes A, B and C"><figcaption>Rejection rates at α = 0.05. Only the retrained summary-only contrast with a flexible model stays silent in world A. A linear model and the test-time placebo raise false alarms even when the cars never interact.</figcaption></figure>
+  </section>
+
+  <footer>
+    <div>Data: timing and telemetry generated with FastF1 and served by TracingInsights; OpenF1 for 2023 onward; TUMFTM racetrack-database for the lateral audit. All models are trained from scratch on this data.</div>
+    <div>Demo windows come from the 2024 validation races. The 2025 test races stay locked until model selection is frozen.</div>
+  </footer>
+</div>

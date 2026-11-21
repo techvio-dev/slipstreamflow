@@ -1,0 +1,35 @@
+{
+ "run": "kinxgb_summary_L2F_s1",
+ "data": "full",
+ "n_train": 1842028,
+ "n_val": 448003,
+ "args": {
+  "data": "full",
+  "family": "kinxgb",
+  "variant": "summary",
+  "direction": "L2F",
+  "seed": 1,
+  "max_epochs": 30,
+  "patience": 4,
+  "min_frac": 0.6,
+  "hours": 3.0,
+  "bs": 1024,
+  "clip": 1.0,
+  "n_val_eval": 4096,
+  "K": 20,
+  "placebo": -1,
+  "ghost": false,
+  "subset": "all"
+ },
+ "train_s": 600.4444272518158,
+ "val": {
+  "energy_score_fair": 0.37651358923390854,
+  "energy_score_se": 0.014046750986956277,
+  "mae_median_8s_m": 10.499191284179688,
+  "spread_skill_8s": 1.6183037757873535,
+  "log_loss_4c": 0.95347044442611,
+  "brier_4c": 0.5610497371387406,
+  "log_loss_base_rate": 1.1298966865949103
+ },
+ "wall_s": 644.3
+}

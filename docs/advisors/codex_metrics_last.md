@@ -1,0 +1,3 @@
+Created exactly the two requested files: [metrics.py](/Users/abdelmonaimbounite/Downloads/f1-project/src/eval/metrics.py) and [test_metrics.py](/Users/abdelmonaimbounite/Downloads/f1-project/tests/test_metrics.py).
+
+Implemented the energy and variogram scores, classification metrics, generative diagnostics, and cluster/placebo inference helpers. Verification: `python -m pytest -q tests/test_metrics.py` — **9 passed** in 1.83s.

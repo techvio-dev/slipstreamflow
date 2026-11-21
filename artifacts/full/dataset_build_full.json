@@ -1,0 +1,1574 @@
+{
+ "events": "full",
+ "n_races": 173,
+ "errors": [
+  {
+   "race_id": "2018_Bahrain",
+   "split": "train",
+   "error": "KeyError: 'tel'"
+  },
+  {
+   "race_id": "2018_Australian",
+   "split": "train",
+   "error": "RuntimeError: 2018_Australian: no position data in the archive (X/Y missing) - race skipped"
+  }
+ ],
+ "windows_by_split": {
+  "holdout": 79693.0,
+  "test": 461074.0,
+  "train": 1842028.0,
+  "val": 448003.0
+ },
+ "wall_s": 144.5,
+ "rows": [
+  {
+   "race_id": "2018_Bahrain",
+   "split": "train",
+   "error": "KeyError: 'tel'"
+  },
+  {
+   "race_id": "2018_Australian",
+   "split": "train",
+   "error": "RuntimeError: 2018_Australian: no position data in the archive (X/Y missing) - race skipped"
+  },
+  {
+   "race_id": "2018_UnitedStates",
+   "split": "train",
+   "windows": 1878,
+   "battles": 1069,
+   "overtake_windows": 965,
+   "ref_source": "qualifying",
+   "wall_s": 6.2
+  },
+  {
+   "race_id": "2018_Japanese",
+   "split": "train",
+   "windows": 2542,
+   "battles": 1201,
+   "overtake_windows": 1138,
+   "ref_source": "qualifying",
+   "wall_s": 6.4
+  },
+  {
+   "race_id": "2018_Belgian",
+   "split": "train",
+   "windows": 5228,
+   "battles": 76,
+   "overtake_windows": 470,
+   "ref_source": "qualifying",
+   "wall_s": 8.2
+  },
+  {
+   "race_id": "2018_Spanish",
+   "split": "holdout",
+   "windows": 7640,
+   "battles": 70,
+   "overtake_windows": 97,
+   "ref_source": "qualifying",
+   "wall_s": 11.7
+  },
+  {
+   "race_id": "2019_Canadian",
+   "split": "train",
+   "windows": 8151,
+   "battles": 88,
+   "overtake_windows": 180,
+   "ref_source": "qualifying",
+   "wall_s": 12.2
+  },
+  {
+   "race_id": "2018_Russian",
+   "split": "train",
+   "windows": 8977,
+   "battles": 108,
+   "overtake_windows": 300,
+   "ref_source": "qualifying",
+   "wall_s": 12.5
+  },
+  {
+   "race_id": "2019_Chinese",
+   "split": "train",
+   "windows": 9139,
+   "battles": 79,
+   "overtake_windows": 330,
+   "ref_source": "qualifying",
+   "wall_s": 13.2
+  },
+  {
+   "race_id": "2018_Austrian",
+   "split": "train",
+   "windows": 11710,
+   "battles": 88,
+   "overtake_windows": 276,
+   "ref_source": "qualifying",
+   "wall_s": 14.0
+  },
+  {
+   "race_id": "2018_Hungarian",
+   "split": "train",
+   "windows": 9699,
+   "battles": 86,
+   "overtake_windows": 174,
+   "ref_source": "qualifying",
+   "wall_s": 14.6
+  },
+  {
+   "race_id": "2018_Azerbaijan",
+   "split": "train",
+   "windows": 10016,
+   "battles": 149,
+   "overtake_windows": 617,
+   "ref_source": "qualifying",
+   "wall_s": 14.8
+  },
+  {
+   "race_id": "2019_Azerbaijan",
+   "split": "train",
+   "windows": 11211,
+   "battles": 134,
+   "overtake_windows": 618,
+   "ref_source": "qualifying",
+   "wall_s": 14.9
+  },
+  {
+   "race_id": "2019_Austrian",
+   "split": "train",
+   "windows": 11894,
+   "battles": 95,
+   "overtake_windows": 323,
+   "ref_source": "qualifying",
+   "wall_s": 15.1
+  },
+  {
+   "race_id": "2018_French",
+   "split": "train",
+   "windows": 11569,
+   "battles": 103,
+   "overtake_windows": 393,
+   "ref_source": "qualifying",
+   "wall_s": 15.3
+  },
+  {
+   "race_id": "2018_Canadian",
+   "split": "train",
+   "windows": 11353,
+   "battles": 112,
+   "overtake_windows": 143,
+   "ref_source": "qualifying",
+   "wall_s": 15.4
+  },
+  {
+   "race_id": "2018_Italian",
+   "split": "train",
+   "windows": 14485,
+   "battles": 96,
+   "overtake_windows": 423,
+   "ref_source": "qualifying",
+   "wall_s": 15.5
+  },
+  {
+   "race_id": "2018_AbuDhabi",
+   "split": "train",
+   "windows": 11044,
+   "battles": 114,
+   "overtake_windows": 394,
+   "ref_source": "qualifying",
+   "wall_s": 15.7
+  },
+  {
+   "race_id": "2019_Australian",
+   "split": "train",
+   "windows": 13534,
+   "battles": 59,
+   "overtake_windows": 119,
+   "ref_source": "qualifying",
+   "wall_s": 16.0
+  },
+  {
+   "race_id": "2019_German",
+   "split": "train",
+   "windows": 11855,
+   "battles": 248,
+   "overtake_windows": 889,
+   "ref_source": "qualifying",
+   "wall_s": 16.6
+  },
+  {
+   "race_id": "2019_French",
+   "split": "train",
+   "windows": 13371,
+   "battles": 83,
+   "overtake_windows": 249,
+   "ref_source": "qualifying",
+   "wall_s": 16.8
+  },
+  {
+   "race_id": "2018_British",
+   "split": "train",
+   "windows": 14064,
+   "battles": 138,
+   "overtake_windows": 362,
+   "ref_source": "qualifying",
+   "wall_s": 16.9
+  },
+  {
+   "race_id": "2018_Mexican",
+   "split": "train",
+   "windows": 13134,
+   "battles": 143,
+   "overtake_windows": 501,
+   "ref_source": "qualifying",
+   "wall_s": 18.1
+  },
+  {
+   "race_id": "2019_Spanish",
+   "split": "holdout",
+   "windows": 13372,
+   "battles": 120,
+   "overtake_windows": 216,
+   "ref_source": "qualifying",
+   "wall_s": 18.1
+  },
+  {
+   "race_id": "2019_Belgian",
+   "split": "train",
+   "windows": 16717,
+   "battles": 160,
+   "overtake_windows": 624,
+   "ref_source": "qualifying",
+   "wall_s": 19.1
+  },
+  {
+   "race_id": "2019_Bahrain",
+   "split": "train",
+   "windows": 14836,
+   "battles": 156,
+   "overtake_windows": 816,
+   "ref_source": "qualifying",
+   "wall_s": 19.4
+  },
+  {
+   "race_id": "2019_Italian",
+   "split": "train",
+   "windows": 12542,
+   "battles": 116,
+   "overtake_windows": 471,
+   "ref_source": "qualifying",
+   "wall_s": 13.9
+  },
+  {
+   "race_id": "2018_Singapore",
+   "split": "train",
+   "windows": 12627,
+   "battles": 117,
+   "overtake_windows": 176,
+   "ref_source": "qualifying",
+   "wall_s": 20.3
+  },
+  {
+   "race_id": "2018_German",
+   "split": "train",
+   "windows": 17085,
+   "battles": 158,
+   "overtake_windows": 658,
+   "ref_source": "qualifying",
+   "wall_s": 20.7
+  },
+  {
+   "race_id": "2019_British",
+   "split": "train",
+   "windows": 19765,
+   "battles": 123,
+   "overtake_windows": 407,
+   "ref_source": "qualifying",
+   "wall_s": 21.1
+  },
+  {
+   "race_id": "2018_Brazilian",
+   "split": "train",
+   "windows": 20413,
+   "battles": 162,
+   "overtake_windows": 403,
+   "ref_source": "qualifying",
+   "wall_s": 23.0
+  },
+  {
+   "race_id": "2019_Hungarian",
+   "split": "train",
+   "windows": 19966,
+   "battles": 97,
+   "overtake_windows": 211,
+   "ref_source": "qualifying",
+   "wall_s": 25.1
+  },
+  {
+   "race_id": "2018_Monaco",
+   "split": "train",
+   "windows": 19015,
+   "battles": 154,
+   "overtake_windows": 138,
+   "ref_source": "qualifying",
+   "wall_s": 26.0
+  },
+  {
+   "race_id": "2019_Mexican",
+   "split": "train",
+   "windows": 9605,
+   "battles": 128,
+   "overtake_windows": 575,
+   "ref_source": "qualifying",
+   "wall_s": 14.6
+  },
+  {
+   "race_id": "2018_Chinese",
+   "split": "train",
+   "windows": 21793,
+   "battles": 124,
+   "overtake_windows": 466,
+   "ref_source": "qualifying",
+   "wall_s": 27.1
+  },
+  {
+   "race_id": "2019_Russian",
+   "split": "train",
+   "windows": 16593,
+   "battles": 86,
+   "overtake_windows": 260,
+   "ref_source": "qualifying",
+   "wall_s": 20.2
+  },
+  {
+   "race_id": "2019_UnitedStates",
+   "split": "train",
+   "windows": 12613,
+   "battles": 107,
+   "overtake_windows": 477,
+   "ref_source": "qualifying",
+   "wall_s": 17.5
+  },
+  {
+   "race_id": "2019_Japanese",
+   "split": "train",
+   "windows": 16948,
+   "battles": 152,
+   "overtake_windows": 532,
+   "ref_source": "qualifying",
+   "wall_s": 19.2
+  },
+  {
+   "race_id": "2020_Tuscan",
+   "split": "train",
+   "windows": 6932,
+   "battles": 151,
+   "overtake_windows": 324,
+   "ref_source": "qualifying",
+   "wall_s": 15.4
+  },
+  {
+   "race_id": "2021_Belgian",
+   "split": "train",
+   "windows": 545,
+   "battles": 38,
+   "overtake_windows": 11,
+   "ref_source": "qualifying",
+   "wall_s": 0.9
+  },
+  {
+   "race_id": "2019_Monaco",
+   "split": "train",
+   "windows": 25388,
+   "battles": 131,
+   "overtake_windows": 89,
+   "ref_source": "qualifying",
+   "wall_s": 32.9
+  },
+  {
+   "race_id": "2019_AbuDhabi",
+   "split": "train",
+   "windows": 14466,
+   "battles": 138,
+   "overtake_windows": 584,
+   "ref_source": "qualifying",
+   "wall_s": 19.0
+  },
+  {
+   "race_id": "2020_Turkish",
+   "split": "train",
+   "windows": 9050,
+   "battles": 103,
+   "overtake_windows": 314,
+   "ref_source": "qualifying",
+   "wall_s": 16.3
+  },
+  {
+   "race_id": "2020_Austrian",
+   "split": "train",
+   "windows": 16788,
+   "battles": 575,
+   "overtake_windows": 477,
+   "ref_source": "qualifying",
+   "wall_s": 20.0
+  },
+  {
+   "race_id": "2019_Brazilian",
+   "split": "train",
+   "windows": 16943,
+   "battles": 263,
+   "overtake_windows": 558,
+   "ref_source": "qualifying",
+   "wall_s": 21.3
+  },
+  {
+   "race_id": "2020_Styrian",
+   "split": "train",
+   "windows": 17607,
+   "battles": 90,
+   "overtake_windows": 461,
+   "ref_source": "qualifying",
+   "wall_s": 20.3
+  },
+  {
+   "race_id": "2020_Belgian",
+   "split": "train",
+   "windows": 16806,
+   "battles": 102,
+   "overtake_windows": 292,
+   "ref_source": "qualifying",
+   "wall_s": 19.8
+  },
+  {
+   "race_id": "2020_Hungarian",
+   "split": "train",
+   "windows": 14691,
+   "battles": 113,
+   "overtake_windows": 398,
+   "ref_source": "qualifying",
+   "wall_s": 21.1
+  },
+  {
+   "race_id": "2020_Russian",
+   "split": "train",
+   "windows": 13666,
+   "battles": 83,
+   "overtake_windows": 342,
+   "ref_source": "qualifying",
+   "wall_s": 19.4
+  },
+  {
+   "race_id": "2020_EmiliaRomagna",
+   "split": "train",
+   "windows": 13634,
+   "battles": 69,
+   "overtake_windows": 81,
+   "ref_source": "qualifying",
+   "wall_s": 18.0
+  },
+  {
+   "race_id": "2020_Spanish",
+   "split": "holdout",
+   "windows": 14936,
+   "battles": 112,
+   "overtake_windows": 295,
+   "ref_source": "qualifying",
+   "wall_s": 20.8
+  },
+  {
+   "race_id": "2020_70thAnniversary",
+   "split": "train",
+   "windows": 18545,
+   "battles": 98,
+   "overtake_windows": 255,
+   "ref_source": "qualifying",
+   "wall_s": 21.7
+  },
+  {
+   "race_id": "2021_Bahrain",
+   "split": "train",
+   "windows": 11650,
+   "battles": 150,
+   "overtake_windows": 634,
+   "ref_source": "qualifying",
+   "wall_s": 16.9
+  },
+  {
+   "race_id": "2020_British",
+   "split": "train",
+   "windows": 19068,
+   "battles": 78,
+   "overtake_windows": 269,
+   "ref_source": "qualifying",
+   "wall_s": 23.1
+  },
+  {
+   "race_id": "2020_Eifel",
+   "split": "train",
+   "windows": 16885,
+   "battles": 123,
+   "overtake_windows": 506,
+   "ref_source": "qualifying",
+   "wall_s": 21.9
+  },
+  {
+   "race_id": "2020_Portuguese",
+   "split": "train",
+   "windows": 19254,
+   "battles": 126,
+   "overtake_windows": 567,
+   "ref_source": "qualifying",
+   "wall_s": 24.4
+  },
+  {
+   "race_id": "2021_Portuguese",
+   "split": "train",
+   "windows": 13894,
+   "battles": 119,
+   "overtake_windows": 383,
+   "ref_source": "qualifying",
+   "wall_s": 20.2
+  },
+  {
+   "race_id": "2020_AbuDhabi",
+   "split": "train",
+   "windows": 14757,
+   "battles": 79,
+   "overtake_windows": 324,
+   "ref_source": "qualifying",
+   "wall_s": 21.2
+  },
+  {
+   "race_id": "2021_Monaco",
+   "split": "train",
+   "windows": 9873,
+   "battles": 66,
+   "overtake_windows": 59,
+   "ref_source": "qualifying",
+   "wall_s": 16.5
+  },
+  {
+   "race_id": "2022_SaudiArabian",
+   "split": "train",
+   "windows": 3138,
+   "battles": 1732,
+   "overtake_windows": 1492,
+   "ref_source": "qualifying",
+   "wall_s": 6.2
+  },
+  {
+   "race_id": "2019_Singapore",
+   "split": "train",
+   "windows": 26000,
+   "battles": 226,
+   "overtake_windows": 627,
+   "ref_source": "qualifying",
+   "wall_s": 36.9
+  },
+  {
+   "race_id": "2020_Bahrain",
+   "split": "train",
+   "windows": 12633,
+   "battles": 223,
+   "overtake_windows": 589,
+   "ref_source": "qualifying",
+   "wall_s": 24.8
+  },
+  {
+   "race_id": "2020_Italian",
+   "split": "train",
+   "windows": 23471,
+   "battles": 190,
+   "overtake_windows": 516,
+   "ref_source": "qualifying",
+   "wall_s": 28.3
+  },
+  {
+   "race_id": "2020_Sakhir",
+   "split": "train",
+   "windows": 20122,
+   "battles": 106,
+   "overtake_windows": 420,
+   "ref_source": "qualifying",
+   "wall_s": 24.6
+  },
+  {
+   "race_id": "2021_EmiliaRomagna",
+   "split": "train",
+   "windows": 15043,
+   "battles": 117,
+   "overtake_windows": 368,
+   "ref_source": "qualifying",
+   "wall_s": 24.4
+  },
+  {
+   "race_id": "2021_Styrian",
+   "split": "train",
+   "windows": 15188,
+   "battles": 85,
+   "overtake_windows": 256,
+   "ref_source": "qualifying",
+   "wall_s": 18.5
+  },
+  {
+   "race_id": "2021_Spanish",
+   "split": "holdout",
+   "windows": 17920,
+   "battles": 118,
+   "overtake_windows": 399,
+   "ref_source": "qualifying",
+   "wall_s": 23.7
+  },
+  {
+   "race_id": "2021_Azerbaijan",
+   "split": "train",
+   "windows": 13005,
+   "battles": 161,
+   "overtake_windows": 388,
+   "ref_source": "qualifying",
+   "wall_s": 22.3
+  },
+  {
+   "race_id": "2021_MexicoCity",
+   "split": "train",
+   "windows": 8532,
+   "battles": 64,
+   "overtake_windows": 206,
+   "ref_source": "qualifying",
+   "wall_s": 15.0
+  },
+  {
+   "race_id": "2021_French",
+   "split": "train",
+   "windows": 18361,
+   "battles": 112,
+   "overtake_windows": 487,
+   "ref_source": "qualifying",
+   "wall_s": 23.2
+  },
+  {
+   "race_id": "2021_Italian",
+   "split": "train",
+   "windows": 15154,
+   "battles": 74,
+   "overtake_windows": 276,
+   "ref_source": "qualifying",
+   "wall_s": 17.8
+  },
+  {
+   "race_id": "2021_UnitedStates",
+   "split": "train",
+   "windows": 10400,
+   "battles": 84,
+   "overtake_windows": 276,
+   "ref_source": "qualifying",
+   "wall_s": 16.2
+  },
+  {
+   "race_id": "2021_Turkish",
+   "split": "train",
+   "windows": 10695,
+   "battles": 68,
+   "overtake_windows": 192,
+   "ref_source": "qualifying",
+   "wall_s": 16.6
+  },
+  {
+   "race_id": "2021_Austrian",
+   "split": "train",
+   "windows": 19834,
+   "battles": 92,
+   "overtake_windows": 400,
+   "ref_source": "qualifying",
+   "wall_s": 23.5
+  },
+  {
+   "race_id": "2021_Dutch",
+   "split": "train",
+   "windows": 15660,
+   "battles": 87,
+   "overtake_windows": 327,
+   "ref_source": "qualifying",
+   "wall_s": 20.4
+  },
+  {
+   "race_id": "2021_Hungarian",
+   "split": "train",
+   "windows": 14354,
+   "battles": 76,
+   "overtake_windows": 211,
+   "ref_source": "qualifying",
+   "wall_s": 21.9
+  },
+  {
+   "race_id": "2021_AbuDhabi",
+   "split": "train",
+   "windows": 12402,
+   "battles": 86,
+   "overtake_windows": 307,
+   "ref_source": "qualifying",
+   "wall_s": 17.0
+  },
+  {
+   "race_id": "2021_Qatar",
+   "split": "train",
+   "windows": 13558,
+   "battles": 149,
+   "overtake_windows": 337,
+   "ref_source": "qualifying",
+   "wall_s": 18.0
+  },
+  {
+   "race_id": "2021_British",
+   "split": "train",
+   "windows": 17232,
+   "battles": 149,
+   "overtake_windows": 404,
+   "ref_source": "qualifying",
+   "wall_s": 24.1
+  },
+  {
+   "race_id": "2021_SaudiArabian",
+   "split": "train",
+   "windows": 11349,
+   "battles": 226,
+   "overtake_windows": 450,
+   "ref_source": "qualifying",
+   "wall_s": 18.3
+  },
+  {
+   "race_id": "2021_S\u00e3oPaulo",
+   "split": "train",
+   "windows": 14029,
+   "battles": 173,
+   "overtake_windows": 748,
+   "ref_source": "qualifying",
+   "wall_s": 19.4
+  },
+  {
+   "race_id": "2022_Spanish",
+   "split": "holdout",
+   "windows": 10806,
+   "battles": 100,
+   "overtake_windows": 375,
+   "ref_source": "qualifying",
+   "wall_s": 16.6
+  },
+  {
+   "race_id": "2022_Azerbaijan",
+   "split": "train",
+   "windows": 11960,
+   "battles": 70,
+   "overtake_windows": 175,
+   "ref_source": "qualifying",
+   "wall_s": 16.4
+  },
+  {
+   "race_id": "2022_Bahrain",
+   "split": "train",
+   "windows": 16654,
+   "battles": 133,
+   "overtake_windows": 564,
+   "ref_source": "qualifying",
+   "wall_s": 22.7
+  },
+  {
+   "race_id": "2022_EmiliaRomagna",
+   "split": "train",
+   "windows": 18287,
+   "battles": 72,
+   "overtake_windows": 184,
+   "ref_source": "qualifying",
+   "wall_s": 22.9
+  },
+  {
+   "race_id": "2022_Miami",
+   "split": "train",
+   "windows": 18862,
+   "battles": 125,
+   "overtake_windows": 560,
+   "ref_source": "qualifying",
+   "wall_s": 23.5
+  },
+  {
+   "race_id": "2022_Japanese",
+   "split": "train",
+   "windows": 9884,
+   "battles": 465,
+   "overtake_windows": 392,
+   "ref_source": "qualifying",
+   "wall_s": 16.3
+  },
+  {
+   "race_id": "2023_Bahrain",
+   "split": "train",
+   "windows": 14199,
+   "battles": 80,
+   "overtake_windows": 247,
+   "ref_source": "qualifying",
+   "wall_s": 13.8
+  },
+  {
+   "race_id": "2022_Australian",
+   "split": "train",
+   "windows": 24302,
+   "battles": 124,
+   "overtake_windows": 305,
+   "ref_source": "qualifying",
+   "wall_s": 27.6
+  },
+  {
+   "race_id": "2021_Russian",
+   "split": "train",
+   "windows": 26538,
+   "battles": 149,
+   "overtake_windows": 581,
+   "ref_source": "qualifying",
+   "wall_s": 31.6
+  },
+  {
+   "race_id": "2022_Italian",
+   "split": "train",
+   "windows": 19870,
+   "battles": 109,
+   "overtake_windows": 478,
+   "ref_source": "qualifying",
+   "wall_s": 20.5
+  },
+  {
+   "race_id": "2022_Hungarian",
+   "split": "train",
+   "windows": 15624,
+   "battles": 126,
+   "overtake_windows": 507,
+   "ref_source": "qualifying",
+   "wall_s": 22.1
+  },
+  {
+   "race_id": "2022_Austrian",
+   "split": "train",
+   "windows": 21463,
+   "battles": 132,
+   "overtake_windows": 597,
+   "ref_source": "qualifying",
+   "wall_s": 24.0
+  },
+  {
+   "race_id": "2022_Belgian",
+   "split": "train",
+   "windows": 19737,
+   "battles": 131,
+   "overtake_windows": 592,
+   "ref_source": "qualifying",
+   "wall_s": 22.9
+  },
+  {
+   "race_id": "2022_Dutch",
+   "split": "train",
+   "windows": 17495,
+   "battles": 92,
+   "overtake_windows": 188,
+   "ref_source": "qualifying",
+   "wall_s": 23.0
+  },
+  {
+   "race_id": "2022_Singapore",
+   "split": "train",
+   "windows": 14364,
+   "battles": 89,
+   "overtake_windows": 332,
+   "ref_source": "qualifying",
+   "wall_s": 22.0
+  },
+  {
+   "race_id": "2022_MexicoCity",
+   "split": "train",
+   "windows": 12703,
+   "battles": 81,
+   "overtake_windows": 262,
+   "ref_source": "qualifying",
+   "wall_s": 18.7
+  },
+  {
+   "race_id": "2022_French",
+   "split": "train",
+   "windows": 22133,
+   "battles": 78,
+   "overtake_windows": 288,
+   "ref_source": "qualifying",
+   "wall_s": 25.4
+  },
+  {
+   "race_id": "2022_British",
+   "split": "train",
+   "windows": 20244,
+   "battles": 148,
+   "overtake_windows": 483,
+   "ref_source": "qualifying",
+   "wall_s": 27.2
+  },
+  {
+   "race_id": "2022_Canadian",
+   "split": "train",
+   "windows": 23811,
+   "battles": 114,
+   "overtake_windows": 379,
+   "ref_source": "qualifying",
+   "wall_s": 28.4
+  },
+  {
+   "race_id": "2022_AbuDhabi",
+   "split": "train",
+   "windows": 15429,
+   "battles": 117,
+   "overtake_windows": 668,
+   "ref_source": "qualifying",
+   "wall_s": 19.2
+  },
+  {
+   "race_id": "2022_S\u00e3oPaulo",
+   "split": "train",
+   "windows": 14871,
+   "battles": 171,
+   "overtake_windows": 766,
+   "ref_source": "qualifying",
+   "wall_s": 20.2
+  },
+  {
+   "race_id": "2022_Monaco",
+   "split": "train",
+   "windows": 21001,
+   "battles": 137,
+   "overtake_windows": 489,
+   "ref_source": "qualifying",
+   "wall_s": 29.5
+  },
+  {
+   "race_id": "2023_SaudiArabian",
+   "split": "train",
+   "windows": 18348,
+   "battles": 94,
+   "overtake_windows": 409,
+   "ref_source": "qualifying",
+   "wall_s": 20.3
+  },
+  {
+   "race_id": "2023_Hungarian",
+   "split": "train",
+   "windows": 11402,
+   "battles": 80,
+   "overtake_windows": 177,
+   "ref_source": "qualifying",
+   "wall_s": 17.0
+  },
+  {
+   "race_id": "2023_Spanish",
+   "split": "holdout",
+   "windows": 15019,
+   "battles": 118,
+   "overtake_windows": 490,
+   "ref_source": "qualifying",
+   "wall_s": 19.3
+  },
+  {
+   "race_id": "2023_British",
+   "split": "train",
+   "windows": 21506,
+   "battles": 84,
+   "overtake_windows": 234,
+   "ref_source": "qualifying",
+   "wall_s": 19.6
+  },
+  {
+   "race_id": "2023_Austrian",
+   "split": "train",
+   "windows": 17299,
+   "battles": 106,
+   "overtake_windows": 680,
+   "ref_source": "qualifying",
+   "wall_s": 20.5
+  },
+  {
+   "race_id": "2023_Japanese",
+   "split": "train",
+   "windows": 9935,
+   "battles": 106,
+   "overtake_windows": 277,
+   "ref_source": "qualifying",
+   "wall_s": 14.0
+  },
+  {
+   "race_id": "2022_UnitedStates",
+   "split": "train",
+   "windows": 22608,
+   "battles": 164,
+   "overtake_windows": 767,
+   "ref_source": "qualifying",
+   "wall_s": 29.3
+  },
+  {
+   "race_id": "2023_Italian",
+   "split": "train",
+   "windows": 22672,
+   "battles": 86,
+   "overtake_windows": 711,
+   "ref_source": "qualifying",
+   "wall_s": 18.4
+  },
+  {
+   "race_id": "2023_Miami",
+   "split": "train",
+   "windows": 22791,
+   "battles": 113,
+   "overtake_windows": 528,
+   "ref_source": "qualifying",
+   "wall_s": 26.7
+  },
+  {
+   "race_id": "2023_Belgian",
+   "split": "train",
+   "windows": 19581,
+   "battles": 116,
+   "overtake_windows": 582,
+   "ref_source": "qualifying",
+   "wall_s": 22.0
+  },
+  {
+   "race_id": "2023_Monaco",
+   "split": "train",
+   "windows": 19265,
+   "battles": 98,
+   "overtake_windows": 346,
+   "ref_source": "qualifying",
+   "wall_s": 27.6
+  },
+  {
+   "race_id": "2023_Qatar",
+   "split": "train",
+   "windows": 13330,
+   "battles": 111,
+   "overtake_windows": 388,
+   "ref_source": "qualifying",
+   "wall_s": 17.0
+  },
+  {
+   "race_id": "2024_Australian",
+   "split": "val",
+   "windows": 12840,
+   "battles": 112,
+   "overtake_windows": 423,
+   "ref_source": "qualifying",
+   "wall_s": 15.1
+  },
+  {
+   "race_id": "2023_Azerbaijan",
+   "split": "train",
+   "windows": 25719,
+   "battles": 90,
+   "overtake_windows": 283,
+   "ref_source": "qualifying",
+   "wall_s": 30.0
+  },
+  {
+   "race_id": "2023_UnitedStates",
+   "split": "train",
+   "windows": 13665,
+   "battles": 118,
+   "overtake_windows": 490,
+   "ref_source": "qualifying",
+   "wall_s": 18.6
+  },
+  {
+   "race_id": "2023_S\u00e3oPaulo",
+   "split": "train",
+   "windows": 13488,
+   "battles": 108,
+   "overtake_windows": 550,
+   "ref_source": "qualifying",
+   "wall_s": 18.5
+  },
+  {
+   "race_id": "2023_Australian",
+   "split": "train",
+   "windows": 20308,
+   "battles": 244,
+   "overtake_windows": 554,
+   "ref_source": "qualifying",
+   "wall_s": 32.6
+  },
+  {
+   "race_id": "2024_Bahrain",
+   "split": "val",
+   "windows": 18103,
+   "battles": 75,
+   "overtake_windows": 264,
+   "ref_source": "qualifying",
+   "wall_s": 17.8
+  },
+  {
+   "race_id": "2023_AbuDhabi",
+   "split": "train",
+   "windows": 21814,
+   "battles": 136,
+   "overtake_windows": 658,
+   "ref_source": "qualifying",
+   "wall_s": 20.4
+  },
+  {
+   "race_id": "2024_British",
+   "split": "val",
+   "windows": 16096,
+   "battles": 75,
+   "overtake_windows": 205,
+   "ref_source": "qualifying",
+   "wall_s": 14.6
+  },
+  {
+   "race_id": "2023_Canadian",
+   "split": "train",
+   "windows": 28728,
+   "battles": 105,
+   "overtake_windows": 289,
+   "ref_source": "qualifying",
+   "wall_s": 33.6
+  },
+  {
+   "race_id": "2024_EmiliaRomagna",
+   "split": "val",
+   "windows": 15675,
+   "battles": 81,
+   "overtake_windows": 219,
+   "ref_source": "qualifying",
+   "wall_s": 19.4
+  },
+  {
+   "race_id": "2024_Italian",
+   "split": "val",
+   "windows": 15019,
+   "battles": 102,
+   "overtake_windows": 481,
+   "ref_source": "qualifying",
+   "wall_s": 12.3
+  },
+  {
+   "race_id": "2024_Japanese",
+   "split": "val",
+   "windows": 15554,
+   "battles": 128,
+   "overtake_windows": 490,
+   "ref_source": "qualifying",
+   "wall_s": 21.2
+  },
+  {
+   "race_id": "2024_Spanish",
+   "split": "val",
+   "windows": 14337,
+   "battles": 117,
+   "overtake_windows": 529,
+   "ref_source": "qualifying",
+   "wall_s": 18.7
+  },
+  {
+   "race_id": "2024_SaudiArabian",
+   "split": "val",
+   "windows": 22136,
+   "battles": 81,
+   "overtake_windows": 278,
+   "ref_source": "qualifying",
+   "wall_s": 23.8
+  },
+  {
+   "race_id": "2024_Austrian",
+   "split": "val",
+   "windows": 16706,
+   "battles": 95,
+   "overtake_windows": 536,
+   "ref_source": "qualifying",
+   "wall_s": 20.0
+  },
+  {
+   "race_id": "2023_Dutch",
+   "split": "train",
+   "windows": 21022,
+   "battles": 316,
+   "overtake_windows": 1244,
+   "ref_source": "qualifying",
+   "wall_s": 33.5
+  },
+  {
+   "race_id": "2024_Chinese",
+   "split": "val",
+   "windows": 17731,
+   "battles": 139,
+   "overtake_windows": 597,
+   "ref_source": "qualifying",
+   "wall_s": 23.6
+  },
+  {
+   "race_id": "2024_AbuDhabi",
+   "split": "val",
+   "windows": 10536,
+   "battles": 74,
+   "overtake_windows": 357,
+   "ref_source": "qualifying",
+   "wall_s": 9.7
+  },
+  {
+   "race_id": "2023_Singapore",
+   "split": "train",
+   "windows": 26037,
+   "battles": 126,
+   "overtake_windows": 493,
+   "ref_source": "qualifying",
+   "wall_s": 34.1
+  },
+  {
+   "race_id": "2023_LasVegas",
+   "split": "train",
+   "windows": 27249,
+   "battles": 216,
+   "overtake_windows": 1319,
+   "ref_source": "qualifying",
+   "wall_s": 30.6
+  },
+  {
+   "race_id": "2024_Hungarian",
+   "split": "val",
+   "windows": 17980,
+   "battles": 100,
+   "overtake_windows": 347,
+   "ref_source": "qualifying",
+   "wall_s": 24.1
+  },
+  {
+   "race_id": "2025_Australian",
+   "split": "test",
+   "windows": 9158,
+   "battles": 78,
+   "overtake_windows": 253,
+   "ref_source": "qualifying",
+   "wall_s": 14.5
+  },
+  {
+   "race_id": "2024_Belgian",
+   "split": "val",
+   "windows": 23016,
+   "battles": 102,
+   "overtake_windows": 419,
+   "ref_source": "qualifying",
+   "wall_s": 24.6
+  },
+  {
+   "race_id": "2024_Dutch",
+   "split": "val",
+   "windows": 19499,
+   "battles": 119,
+   "overtake_windows": 560,
+   "ref_source": "qualifying",
+   "wall_s": 24.0
+  },
+  {
+   "race_id": "2024_UnitedStates",
+   "split": "val",
+   "windows": 14322,
+   "battles": 90,
+   "overtake_windows": 331,
+   "ref_source": "qualifying",
+   "wall_s": 20.0
+  },
+  {
+   "race_id": "2024_Qatar",
+   "split": "val",
+   "windows": 14494,
+   "battles": 107,
+   "overtake_windows": 234,
+   "ref_source": "qualifying",
+   "wall_s": 18.4
+  },
+  {
+   "race_id": "2024_MexicoCity",
+   "split": "val",
+   "windows": 15713,
+   "battles": 89,
+   "overtake_windows": 400,
+   "ref_source": "qualifying",
+   "wall_s": 21.5
+  },
+  {
+   "race_id": "2024_Miami",
+   "split": "val",
+   "windows": 28625,
+   "battles": 120,
+   "overtake_windows": 529,
+   "ref_source": "qualifying",
+   "wall_s": 32.7
+  },
+  {
+   "race_id": "2024_Azerbaijan",
+   "split": "val",
+   "windows": 19803,
+   "battles": 103,
+   "overtake_windows": 486,
+   "ref_source": "qualifying",
+   "wall_s": 24.5
+  },
+  {
+   "race_id": "2024_Canadian",
+   "split": "val",
+   "windows": 25975,
+   "battles": 162,
+   "overtake_windows": 420,
+   "ref_source": "qualifying",
+   "wall_s": 33.1
+  },
+  {
+   "race_id": "2025_British",
+   "split": "test",
+   "windows": 12099,
+   "battles": 175,
+   "overtake_windows": 453,
+   "ref_source": "qualifying",
+   "wall_s": 12.4
+  },
+  {
+   "race_id": "2025_SaudiArabian",
+   "split": "test",
+   "windows": 14043,
+   "battles": 72,
+   "overtake_windows": 284,
+   "ref_source": "qualifying",
+   "wall_s": 16.8
+  },
+  {
+   "race_id": "2025_Miami",
+   "split": "test",
+   "windows": 13653,
+   "battles": 86,
+   "overtake_windows": 223,
+   "ref_source": "qualifying",
+   "wall_s": 17.1
+  },
+  {
+   "race_id": "2025_Japanese",
+   "split": "test",
+   "windows": 16681,
+   "battles": 72,
+   "overtake_windows": 133,
+   "ref_source": "qualifying",
+   "wall_s": 19.8
+  },
+  {
+   "race_id": "2023_MexicoCity",
+   "split": "train",
+   "windows": 29856,
+   "battles": 142,
+   "overtake_windows": 555,
+   "ref_source": "qualifying",
+   "wall_s": 39.8
+  },
+  {
+   "race_id": "2024_Singapore",
+   "split": "val",
+   "windows": 19700,
+   "battles": 88,
+   "overtake_windows": 525,
+   "ref_source": "qualifying",
+   "wall_s": 26.2
+  },
+  {
+   "race_id": "2024_LasVegas",
+   "split": "val",
+   "windows": 22270,
+   "battles": 157,
+   "overtake_windows": 982,
+   "ref_source": "qualifying",
+   "wall_s": 23.4
+  },
+  {
+   "race_id": "2025_Chinese",
+   "split": "test",
+   "windows": 16279,
+   "battles": 94,
+   "overtake_windows": 388,
+   "ref_source": "qualifying",
+   "wall_s": 20.8
+  },
+  {
+   "race_id": "2025_Austrian",
+   "split": "test",
+   "windows": 14236,
+   "battles": 77,
+   "overtake_windows": 422,
+   "ref_source": "qualifying",
+   "wall_s": 16.6
+  },
+  {
+   "race_id": "2025_Spanish",
+   "split": "test",
+   "windows": 14315,
+   "battles": 109,
+   "overtake_windows": 338,
+   "ref_source": "qualifying",
+   "wall_s": 18.8
+  },
+  {
+   "race_id": "2025_Italian",
+   "split": "test",
+   "windows": 20862,
+   "battles": 106,
+   "overtake_windows": 954,
+   "ref_source": "qualifying",
+   "wall_s": 16.6
+  },
+  {
+   "race_id": "2024_S\u00e3oPaulo",
+   "split": "val",
+   "windows": 21456,
+   "battles": 135,
+   "overtake_windows": 346,
+   "ref_source": "qualifying",
+   "wall_s": 30.3
+  },
+  {
+   "race_id": "2025_Canadian",
+   "split": "test",
+   "windows": 19748,
+   "battles": 173,
+   "overtake_windows": 603,
+   "ref_source": "qualifying",
+   "wall_s": 23.8
+  },
+  {
+   "race_id": "2025_LasVegas",
+   "split": "test",
+   "windows": 11793,
+   "battles": 58,
+   "overtake_windows": 224,
+   "ref_source": "qualifying",
+   "wall_s": 14.5
+  },
+  {
+   "race_id": "2025_EmiliaRomagna",
+   "split": "test",
+   "windows": 24416,
+   "battles": 110,
+   "overtake_windows": 320,
+   "ref_source": "qualifying",
+   "wall_s": 28.3
+  },
+  {
+   "race_id": "2025_Belgian",
+   "split": "test",
+   "windows": 21595,
+   "battles": 106,
+   "overtake_windows": 403,
+   "ref_source": "qualifying",
+   "wall_s": 24.9
+  },
+  {
+   "race_id": "2025_UnitedStates",
+   "split": "test",
+   "windows": 14587,
+   "battles": 95,
+   "overtake_windows": 418,
+   "ref_source": "qualifying",
+   "wall_s": 19.7
+  },
+  {
+   "race_id": "2024_Monaco",
+   "split": "val",
+   "windows": 30417,
+   "battles": 85,
+   "overtake_windows": 320,
+   "ref_source": "qualifying",
+   "wall_s": 47.2
+  },
+  {
+   "race_id": "2025_MexicoCity",
+   "split": "test",
+   "windows": 15855,
+   "battles": 107,
+   "overtake_windows": 407,
+   "ref_source": "qualifying",
+   "wall_s": 21.3
+  },
+  {
+   "race_id": "2025_Bahrain",
+   "split": "test",
+   "windows": 29580,
+   "battles": 225,
+   "overtake_windows": 633,
+   "ref_source": "qualifying",
+   "wall_s": 35.5
+  },
+  {
+   "race_id": "2025_Hungarian",
+   "split": "test",
+   "windows": 24938,
+   "battles": 118,
+   "overtake_windows": 368,
+   "ref_source": "qualifying",
+   "wall_s": 30.2
+  },
+  {
+   "race_id": "2025_S\u00e3oPaulo",
+   "split": "test",
+   "windows": 19478,
+   "battles": 181,
+   "overtake_windows": 719,
+   "ref_source": "qualifying",
+   "wall_s": 23.8
+  },
+  {
+   "race_id": "2025_Monaco",
+   "split": "test",
+   "windows": 27141,
+   "battles": 101,
+   "overtake_windows": 129,
+   "ref_source": "qualifying",
+   "wall_s": 34.1
+  },
+  {
+   "race_id": "2025_Azerbaijan",
+   "split": "test",
+   "windows": 22990,
+   "battles": 87,
+   "overtake_windows": 301,
+   "ref_source": "qualifying",
+   "wall_s": 28.1
+  },
+  {
+   "race_id": "2025_Singapore",
+   "split": "test",
+   "windows": 21845,
+   "battles": 123,
+   "overtake_windows": 502,
+   "ref_source": "qualifying",
+   "wall_s": 28.8
+  },
+  {
+   "race_id": "2025_Qatar",
+   "split": "test",
+   "windows": 23810,
+   "battles": 82,
+   "overtake_windows": 133,
+   "ref_source": "qualifying",
+   "wall_s": 26.1
+  },
+  {
+   "race_id": "2025_Dutch",
+   "split": "test",
+   "windows": 27356,
+   "battles": 158,
+   "overtake_windows": 409,
+   "ref_source": "qualifying",
+   "wall_s": 33.7
+  },
+  {
+   "race_id": "2025_AbuDhabi",
+   "split": "test",
+   "windows": 24616,
+   "battles": 222,
+   "overtake_windows": 1324,
+   "ref_source": "qualifying",
+   "wall_s": 27.6
+  }
+ ]
+}

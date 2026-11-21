@@ -1,0 +1,15 @@
+# data and caches are fetched at runtime (see README) - never commit them
+data_cache/
+logs/
+*.parquet
+*.npz
+*.pkl
+*.pt
+# local / tooling
+.claude/
+.DS_Store
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+*.tmp.npy

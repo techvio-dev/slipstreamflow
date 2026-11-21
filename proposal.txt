@@ -1,0 +1,200 @@
+# *SlipstreamFlow*: Do Formula 1 Rivals Predict Each Other?
+
+### Graph Flow Matching for Racing Duels with Controlled Multi-Agent Validation
+
+**Course:** AI2210 — Deep Learning & Neural Networks (Custom Project Proposal)
+
+**Team:** *Formula-minus-one* — Abdelmonaim Bounite (Lead), [Teammate 2], [Teammate 3]
+
+**Approval Pitch:** Given 4 seconds of a close racing encounter, we test whether observing the actual rival's recent history improves probabilistic forecasts of the **ego car's own** next 8 seconds beyond circuit phase, initial gap, and closing speed. We compare three strictly train-from-scratch model families on held-out races and validate the statistical interpretation of our test in a controlled three-regime racing arena where opponent coupling and hidden shared disturbances can be switched on and off independently.
+
+---
+
+## 1. Research Question, Scope Boundary & Faculty Fit
+
+### Core Scientific Question
+
+> *When two Formula 1 cars enter a close encounter, does the rival's recent history carry **directional predictive information** for the ego car's next 8 seconds—and can our statistical test distinguish genuine rival response from two cars independently reacting to the same corner or hidden track condition?*
+
+Anchored in Makansi et al. (*"You Mostly Walk Alone"*, ICLR 2022), which showed that urban trajectory predictors barely exploit neighbor interaction features, this project asks: **"Do racers drive alone too?"** Rather than relying on a generic "deep model beats classical baseline" narrative, the study is designed so that **either** a localized interaction gain (e.g., follower $\to$ leader coupling into braking zones) **or** a well-powered null result is scientifically informative—because our controlled arena establishes whether the test had power to detect coupling when present.
+
+### Scope Boundaries & Faculty Alignment
+
+* **Strict Separation from Prior Coursework:** This project models sub-second, green-flag longitudinal encounters and pack dynamics; it completely excludes lap-level tyre degradation modeling, fuel-corrected wear curves, and pit-stop decision support previously completed in *PitRossa* (AI1215).
+
+
+* **Alignment with Prof. Michalis Vazirgiannis:** Connects to his research on spatio-temporal moving objects constrained to road networks, Graph Machine Learning, Graph Generative AI, and structural validation—testing whether neighbor edges carry predictive signal in 2-car duels and (as a power-gated stretch) whether 2nd-hop neighbors carry incremental signal in multi-car packs.
+
+
+* **Alignment with Prof. Martin Takáč:** Connects to his active research on multiscale State-Space Models for non-stationary signals (*WaveSSM*, ICML 2026), generalization under heavy-tailed data via gradient clipping (ICML 2026), accuracy-vs.-compute tradeoffs at fixed inference budgets, and (in our optional arena stretch) offline-to-online reinforcement learning adaptation.
+
+
+
+---
+
+## 2. Step-0 Measurement Audit, Automated API Pipeline & Leakage-Free Splits
+
+### Automated Public API Pipeline & Attribution
+
+Rather than bundling raw telemetry files inside the Git repository, our codebase pulls all required sessions automatically at runtime via reproducible Python scripts querying public APIs—**FastF1** (2018–2026), **OpenF1** (2023–2026), and **TUMFTM `racetrack-database**` circuit geometries—with local disk caching and full attribution to Formula 1 data sources. The repository ships exclusively with the reproducible ingestion scripts, modeling code, controlled arena, and frozen evaluator.
+
+### Step-0 Measurement Audit (Delivered First)
+
+Public FastF1 and OpenF1 feeds run at $\sim 3.7\text{ Hz}$ ($\sim 22.5\text{ m}$ per sample at $300\text{ km/h}$), omit steering-wheel angles, record braking as binary, and note limited lateral resolution. Before model selection, we conduct a quantitative audit measuring:
+
+1. **Primary Endpoint Threats:** Inter-car timestamp offsets, signed longitudinal gap uncertainty, and whether order reversals (overtakes) are cleanly resolvable in the raw timing/location streams.
+2. **Lateral Precision Check:** Cross-lap lateral repeatability on straights and out-of-bounds rates against TUMFTM track edges. Unless lateral precision passes validation, core targets remain strictly longitudinal—progress $s(t)$, signed gap $\Delta s(t)$, closing speed $\Delta v(t)$, speed/throttle, binary braking onset, and sustained order changes—with directed edges labeled **leader–follower proximity**, never claimed physical wake exposure.
+3. **Power Audit for Multi-Car Packs:** Exact counts of qualifying 3–6 car encounters and resolvable order changes per split to determine upfront whether the 2-hop pack stretch is sufficiently powered.
+
+### Prefix-Only Encounters & Leakage-Free Splits
+
+* **Prefix-Only Selection:** Select green-flag encounters strictly using the **4-second observed prefix** (15 steps at $\sim 3.7\text{ Hz}$) to predict an **8-second continuation** (30 steps). Include uneventful close followings alongside passes; never require a future overtake or 8 additional seconds of proximity to qualify. Report **unique races**, **unique encounters**, and **resolvable order changes** per split (not merely window counts).
+* **Group-Level Chronological Splits (2026-Safe):** Because 2026 retires DRS in favor of Active Aero and Overtake Mode, mixing 2026 into the main test set confounds interaction with regulation changes. All splits are enforced chronologically and strictly at the **group level by `(race_id, battle_id)**` so overlapping windows never leak across splits:
+
+
+* **Train:** 2018–2023 (consistent DRS era)
+* **Validation:** 2024
+* **Locked Primary Test:** 2025
+* **Spatial Sanity Check:** 1 held-out unseen circuit removed from training. All scalers, normalizers, and motif thresholds are fitted strictly on the training split.
+
+
+
+
+
+---
+
+## 3. Three From-Scratch Modeling Paradigms (AI2210 Core)
+
+Strictly complying with AI2210 Section 8.2, **zero pretrained models, pretrained embeddings, transfer learning, or external learned-model APIs** will be used. All three modeling paradigms are genuinely distinct and generate stochastic multi-step continuations ($K = 20$ samples per prefix; no greedy-only evaluation):
+
+1. **Paradigm 1 — Classical ML Baseline (`Kin-XGBoost` with Residual-Block Sampling):**
+A track-phase kinematic extrapolator paired with XGBoost predicting longitudinal speed/progress increments and discrete outcome probabilities, combined with **jointly sampled training-residual blocks** so it produces stochastic 8-second trajectories rather than flat deterministic means.
+
+
+2. **Paradigm 2 — Autoregressive Graph + Multiscale SSM (`ST-GNN-SSM`):**
+Dynamic leader–follower Graph Attention coupled with a **multiscale State-Space Model** backbone stepping cars forward autoregressively with a **joint scene innovation** to capture correlated braking and acceleration shocks.
+
+
+3. **Paradigm 3 — Joint Generative Model (`SlipstreamFlow`):**
+A conditional **Graph Flow Matching** model (using a Transformer/DiT velocity network $v_\theta(x_\tau, \tau \mid h_{\text{ctx}})$ covering the Attention/Transformer syllabus pillar) transporting Gaussian noise $x_0 \sim \mathcal{N}(0, I)$ at $\tau = 0$ directly into the interacting cars' **joint 8-second future increments** $x_1$ at $\tau = 1$ via linear interpolation $x_\tau = (1-\tau)x_0 + \tau x_1$:
+
+$$\mathcal{L}_{\text{FM}}(\theta) = \mathbb{E}_{\tau \sim \mathcal{U}(0,1),\, x_0,\, x_1}\!\left[\left\Vert{}v_\theta(x_\tau, \tau \mid h_{\text{ctx}}) - (x_1 - x_0)\right\Vert{}_2^2\right]$$
+
+
+* **Trajectory Space First (Earn the VAE):** Train Flow Matching directly in trajectory space so compression cannot blur tight gaps or order swaps; evaluate a lightweight Graph-VAE latent variant only as a controlled validation check and adopt it only if it preserves close gaps and order changes cleanly.
+
+
+
+---
+
+## 4. Core Scientific Experiments (Committed AI2210 Scope)
+
+### Experiment 1 — Directional Forecasting & Matched-Opponent Placebo on Real F1 Duels
+
+To separate **true cross-car predictive information** from **opponent self-persistence** (where swapping a rival's history degrades a joint gap score merely because the substitute's past fails to predict the substitute's own momentum), we score **each car's own 8-second future** in both directions (*follower history $\to$ leader future* and *leader history $\to$ follower future*) across three information regimes on the identical target:
+
+1. **Primary Null — Retrained Summary-Only Baseline:** Trained exclusively on ego history, circuit phase, and initial scalar geometry (`initial_gap`, `closing_speed`)—zero splicing, avoiding distribution-shift artifacts.
+2. **Supporting Control — Matched-Opponent Placebo:** Preserves initial geometry by drawing $M \ge 20$ substitute rivals per duel matched on corner phase, initial gap, and closing speed (drawn from the same race and lap window where sample counts allow, relaxing to same circuit and fuel phase to preserve statistical power), swapping only the rival's 4s history.
+* **Splice-Integrity Check & Contingency:** We train a classifier two-sample test (C2ST) to measure whether spliced prefixes are distinguishable from real prefixes, pre-registering a diagnostic threshold ($\text{C2ST AUC} \le 0.65$). If exceeded, we switch to continuity-preserving endpoint-blended substitution or prior-sampled substitution and report both C2ST diagnostics honestly.
+* **Fine-Grained Aggregate $p$-Values & Pre-Registration:** Rather than stopping at a per-duel floor of $1/(M+1) \approx 0.048$, we construct the null distribution for the **aggregate test statistic** by independently selecting, per duel, which of its $M+1$ histories serves as "actual." We pre-register **one primary contrast** (*follower history $\to$ leader future* on locked 2025 test races with the validation-selected strongest model) and apply multiple-comparison corrections to all secondary contrasts.
+
+
+3. **Actual Opponent:** Full 4-second history of the true rival.
+
+**Headline Figure:** Paired forecasting gain (**Actual Opponent minus Retrained Summary-Only Baseline**, overlaid with the Matched-Opponent Placebo band), stratified by initial gap and proximity to a braking zone, with **race-clustered confidence intervals**.
+
+### Experiment 2 — Three-Regime Controlled Validation Arena (Committed Core Control)
+
+Built alongside the data pipeline using lightweight, scripted 1D longitudinal corridor dynamics calibrated on 2018–2023 training speed envelopes—requiring **no RL** and exposing the exact same observable feature set as real F1 duels (progress, signed gap, closing speed, braking phase). We run three otherwise identical versions of the same braking zone:
+
+* **Regime A (Independent Null):** Both cars react independently to a fully observed corner profile $\to$ measures the **empirical false-positive rate** of our forecasting comparison across simulated races.
+* **Regime B (True Coupling / Positive Control):** Follower responds to leader (and/or leader responds to follower) with tunable coupling strength $\to$ plots **detection power vs. response strength**.
+* **Regime C (Hidden Shared Confounder):** Neither car responds to the other, but *both* observe a shared pace disturbance hidden from the forecaster (e.g., localized grip drop or wind shift) $\to$ quantifies when rival history improves ego forecasts **without any strategic interaction**, calibrating exactly what can and cannot be inferred from real F1 telemetry.
+
+---
+
+## 5. Pre-Registered Endpoints, Rollout Diagnostics & Optimization Checks
+
+All predictive scores are computed strictly from prefixes and sampled continuations before revealing ground truth. The evaluator is **frozen by Teammate 2 prior to final model selection**.
+
+* **Primary Continuous Endpoint:** **Fair (unbiased) Ego-Trajectory Energy Score** ($K=20$ samples, scaling frozen on training data) evaluated on the ego car's own 8-second progress trajectory, with paired differences and race-clustered intervals.
+
+
+* **Cross-Car Dependence Endpoint:** **Variogram Score** (Scheuerer & Hamill, 2015) applied specifically to the **joint 2-car / signed-gap trajectory** to detect misspecified cross-car dependence where the Energy Score has weak discrimination (Pinson & Tastu, 2013).
+* **Discrete Outcome Calibration (AI2210 Rubric Parity):** **4-class multiclass Log Loss** (`NO_CHANGE`, `OVERTAKE_COMPLETED`, `GAP_CLOSED_HOLD`, `DROPPED_BACK`) plus **Brier Score** alongside empirical base rates for sustained order changes.
+
+
+* Required AI2210 Generative Sequence Diagnostics ($K = 20$ Rollouts):
+
+
+1. *Marginal Realism:* Speed and signed-gap Wasserstein / Jensen-Shannon divergences.
+
+
+2. *Sequential Structure:* Braking-onset lag and gap-compression bigram/trigram motif frequencies, plus longitudinal progress/order consistency.
+
+
+3. *Diversity vs. Memorization:* Multi-sample spread paired with nearest-training-episode distance benchmarked against a real-test reference distribution.
+
+
+4. *16-Second Stress Diagnostic:* **Free-running chained forecasting** (feeding the final 4s of an 8s rollout back in for a second 8s horizon) to measure compounding drift—explicitly framed as chained forecasting, not policy-in-the-loop simulation.
+
+
+* **Compact Takáč Optimization & Compute Ablations:**
+1. *Accuracy vs. Fixed Wall-Clock Inference Budget:* Compare Flow Matching NFE steps against `ST-GNN-SSM` and `Kin-XGBoost` at equal latency.
+2. *Heavy-Tailed Optimization Check:* Surgical 6-run comparison (standard AdamW vs. gradient-clipped training, 3 seeds each) on heavy-tailed braking-zone tail encounters.
+
+
+
+
+
+---
+
+## 6. Explicitly Staged Stretch Goals (Graded on Execution Quality, Not Core Dependency)
+
+To protect scope realism, the following extensions are explicitly staged **after** the AI2210 Core (Milestone 1) is complete and frozen:
+
+### Stretch 1 — Power-Gated 2-Hop Pack Experiment (Vazirgiannis Graph Depth Test)
+
+Executed **only if** the Step-0 audit confirms sufficient independent 3–6 car encounters above a pre-registered sample-size threshold (otherwise reported with an explicit power caveat). On the same target car inside 3–6 car packs, compare forecasts with and without **2nd-neighbor history** (Car $i\pm 2$) using the same permutation-equivariant GNN/Flow models. Any null result is reported honestly as *"no detectable incremental signal at this horizon,"* not proof that DRS trains are Markov.
+
+### Stretch 2 — Choose One Post-Core Track (Weeks 6–8)
+
+* **Track 2A — 2026 Regulatory-Shift Transfer Test:** Evaluate zero-shot transfer to completed 2026 rounds (Active Aero / Overtake Mode) using an **identical feature definition across 2018–2025 and 2026** (never swapping DRS features for measured speed advantage only at test time, which would confound regulations with representation).
+* **Track 2B — Simulated Offline-to-Online Multi-Agent Flow RL (`SlipstreamFlow-RL`):** Kept strictly inside `F1-CorridorArena` so the F1 forecaster remains an observational model rather than a counterfactual human opponent:
+* *Clean Action Interface & Game Design:* Define an explicit executable 1D action (**desired longitudinal acceleration** $a_t$). Design a **braking-and-gap corridor game** (braking-point chicken against overshoot exit-speed penalties + detection-point DRS/boost gaming) so strategy exists without fake 1D passing-through; if passing is enabled, define one explicit contestable pass-resolution rule and evaluate policies under an unseen alternative rule. Verify early that best responses actually differ across opponents.
+* *Proper Method Attribution & Non-Circular Opponents:* Generate logged action trajectories inside the arena from known behavior policies, train a **per-agent action-chunk flow prior** (a sibling of `SlipstreamFlow`), and adapt via **Flow Q-Learning** (explicitly crediting and extending Park, Li & Levine, 2025 to multi-agent settings). Whenever a learned opponent model is used, step the **autoregressive `ST-GNN-SSM**` (not one-shot `SlipstreamFlow`), recognize explicitly that the arena is **exploit-bounded rather than exploit-free**, apply an ensemble-disagreement OOD penalty, and count policy gains only if they also hold against a held-out reactive heuristic defender.
+* *Pre-Registered 3-Tier Escalation Ladder:* (Tier 1) Behavior cloning + Q-reranking over $K$ samples; (Tier 2) IQL-style offline critic + 1-step Flow Q-Learning distillation; (Tier 3) Online multi-agent self-play adaptation across anchor weights $\alpha$. Report the highest tier reached honestly.
+* *Pre-Registered Primary RL Endpoint:* Offline-to-online adaptation improves **population exploitability / restricted-game regret** (meta-Nash best-response gap and cross-play payoffs over the explicitly defined finite tournament pool, with seed-clustered intervals—never claiming full NashConv) relative to (i) the frozen offline policy and (ii) pure self-play from scratch.
+
+
+
+---
+
+## 7. Grading Contract, Rebalanced Team Split & Compute Discipline
+
+### Milestone Gate & Explicit Grading Contract
+
+* **Milestone 1 (Committed Core — Weeks 1–5):** Automated API ingestion pipeline, Step-0 measurement audit, frozen evaluator, all 3 from-scratch paradigms, directional forecasting + matched-opponent placebo, 3-regime controlled validation arena (A/B/C), all AI2210 generative rollout diagnostics, and Takáč inference-budget/clipping checks. **Milestone 1 fulfills 100% of the AI2210 rubric** (Report 20%, Presentation 30%, Oral Exam 40%, Code 10%).
+
+
+* **Milestone 2 (Explicit Stretch — Weeks 6–8):** Stretch 1 (if powered) and one Track-2 option, reported transparently regardless of whether RL converges to a winning policy and evaluated on experimental discipline (pre-registration, ablations, failure analysis).
+
+### Rebalanced 3-Member Ownership (Built for the 40% Individual Oral Exam
+
+)
+
+* **Abdelmonaim Bounite (Team Lead):** Scientific question, directional & matched-opponent placebo experimental design, `SlipstreamFlow` trajectory-space Flow Matching model (plus earned-VAE check), and final 5–8 page report synthesis.
+
+
+* **[Teammate 2] (Measurement, Data, Controlled Arena & Frozen Evaluator Lead):** Automated FastF1/OpenF1 API ingestion, Step-0 measurement audit (timestamp/gap/reversal/lateral checks), prefix-only encounter extraction and group splits, **3-regime controlled validation arena (Regimes A/B/C + FastF1 envelope calibration)**, C2ST splice check, and **frozen evaluator** locked prior to model selection.
+* **[Teammate 3] (Baselines, SSM, Optimization & Stretch RL Lead):** `Kin-XGBoost` (residual-block sampler), `ST-GNN-SSM`, multiclass Log Loss / Brier / Variogram calibration, Takáč inference-budget and 6-run heavy-tailed clipping ablations, Git reproducibility (`README`, pinned dependencies, experiment logs), and lead on Stretch Track 2B (`SlipstreamFlow-RL` + tournament harness) or Track 2A.
+
+
+
+*Shared Oral-Exam Mastery:* Mandatory weekly 45-minute code-and-derivation walkthroughs so every member can defend any component—data audit, placebo statistics, Flow Matching, SSM recurrences, and arena controls—cold during individual oral questioning.
+
+### Compute Discipline (8× NVIDIA RTX 5000 Ada GPUs)
+
+Before committing to a total GPU-hour budget, we will run a single-epoch throughput pilot on the cluster (treating ~500–600 GPU-hours as an upper ceiling). Multi-GPU capacity will be allocated strictly to statistical rigor: independent random seeds, multi-season data-fraction scaling (2/4/6 seasons), $K=20$ stochastic rollouts across $M \ge 20$ placebo draws, and controlled Regimes A/B/C power curves.
+
+---

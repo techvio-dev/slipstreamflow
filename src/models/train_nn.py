@@ -1,0 +1,128 @@
+"""Training / sampling harness for the neural families (ST-GNN-SSM, SlipstreamFlow).
+
+Everything data-dependent (input scalers, per-horizon target scales) is fitted on TRAIN only.
+Logs throughput (windows/s), epoch time, peak GPU memory and K-sample inference latency.
+"""
+from __future__ import annotations
+
+import time
+
+import numpy as np
+
+from src.models.common import H, Scaler, View
+
+
+class Prep:
+    """Train-fitted transforms shared by both neural families."""
+
+    def __init__(self, Vtr: View):
+        self.ctx = Scaler().fit(Vtr.ctx)
+        self.ctx.sd[:, -H:] = 1.0      # kin extrapolation kept in metres (used to build residuals)
+        self.ctx.mu[:, -H:] = 0.0
+        inc = np.diff(np.c_[np.zeros(len(Vtr)), Vtr.y_ego], axis=1)
+        self.inc_mu, self.inc_sd = inc.mean(0), inc.std(0) + 1e-6
+        kin = Vtr.ctx[:, -H:]
+        self.res_mu = np.stack([(Vtr.y_ego - kin).mean(0), (Vtr.y_riv - kin).mean(0)], -1)
+        self.res_sd = np.stack([(Vtr.y_ego - kin).std(0), (Vtr.y_riv - kin).std(0)], -1) + 1e-6
+        self.y_scale = Vtr.y_ego.std(0) + 1e-6          # evaluation scaling (frozen, train-fit)
+
+    def batch(self, V: View, idx: np.ndarray, use_rival: bool, device) -> dict:
+        import torch
+        t = lambda a: torch.as_tensor(np.asarray(a, np.float32), device=device)  # noqa: E731
+        riv = V.riv_seq[idx] if use_rival else np.zeros_like(V.riv_seq[idx])
+        ctx = V.ctx[idx]
+        kin = ctx[:, -H:]
+        kin_inc = (np.diff(np.c_[np.zeros(len(idx)), kin], axis=1) - self.inc_mu) / self.inc_sd
+        ctx_s = self.ctx(ctx)
+        ctx_s[:, -H:] = kin / 100.0
+        inc_e_m = np.diff(np.c_[np.zeros(len(idx)), V.y_ego[idx]], axis=1)
+        inc_r_m = np.diff(np.c_[np.zeros(len(idx)), V.y_riv[idx]], axis=1)
+        last_e = V.ego_prog[idx][:, -1] - V.ego_prog[idx][:, -2]
+        last_r = last_e + (V.riv_seq[idx][:, -1, 0] - V.riv_seq[idx][:, -2, 0])
+        x1 = np.stack([V.y_ego[idx] - kin, V.y_riv[idx] - kin], -1)
+        x1 = (x1 - self.res_mu) / self.res_sd
+        if not use_rival:
+            x1 = x1[..., :1]
+        return {"ego_seq": t(V.ego_seq[idx]), "ego_prog": t(V.ego_prog[idx]), "riv_seq": t(riv),
+                "ctx": t(ctx_s), "kin_inc": t(kin_inc), "inc_e": t((inc_e_m - self.inc_mu) / self.inc_sd),
+                "inc_r": t((inc_r_m - self.inc_mu) / self.inc_sd), "inc_e_m": t(inc_e_m), "inc_r_m": t(inc_r_m),
+                "last_inc_e": t((last_e - self.inc_mu[0]) / self.inc_sd[0]),
+                "last_inc_r": t((last_r - self.inc_mu[0]) / self.inc_sd[0]), "x1": t(x1)}
+
+
+def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs: int = 3, bs: int = 512,
+          lr: float = 1e-3, clip: float | None = 1.0, max_steps: int | None = None, seed: int = 0,
+          amp: bool = False, log=print, log_every: int = 50, on_epoch_end=None) -> dict:
+    import torch
+    torch.manual_seed(seed)
+    rng = np.random.default_rng(seed)
+    model.to(device)
+    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+    n = len(Vtr)
+    steps_per_epoch = n // bs
+    total = epochs * steps_per_epoch if max_steps is None else min(max_steps, epochs * steps_per_epoch)
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=max(total, 1), pct_start=0.1)
+    if device.type == "cuda":
+        torch.cuda.reset_peak_memory_stats(device)
+    hist, step, t0, seen = [], 0, time.time(), 0
+    t_data = 0.0
+    model.train()
+    for ep in range(epochs):
+        perm = rng.permutation(n)
+        for i in range(steps_per_epoch):
+            idx = perm[i * bs:(i + 1) * bs]
+            td = time.time()
+            b = prep.batch(Vtr, idx, use_rival, device)
+            t_data += time.time() - td
+            with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=amp):
+                loss = loss_fn(model, b)
+            opt.zero_grad(set_to_none=True)
+            if not torch.isfinite(loss):           # NaN/inf guard: skip the step, count it
+                skipped = locals().get("skipped", 0) + 1
+                sched.step()
+                step += 1
+                continue
+            loss.backward()
+            gn = torch.nn.utils.clip_grad_norm_(model.parameters(), clip if clip else 1e9)
+            if not torch.isfinite(gn):
+                opt.zero_grad(set_to_none=True)
+            else:
+                opt.step()
+            sched.step()
+            seen += len(idx)
+            step += 1
+            if step % log_every == 0 or step == 1:
+                hist.append({"step": step, "loss": float(loss.detach()), "grad_norm": float(gn), "t": time.time() - t0})
+            if step >= total:
+                break
+        log(f"epoch {ep} loss {float(loss.detach()):.4f} steps {step} {seen / (time.time() - t0):.0f} win/s")
+        if on_epoch_end is not None and on_epoch_end(ep, model):
+            log(f"early stop at epoch {ep}")
+            break
+        if step >= total:
+            break
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    wall = time.time() - t0
+    return {"wall_s": wall, "windows_per_s": seen / wall, "steps": step, "data_time_frac": t_data / wall,
+            "peak_mem_gb": (torch.cuda.max_memory_allocated(device) / 1e9) if device.type == "cuda" else None,
+            "n_params": int(sum(p.numel() for p in model.parameters())), "history": hist}
+
+
+def timed_sampling(sample_fn, prep: Prep, V: View, use_rival: bool, device, K: int = 20, bs: int = 256,
+                   max_windows: int = 4096, seed: int = 0) -> tuple[np.ndarray, dict]:
+    import torch
+    torch.manual_seed(seed)
+    idx_all = np.arange(min(len(V), max_windows))
+    outs = []
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    t0 = time.time()
+    for i in range(0, len(idx_all), bs):
+        b = prep.batch(V, idx_all[i:i + bs], use_rival, device)
+        outs.append(sample_fn(b, K).float().cpu().numpy())
+    if device.type == "cuda":
+        torch.cuda.synchronize(device)
+    wall = time.time() - t0
+    return np.concatenate(outs, 0), {"windows": int(len(idx_all)), "wall_s": wall,
+                                     "ms_per_window_K": 1e3 * wall / len(idx_all)}

@@ -1,0 +1,376 @@
+# SlipstreamFlow — feasibility pilot report
+
+*Pilot slice: 10 races.*
+* **Train:** 2023 Bahrain, Silverstone, Monza, Yas Marina.
+* **Val:** the same four circuits, 2024.
+* **Locked pilot test:** 2025 Silverstone and Monza.
+
+Everything is from-scratch; no pretrained weights are used anywhere. Machine-readable numbers are
+in `artifacts/pilot_metrics.json`. Recommended changes to the proposal are in `amendments.md`
+(the proposal itself is untouched).
+
+## 0. Verdict
+
+**The project is feasible, and the pilot made it scientifically stronger.**
+
+* **Measurement is solid.**
+  * Public telemetry (2018 onward through tif1, 2023 onward through OpenF1) measures the gap
+    between two cars to **±0.036 s median (≈2.7 m)**, checked against the official timing loops.
+  * All cars are sampled at the **same instants (4.17 Hz)**.
+  * 85% of the 289 loop-confirmed green-flag passes appear as one clean sign change of the gap.
+* **There is plenty of racing.**
+  * Each race gives about **17k prefix-qualified windows, 105 duels (81–181), 56 overtake
+    battles (37–92) and about 186 packs of 3–6 cars**.
+  * Overtakes occur in **2.3%** of training windows, above the 1% danger threshold.
+  * The 2-hop pack stretch therefore looks powered.
+* **Lateral position is synthetic.** The feed is snapped to a single racing line: two cars side
+  by side during real passes are **2.7 cm** apart (median). The study stays longitudinal-only,
+  as the proposal anticipated.
+* **The pipeline is provably causal.**
+  * Prefixes rebuilt from telemetry cut at t0 match the stored ones to **1.5e-5 m**.
+  * No battle crosses a split.
+  * Every scaler and threshold is fitted on train only.
+* **The matched-opponent placebo needed a redesign, which now passes.**
+  * Matching on the state at t0 alone gives C2ST AUC 0.98.
+  * Rebuilt as a conditional permutation test it gives **AUC 0.53–0.60**, under the
+    pre-registered 0.65 gate.
+* **The arena changed the scientific claim. This is the main finding.**
+  * In proximity-selected duel data, a rival's history *is* predictive of the ego's future even
+    with **no interaction**. Three mechanisms cause this:
+    1. Misspecified models use the rival as a sensor of track phase: linear forecasters reject
+       a true null 50–100% of the time.
+    2. Spliced placebo inputs are out of distribution for a flexible model: 100% rejection.
+    3. Selection: cars stay close because they are similarly fast.
+  * The testable claim must therefore be **excess information over a calibrated non-interacting
+    reference**, plus mechanistic signatures (direction, braking-zone localization, ghost car,
+    DRS-disabled laps).
+  * This is a sharper, more publishable story than "deep model beats baseline".
+* **GPU feasibility: measured.** All three families train from scratch on an RTX 5000 Ada at
+  12–33k windows/s (neural) using at most 1.8 GB of GPU memory. On the pilot validation split,
+  **SlipstreamFlow (energy score 0.300) beats ST-GNN-SSM (0.331) and Kin-XGBoost (0.361)**.
+  The full study needs about **76 GPU-hours** (measured; about 8.5 h on 9 GPUs), far below the
+  500–600 GPU-hour ceiling.
+  * One login node (lo-01) stalled the session for about 13 h. Everything resumed on lo-02.
+  * The workstation SLURM partition (`ws-ia`) has been fully down since 13:53, so its share ran
+    on idle gpu-01 GPUs instead, staying within the 8-GPU limit.
+
+## 1. What changed in the environment
+
+| Item | Proposal assumption | Reality (Nov 2026) | Action |
+|---|---|---|---|
+| FastF1 downloads | free | **HTTP 401**: F1 TV Access needed since Oct 2026 (FastF1 3.9) | use **tif1** (TracingInsights mirror of the files FastF1 generates; no account needed) |
+| OpenF1 | 2023+ | works, ≤30 req/min | rate-limited client with disk cache; ~105 s per race cold, 1.7 s cached |
+| Sampling | ~3.7 Hz | **4.17 Hz**, identical timestamps for all cars, >1 s gaps 0.13% | keep the 0.267 s grid (15/30 steps), or use the native 0.24 s grid |
+| TUMFTM | lateral reference | Yas Marina still has the pre-2021 layout (alignment p95 17.9 m) | lateral dropped anyway |
+| GPUs | 8× RTX 5000 Ada | gpu-01/02 live (5 idle GPUs at start), gpu-03/04 down; workstation partition `ws-ia` | direct ssh for gpu-0X, SLURM only for one `ws-ia` GPU |
+
+## 2. Stage 1: ingestion and Step-0 measurement audit (`scripts/run_stage1_audit.py`)
+
+**Ingestion throughput** (`artifacts/stage1_audit/ingestion_*.json`)
+* tif1 race: **41–48 s cold** (laps 38–45 s, telemetry of about 1,000 laps 0.7–1.6 s), **0.04 s
+  cached**. Qualifying reference lap: 13–20 s.
+* OpenF1 race (48 requests, rate-limited): **99–109 s cold**, 1.7 s cached.
+* **Projection for all of 2018–2025** (173 races):
+  * tif1: about 2.3 h sequential, or about 50 min with 3 workers;
+  * OpenF1 (2023–2025, 70 races): about 2 h.
+* Storage: about 50 MB of parquet per race (about 9 GB in total), plus about 250 MB of tif1 cache
+  per race, which can be deleted once converted.
+
+**Primary endpoint audit.** The checks below were run on 10 races. Ground truth is the
+millisecond sector-line crossing times from the timing loops, an independent system.
+
+| Check | Result |
+|---|---|
+| Sampling (pos / car) | 4.17 / 4.17 Hz median; 100% of cars share exact timestamps (OpenF1 raw) |
+| Gap error, **fused** estimator (speed integral + position fixes) | **MAD-σ 0.036 s** median (range 0.029–0.042 s); ≈2.7 m |
+| Gap error, **causal** estimator (model inputs) | 0.037 s |
+| Gap error, position-only projection | 0.064 s |
+| Gap error, FastF1 `DistanceToDriverAhead` | 0.17 s (do not use) |
+| OpenF1 official interval vs our time gap | median abs. diff. 0.020–0.034 s (publication lag 0.25–1.0 s) |
+| OpenF1 vs tif1 | identical timestamps and identical speeds |
+| Loop-confirmed green-flag passes | 289; **85%** show one clean hysteresis zero-crossing (66–100% per race) |
+| Position-feed crossings not confirmed by loops | 851 of 1,133. Of these, 576 are on in/out laps (excluded from loop ground truth by design) and 163 are re-passes within 15 s (invisible to loops). **112 are unexplained (10%)** |
+| OpenF1 `/overtakes` vs loop passes | 86–100% matched |
+
+![gap residuals](artifacts/stage1_audit/gap_residuals.png)
+
+**Lateral audit.**
+* Every gate fails, and in an informative way.
+* High-frequency lateral noise is 3.9 cm and cross-lap repeatability is 3.4 cm. Both are
+  *too small*: real driving lines vary by metres.
+* Out-of-bounds against TUMFTM is 1.2–16%, which mostly reflects layout and centreline mismatch.
+* Two cars side by side during confirmed passes are **2.7 cm apart (median), 9 cm at most (p90)**.
+  That is physically impossible, so the X/Y feed is map-matched.
+* **Verdict: keep longitudinal-only.**
+
+**Encounters and power** (prefix-only selection on causal channels: τ ≤ 1 s, green flag over the
+whole prefix, no pit lane, lap ≥ 2):
+
+| | per race (median) | pilot train / val / test |
+|---|---|---|
+| prefix-qualified windows (future observed) | 17,100 | 80,191 / 59,754 / 32,961 |
+| unique battles (pair episodes) | 98 | 386 / 326 / 281 |
+| overtake battles | 54 | — |
+| packs of 3–6 cars (episodes) | 190 | — |
+| ghost car available | 89% | — |
+| labels, train (no change / overtake / closed / dropped back) | — | 53.6% / 2.3% / 19.4% / 24.7% |
+
+These numbers are projected naively to 2018–2023 / 2024 / 2025:
+* windows: **2.16M / 415k / 415k**;
+* battles: **13.2k / 2.5k / 2.5k**;
+* pack episodes: **23k / 4.5k / 4.5k**.
+
+Caveat: the pilot circuits are overtaking-friendly. A lap-table proxy calibration for all 173
+races was downloading when the cluster session broke (`scripts/ingest_laps_all.py`).
+
+## 3. Stage 2: dataset, splits, leakage test and placebo (`run_stage2_placebo_check.py`, `run_stage2b_placebo_v2.py`)
+
+* **Splits:** chronological by race (2023 / 2024 / 2025), grouped by `(race_id, battle_id)`.
+  0 battles cross a split. The dataset is 451 MB.
+* **Causal truncation test.** Prefixes rebuilt from telemetry cut at t0 versus the stored
+  prefixes: max abs. difference 1.5e-5 m (progress), 3e-6 m/s (speed), 0 for brake, gear and DRS.
+  This test found and fixed two real leaks along the way:
+  1. a projection prior scaled by the lap's *final* length;
+  2. a whole-lap median used for lap re-anchoring.
+
+  Both are now causal (sequential branch tracking; rolling median across lap boundaries), and
+  accuracy is unchanged.
+* **Matched-opponent placebo.**
+  * Version 1 matched on (phase, gap, closing speed, ego speed) at t0. C2ST AUC **0.98** raw,
+    **1.00** endpoint-blended: it fails.
+  * Version 2 (conditional permutation) matches on the ego's full 4 s history plus phase, gap,
+    closing speed and lap, and transplants the donor rival *relative to its own ego*. Results
+    (max AUC over logistic regression, MLP and GBT, GroupKFold by battle):
+
+| split / role | raw splice | blended | GBT AUC on single channel groups (gap, rel. speed, rival controls) |
+|---|---|---|---|
+| train, rival = follower (primary) | **0.60** | 0.96 | 0.51 / 0.52 / 0.48 |
+| train, rival = leader | **0.60** | 0.96 | 0.51 / 0.51 / 0.49 |
+| test, rival = follower | **0.53** | 0.94 | 0.48 / 0.50 / 0.46 |
+| test, rival = leader | **0.53** | 0.94 | 0.49 / 0.49 / 0.48 |
+
+Version 2 raw splicing passes the 0.65 gate. Blending fails, so never blend. The swap still
+changes the rival's history substantially:
+* gap RMS 5–6 m (a random donor gives 20–22 m);
+* relative-speed RMS 2 m/s (random: 6.5–7 m/s);
+* rival brake channel differs in 6–8% of samples (random: 30%).
+
+## 4. Stage 3: frozen evaluator and the 3-regime arena (`run_stage3_arena_eval.py`)
+
+**Frozen evaluator** (`src/eval/metrics.py`, 9 unit tests, all passing). Written by Codex
+(gpt-6-luna) to a specification, then reviewed and patched for memory use. It provides:
+* fair energy score with train-fitted per-horizon scaling;
+* finite-K bias-corrected variogram score with lag and cross-car weights;
+* 4-class log loss and Brier score, with Dirichlet-smoothed probabilities from samples;
+* W1 and JS divergences, braking-onset lag, gap-change n-gram motifs, sample diversity and
+  nearest-train distance;
+* race-cluster bootstrap, cluster sign-flip test, and the placebo randomization p-value.
+
+**Arena** (`src/arena/`). A 1-D two-car simulator, calibrated on the 2023 Bahrain training race:
+* free-air speed envelope 62–303 km/h;
+* car-to-car pace spread 0.86%;
+* pace noise 4.7% with correlation time 3.7 s;
+* braking-point variability 12.7 m;
+* audit-matched progress noise (AR(1), σ 1.5 m).
+
+It uses the same prefix-only selection and features as the real data, including the ego-anchored
+reference and the self-preview. The regimes are:
+* **A:** independent cars;
+* **B L→F:** aero wake (dirty air in corners, tow on straights);
+* **B F→L:** defence (later braking entry when the follower is close);
+* **C1:** hidden local grip loss;
+* **C2:** hidden global pace drift.
+
+Each setting has 8 replications of 300 train and 150 test episodes. The test is one-sided at
+α = 0.05 with episode-clustered inference.
+
+![arena](artifacts/stage3_arena/arena_rejection_rates.png)
+
+| forecaster: contrast | Regime A (true null) | B (true coupling) | C (confounders) | reading |
+|---|---|---|---|---|
+| ridge + physics extrapolator: vs retrained summary | **0.50 / 1.00** | 0.62–1.00 | 0.50–1.00 | invalid: misspecification makes the rival look informative |
+| MLP: vs retrained summary | **0.00 / 0.12** | ≤ 0.25 | 0–0.12 | calibrated; underpowered at arena scale (6k training windows); the extra inputs cost variance (−0.1 to −1.3% gain) |
+| MLP: vs test-time placebo (proposal's design) | **1.00 / 1.00** | 1.00 | 1.00 | invalid: out-of-distribution inputs |
+| MLP: vs refit placebo (CRT) | **0.75 / 0.50** | 0.62–0.88 | 0.75–0.88 | conservative to OOD, but detects selection-induced information |
+
+(Pairs are follower→leader / leader→follower.)
+
+**Diagnostics.** These are separate decomposition runs under Regime A, with the MLP and refit
+placebo.
+
+| Configuration | Spurious gain | Rejection rate |
+|---|---|---|
+| Simulator start-up transient (both cars start at the same speed); fixed | most of the early floor | — |
+| No latent pace variation | +0.1% (F→L), +0.9% (L→F) | — |
+| Constant per-car pace | +2.6–6.4% | 100% |
+| Constant per-car pace, with self-preview | +4.2–4.3% | — |
+
+The constant-pace row is proximity selection at work: cars that stay close are similarly fast,
+so the rival's pace is genuinely informative about the ego's pace. Self-preview only partly
+removes it.
+
+**At 4× scale on GPU** (1,200 train and 600 test episodes; about 27k and 12k windows), with the
+MLP:
+* The retrained-summary contrast is still calibrated: Regime A false-positive rate 0.00 in both
+  directions. It still has no power for these couplings, because the rival-input model loses
+  0.2–1.4% to extra variance.
+* The refit placebo shows a non-zero A floor: +0.95% (F→L) and +0.81% (L→F).
+* For the follower→leader defence coupling, the refit gain rises with strength: +1.06% at
+  γ=1, +1.21% at γ=2, **+2.35% at γ=4**. That is excess over the floor, which is the planned
+  inferential logic.
+* The real 2025 test set is about 30× larger than this arena test set, so power must be
+  re-measured at real scale; this is included in the budget.
+
+**Consequence for the design.** Rival information is the *expected* result even without any
+interaction. The real-data estimand must be:
+1. the gain from the **retrained summary contrast**, with a flexible forecaster that passes the
+   Regime-A gate;
+2. compared against the **arena Regime-A reference distribution** at the real sample size
+   ("excess over a non-interacting world with the same selection");
+3. backed by **signatures** that selection and confounding cannot produce: direction asymmetry
+   (F→L vs L→F), localization in braking zones, the ghost-car control, and DRS-disabled laps.
+
+## 5. Stage 4: model families (`run_stage4_smoke_train.py`)
+
+All three families are implemented from scratch with no pretrained components. They pass the
+CPU unit tests (13/13 including the metrics), and were validated **end to end on the real pilot
+data on CPU**. These are short budgets: GPU numbers are pending, see §7.
+
+| family (direction F→L) | train (CPU) | val energy score (fair, ↓) | median 8 s error | spread/skill | 4-class log loss (base rate 1.129) |
+|---|---|---|---|---|---|
+| Kin-XGBoost, rival history | 185 s, 434 win/s | **0.420** | 9.3 m | 1.14 | **0.914** |
+| Kin-XGBoost, summary only | 124 s, 648 win/s | **0.412** | 8.7 m | 1.16 | 0.931 |
+| ST-GNN-SSM, rival (teacher-forced, raw increments) | 2.5 min, 1.2k win/s | 1.393 | 17.7 m | 1.35 | 1.348 |
+| **ST-GNN-SSM, rival (residual-on-physics, fixed)** | 2.5 min | **0.551** | 9.7 m | 1.38 | 1.349 |
+| SlipstreamFlow, rival (DiT, 6 layers, d=192; 1 CPU thread) | 2.5 min | 0.817 | 25.6 m | 1.20 | 1.666 |
+
+Readings:
+* **Physics first wins at small budgets.** Kin-XGBoost is the bar to beat. The physics-residual
+  parameterization took the SSM's error from 17.7 m to 9.7 m, so it is adopted for the SSM, and
+  should be adopted for the flow too: x1 is already a residual on the physics extrapolation.
+* Rival history slightly *hurts* the ego-trajectory score of Kin-XGBoost (0.420 vs 0.412) but
+  *helps* the duel-outcome log loss (0.914 vs 0.931). It helps predict *who ends up ahead*,
+  which depends on the rival's own future, more than the ego's own path. That matches the arena:
+  the information is present, but its ego-trajectory value is small and must be judged against
+  the Regime-A reference.
+* The ST-GNN-SSM and SlipstreamFlow numbers are CPU-budget-limited and say nothing about their
+  ceiling.
+
+## 5b. Stage 4 on GPU (RTX 5000 Ada; 50 epochs on 80k pilot windows; 8,192 validation windows)
+
+| run | train throughput | peak memory | val energy score (↓) | median 8 s error | spread/skill | joint variogram | sampling (K=20) |
+|---|---|---|---|---|---|---|---|
+| Kin-XGBoost, rival, F→L | 2.7k win/s (29 s) | — | 0.361 | 8.1 m | 1.18 | — | 0.015 ms |
+| Kin-XGBoost, summary, F→L | 3.2k win/s (25 s) | — | 0.367 | 8.2 m | 1.18 | — | 0.013 ms |
+| ST-GNN-SSM, rival, F→L | 13.9k win/s | 1.6 GB | 0.349 | 6.5 m | 1.57 | 15.9 | 0.78 ms |
+| ST-GNN-SSM, summary, F→L | 33.0k win/s | 0.5 GB | 0.331 | 5.9 m | 1.54 | — | 0.22 ms |
+| **SlipstreamFlow, rival, F→L** | 19.1k win/s | 1.8 GB | **0.300** | **5.7 m** | **0.87** | **15.2** | 5.96 ms |
+| SlipstreamFlow, summary, F→L | 21.8k win/s | 1.6 GB | 0.318 | 6.8 m | 1.35 | — | 5.43 ms |
+| ST-GNN-SSM, rival, L→F | 12.5k win/s | 1.6 GB | 0.327 | 6.2 m | 1.68 | 18.1 | 0.90 ms |
+| SlipstreamFlow, rival, L→F | 19.2k win/s | 1.8 GB | 0.393 | 10.9 m | 1.47 | 24.5 | 5.88 ms |
+
+Readings:
+* **Both neural families beat the physics-plus-XGBoost baseline.** On the leader's trajectory
+  the flow model is best: 5.7 m median error at 8 s, and close to calibrated (spread/skill 0.87).
+* **The pattern of rival-history gains at equal epochs is mixed:** +5.7% for the flow model,
+  +1.6% for Kin-XGBoost, −5% for the SSM. Whether any of this exceeds the arena's non-interacting
+  floor is exactly the question the full study answers.
+* **Outcome probabilities derived from samples are worse than the base rate** for the neural
+  families (log loss 1.24–1.35 against 1.10). Two causes: over-dispersed samples (spread/skill
+  1.5–1.7) and the rare overtake class. Add a dedicated outcome head, or temperature-calibrate the
+  sampler on validation.
+* **Inference budget (Takáč check):** the SSM samples about 7× faster than the flow model
+  (0.8 vs 6.0 ms per window for K=20), which sets up the planned accuracy-versus-latency
+  comparison.
+* **Memory is tiny** (≤ 1.8 GB of 32 GB), so the full grid can pack 3–4 runs per GPU.
+
+## 6. Compute plan and GPU-hour estimate
+
+| item | runs | basis |
+|---|---|---|
+| core: 3 families × {rival, summary} × {F→L, L→F} × 3 seeds | 36 | 2.16M train windows, 20 epochs |
+| CRT placebo refits for the primary contrast (M = 10) × 3 families | 30 | same |
+| ghost-car control, topology ablation (4 variants), 2/4/6-season scaling | ~12 | same, or less data |
+| Takáč checks: 6 clipping runs + NFE/latency sweep | 6 + eval | same |
+| arena power curves at real scale (≈2.5k test battles), MLP, 9 settings × 16 reps × 2 models | 288 small | about 2 min each on GPU |
+
+**Measured budget** (`scripts/compute_budget.py` → `artifacts/compute_budget.json`). The
+measured Stage-4 GPU throughput is projected to 2.16M training windows × 20 epochs, with
+per-epoch validation sampling (4,096 windows) and test sampling (415k windows):
+
+| item | runs | GPU-h |
+|---|---|---|
+| core: 3 families × 2 variants × 2 directions × 3 seeds | 36 | 29.0 |
+| refit-placebo CRT for the primary contrast (M=10 per family) | 30 | 24.2 |
+| clipping check (no-clip flow, 3 seeds) | 3 | 4.2 |
+| ghost-car control / topology ablation / season scaling | 13 | 9.0 |
+| arena power study at real scale | — | 10.0 |
+| **total** | | **≈ 76 GPU-h (≈ 8.5 h on 9 GPUs)** |
+
+Per run: about 1.3–1.45 GPU-h for SlipstreamFlow, 0.4–1.1 for ST-GNN-SSM and about 0.2 for
+Kin-XGBoost. That leaves headroom of about 7× under the 500–600 GPU-h ceiling, room for
+multi-seed sweeps or a larger flow model.
+
+## 7. What did not run (or ran differently), and why
+
+* **Cluster outage, resolved.**
+  * From about 01:00 to 14:00, login node lo-01 hung shell startup for this session, so CPU
+    stages were reproduced locally (bit-identical). Once the session moved to lo-02, Stages 1–2b
+    were regenerated on the cluster with the causal code (identical numbers), and all GPU stages
+    ran.
+* **Workstation GPU (SLURM `ws-ia`).**
+  * All 116 workstation nodes have been down or not responding since 13:53, so the planned
+    workstation share ran on idle gpu-01 GPUs instead (7 GPU-node GPUs in use, at most 8 allowed).
+* **Data coverage findings from the start of the full ingestion.**
+  * 2018 Australia has no position data in the archive and is skipped with an explicit reason.
+  * Other 2018–2019 races have raw position samples like 2023–2025.
+  * For any season with only interpolated positions, a 0.3 s causal guard band is applied
+    automatically (`position_rows`, `POS_GUARD_S`).
+
+## 7b. Full-study status (started after the pilot, as authorised)
+
+**Data.** 171 of 173 races (2018–2025) were ingested in 58 min. Two are unusable: 2018 Bahrain
+has no telemetry in the archive, 2018 Australia has no positions.
+
+| Split | Windows |
+|---|---|
+| Train (2018–2023) | 1,842,028 |
+| Held-out circuit (Spain) | 79,693 |
+| Val (2024) | 448,003 |
+| Test (2025, locked) | 461,074 |
+
+**First grid attempt (v0).** It revealed about 0.2–0.3% glitched windows with impossible
+kinematics, which made SlipstreamFlow diverge. The fixes:
+* a validity filter applied identically to all splits (`dataset.quality_mask`);
+* NaN-safe steps and a fallback checkpoint;
+* flow learning rate 2e-4.
+
+The 12 v0 runs are archived as `runs/full_v0_dirty`, and the 78-run grid was relaunched on
+8 GPUs (2 per GPU).
+
+**Early (v0) Kin-XGBoost signal on 2024 validation, to be re-confirmed on clean data:**
+* rival history gives no gain for F→L (0.328 vs 0.326);
+* 4.5% gain for L→F (0.361 vs 0.378);
+* better duel-outcome log loss in both directions (0.94 vs 0.96; base rate 1.13).
+
+**Locked-test machinery.** `scripts/score_test.py` and `scripts/analyze_test.py` were validated
+end to end on pilot validation data, never on test.
+
+## 8. Reproduce
+
+```bash
+python -m scripts.ingest_pilot --source all          # tif1 + OpenF1 + TUMFTM (cached)
+python -m scripts.run_stage1_audit --workers 10      # Step-0 audit + encounters
+F1_SKIP_V1=1 python -m scripts.run_stage2_placebo_check   # dataset, splits, truncation test
+python -m scripts.run_stage2b_placebo_v2             # CPT placebo + C2ST
+python -m scripts.run_stage3_arena_eval --forecaster ridge|mlp [--refit]
+python -m scripts.run_stage4_smoke_train --family kinxgb|stgnn|flow --variant actual|summary
+python -m scripts.make_pilot_metrics                 # artifacts/pilot_metrics.json
+python -m pytest -q tests/                           # 13 tests
+```
+
+**Advisor models used.**
+* **Gemini 4 Neon (agy):** red-team critique (`docs/advisors/gemini4neon_critique.md`). Adopted:
+  ghost-car control, causal guard, metric fixes, RL-scope caution.
+* **Codex gpt-6-luna:** frozen evaluator plus tests, reviewed and patched.
+* **Design notes:** `docs/pilot_design_notes.md`.

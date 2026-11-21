@@ -1,0 +1,131 @@
+{
+ "assumptions": {
+  "n_train": 2161325,
+  "n_val": 414974,
+  "n_test": 414974,
+  "epochs": 20,
+  "val_eval_windows": 4096
+ },
+ "per_smoke_run": {
+  "kinxgb_summary_F2L_s0": {
+   "family": "kinxgb",
+   "variant": "summary",
+   "train_windows_per_s": 3198.3000850682356,
+   "peak_mem_gb": null,
+   "sample_ms_per_window_K20": 0.012671196600422263,
+   "train_h": 0.18771468227510413,
+   "eval_h": 0.0017489559898806167,
+   "total_h": 0.18946363826498475
+  },
+  "flow_actual_F2L_s0": {
+   "family": "flow",
+   "variant": "actual",
+   "train_windows_per_s": 19056.623539081043,
+   "peak_mem_gb": 1.756110848,
+   "sample_ms_per_window_K20": 5.959383677691221,
+   "train_h": 0.6300885928971935,
+   "eval_h": 0.8225505536507505,
+   "total_h": 1.452639146547944
+  },
+  "flow_summary_F2L_s0": {
+   "family": "flow",
+   "variant": "summary",
+   "train_windows_per_s": 21795.397514247637,
+   "peak_mem_gb": 1.563587072,
+   "sample_ms_per_window_K20": 5.4288378451019526,
+   "train_h": 0.550912691693827,
+   "eval_h": 0.7493213756122471,
+   "total_h": 1.3002340673060742
+  },
+  "stgnn_actual_L2F_s0": {
+   "family": "stgnn",
+   "variant": "actual",
+   "train_windows_per_s": 12455.383265668645,
+   "peak_mem_gb": 1.608446464,
+   "sample_ms_per_window_K20": 0.8956563251558691,
+   "train_h": 0.9640298379422464,
+   "eval_h": 0.12362395945333346,
+   "total_h": 1.0876537973955798
+  },
+  "kinxgb_actual_F2L_s0": {
+   "family": "kinxgb",
+   "variant": "actual",
+   "train_windows_per_s": 2746.605820054707,
+   "peak_mem_gb": null,
+   "sample_ms_per_window_K20": 0.014798511983826756,
+   "train_h": 0.21858539507143085,
+   "eval_h": 0.0020425810593587813,
+   "total_h": 0.22062797613078963
+  },
+  "flow_actual_L2F_s0": {
+   "family": "flow",
+   "variant": "actual",
+   "train_windows_per_s": 19153.40755893953,
+   "peak_mem_gb": 1.756110848,
+   "sample_ms_per_window_K20": 5.8765650319401175,
+   "train_h": 0.6269046943298023,
+   "eval_h": 0.8111194180502369,
+   "total_h": 1.4380241123800392
+  },
+  "stgnn_actual_F2L_s0": {
+   "family": "stgnn",
+   "variant": "actual",
+   "train_windows_per_s": 13925.426625970607,
+   "peak_mem_gb": 1.608446464,
+   "sample_ms_per_window_K20": 0.7831562834326178,
+   "train_h": 0.8622616336017779,
+   "eval_h": 0.10809601619443533,
+   "total_h": 0.9703576497962132
+  },
+  "stgnn_summary_F2L_s0": {
+   "family": "stgnn",
+   "variant": "summary",
+   "train_windows_per_s": 32954.383183241065,
+   "peak_mem_gb": 0.50211584,
+   "sample_ms_per_window_K20": 0.22077205358073115,
+   "train_h": 0.36436309684040596,
+   "eval_h": 0.030472307997762176,
+   "total_h": 0.39483540483816815
+  }
+ },
+ "mean_h_per_run_by_family": {
+  "kinxgb": 0.20504580719788718,
+  "flow": 1.3969657754113525,
+  "stgnn": 0.8176156173433204
+ },
+ "plan": [
+  {
+   "item": "core: 3 families x 2 variants x 2 directions x 3 seeds",
+   "runs": 36,
+   "gpu_h": 29.03552639943072
+  },
+  {
+   "item": "clipping check (no-clip, flow, 3 seeds)",
+   "runs": 3,
+   "gpu_h": 4.190897326234057
+  },
+  {
+   "item": "CRT refit placebo, primary contrast, M=10 per family",
+   "runs": 30,
+   "gpu_h": 24.1962719995256
+  },
+  {
+   "item": "ghost-car control (1 per family)",
+   "runs": 3,
+   "gpu_h": 2.41962719995256
+  },
+  {
+   "item": "topology ablation (ST-GNN-SSM, 4 graphs)",
+   "runs": 4,
+   "gpu_h": 3.2704624693732818
+  },
+  {
+   "item": "2/4/6-season scaling (best family, 2 variants)",
+   "runs": 6,
+   "gpu_h": 3.2704624693732818
+  }
+ ],
+ "arena_gpu_h": 10.0,
+ "total_gpu_h": 76.3832478638895,
+ "wall_clock_h_on_9_gpus": 8.487027540432166
+}

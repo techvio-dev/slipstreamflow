@@ -1,0 +1,17 @@
+# Pinned for the pilot (python 3.11, CUDA 12.8 driver, RTX 5000 Ada sm_89)
+tif1==0.11.3            # TracingInsights CDN (FastF1-generated data; FastF1 now needs F1TV auth)
+fastf1==3.9.2           # kept for utilities / users with F1TV credentials
+pandas>=3.0
+numpy
+scipy
+scikit-learn==1.9.1
+xgboost==3.2.0
+pyarrow
+requests
+httpx
+matplotlib
+seaborn
+einops
+tqdm
+pytest
+torch                   # installed from the cu128 wheel index, see README

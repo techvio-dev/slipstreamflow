@@ -1,0 +1,6 @@
+data_cache/
+artifacts/
+.DS_Store
+__pycache__/
+*.pyc
+.claude/

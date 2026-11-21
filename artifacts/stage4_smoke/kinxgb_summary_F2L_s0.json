@@ -1,0 +1,29 @@
+{
+ "family": "kinxgb",
+ "variant": "summary",
+ "direction": "F2L",
+ "seed": 0,
+ "n_train": 80191,
+ "n_eval": 8192,
+ "load_view_s": 1.9,
+ "gpu": "cuda (xgboost)",
+ "torch": null,
+ "train": {
+  "wall_s": 25.072999715805054,
+  "windows_per_s": 3198.3000850682356
+ },
+ "sampling": {
+  "wall_s": 0.10379791259765625,
+  "ms_per_window_K": 0.012671196600422263
+ },
+ "eval": {
+  "energy_score_fair": 0.36717169293905705,
+  "energy_score_sd": 1.0002718735614176,
+  "mae_median_8s_m": 8.169845581054688,
+  "spread_skill_8s": 1.1841706037521362,
+  "log_loss_4c": 0.9110285306187266,
+  "brier_4c": 0.5366403751692355,
+  "log_loss_base_rate": 1.102651648636798
+ },
+ "wall_s": 27.6
+}

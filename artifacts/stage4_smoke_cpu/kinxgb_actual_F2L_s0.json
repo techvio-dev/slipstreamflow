@@ -1,0 +1,29 @@
+{
+ "family": "kinxgb",
+ "variant": "actual",
+ "direction": "F2L",
+ "seed": 0,
+ "n_train": 80191,
+ "n_eval": 2048,
+ "load_view_s": 1.7,
+ "gpu": "arm",
+ "torch": null,
+ "train": {
+  "wall_s": 184.8364279270172,
+  "windows_per_s": 433.84845540519257
+ },
+ "sampling": {
+  "wall_s": 0.006002902984619141,
+  "ms_per_window_K": 0.0029311049729585648
+ },
+ "eval": {
+  "energy_score_fair": 0.4197792315179731,
+  "energy_score_sd": 1.315783823852095,
+  "mae_median_8s_m": 9.252410888671875,
+  "spread_skill_8s": 1.137547254562378,
+  "log_loss_4c": 0.913609425764774,
+  "brier_4c": 0.5351294858183919,
+  "log_loss_base_rate": 1.1288360698534592
+ },
+ "wall_s": 186.9
+}

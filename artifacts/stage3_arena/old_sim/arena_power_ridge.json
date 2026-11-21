@@ -1,0 +1,2184 @@
+{
+ "calibration": {
+  "L": 5333.352376619325,
+  "pace_sd": 0.00859701101951221,
+  "ou_sd": 0.04736904099622629,
+  "ou_tau": 3.7333333333363043,
+  "brake_shift_sd": 12.655837950303031,
+  "n_brake_zones": 12,
+  "free_air_frac": 0.6453044160753472,
+  "ou_sd_all_sections": 0.05042003204196474,
+  "race": "2023_Bahrain"
+ },
+ "results": [
+  {
+   "regime": "A",
+   "kw": {},
+   "rep": 0,
+   "forecaster": "ridge",
+   "n_train_windows": 12842,
+   "n_test_windows": 6756,
+   "F2L": {
+    "gain_vs_summary": 0.010685781436922117,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.017796324984907963,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6756,
+    "n_placebo_windows": 6756,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.024406069191966903,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03898001468969777,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6756,
+    "n_placebo_windows": 6756,
+    "n_clusters": 145
+   },
+   "wall_s": 3.2
+  },
+  {
+   "regime": "A",
+   "kw": {},
+   "rep": 1,
+   "forecaster": "ridge",
+   "n_train_windows": 12887,
+   "n_test_windows": 5969,
+   "F2L": {
+    "gain_vs_summary": 0.017555385670293796,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02302310576083802,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5969,
+    "n_placebo_windows": 5969,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.023226798217211256,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.041491266411857367,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5969,
+    "n_placebo_windows": 5969,
+    "n_clusters": 146
+   },
+   "wall_s": 3.1
+  },
+  {
+   "regime": "A",
+   "kw": {},
+   "rep": 2,
+   "forecaster": "ridge",
+   "n_train_windows": 13262,
+   "n_test_windows": 6202,
+   "F2L": {
+    "gain_vs_summary": 0.01687499832020756,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.033585536715320614,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6202,
+    "n_placebo_windows": 6202,
+    "n_clusters": 147
+   },
+   "L2F": {
+    "gain_vs_summary": 0.01738982063221681,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02922790228446855,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6202,
+    "n_placebo_windows": 6202,
+    "n_clusters": 147
+   },
+   "wall_s": 3.2
+  },
+  {
+   "regime": "A",
+   "kw": {},
+   "rep": 3,
+   "forecaster": "ridge",
+   "n_train_windows": 13213,
+   "n_test_windows": 5582,
+   "F2L": {
+    "gain_vs_summary": 0.009771655950614088,
+    "p_vs_summary": 0.0007496251874062968,
+    "gain_vs_placebo": 0.022510434566099007,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5582,
+    "n_placebo_windows": 5582,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02365778199736073,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.04538137046831396,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5582,
+    "n_placebo_windows": 5582,
+    "n_clusters": 146
+   },
+   "wall_s": 2.9
+  },
+  {
+   "regime": "A",
+   "kw": {},
+   "rep": 4,
+   "forecaster": "ridge",
+   "n_train_windows": 12606,
+   "n_test_windows": 6074,
+   "F2L": {
+    "gain_vs_summary": 0.01344085856189802,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03304452416832998,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6074,
+    "n_placebo_windows": 6074,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.023726731012553015,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.028280249911328863,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6074,
+    "n_placebo_windows": 6074,
+    "n_clusters": 146
+   },
+   "wall_s": 2.9
+  },
+  {
+   "regime": "A",
+   "kw": {},
+   "rep": 5,
+   "forecaster": "ridge",
+   "n_train_windows": 12419,
+   "n_test_windows": 6419,
+   "F2L": {
+    "gain_vs_summary": 0.010064038798844988,
+    "p_vs_summary": 0.00849575212393803,
+    "gain_vs_placebo": 0.02881137098812291,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6419,
+    "n_placebo_windows": 6419,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02286646523260025,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.037472471886956446,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6419,
+    "n_placebo_windows": 6419,
+    "n_clusters": 144
+   },
+   "wall_s": 3.2
+  },
+  {
+   "regime": "A",
+   "kw": {},
+   "rep": 6,
+   "forecaster": "ridge",
+   "n_train_windows": 12249,
+   "n_test_windows": 5718,
+   "F2L": {
+    "gain_vs_summary": 0.010121535171236469,
+    "p_vs_summary": 0.015992003998001,
+    "gain_vs_placebo": 0.025219035974335845,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5718,
+    "n_placebo_windows": 5718,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.022388109093827404,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03636311497467634,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5718,
+    "n_placebo_windows": 5718,
+    "n_clusters": 144
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "A",
+   "kw": {},
+   "rep": 7,
+   "forecaster": "ridge",
+   "n_train_windows": 12076,
+   "n_test_windows": 5671,
+   "F2L": {
+    "gain_vs_summary": 0.013573447391206047,
+    "p_vs_summary": 0.0007496251874062968,
+    "gain_vs_placebo": 0.02840084487966771,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5671,
+    "n_placebo_windows": 5671,
+    "n_clusters": 148
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02665108777545512,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.0369852533264172,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5671,
+    "n_placebo_windows": 5671,
+    "n_clusters": 148
+   },
+   "wall_s": 2.7
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 1.0
+   },
+   "rep": 0,
+   "forecaster": "ridge",
+   "n_train_windows": 13309,
+   "n_test_windows": 7071,
+   "F2L": {
+    "gain_vs_summary": 0.009320720229786719,
+    "p_vs_summary": 0.0004997501249375312,
+    "gain_vs_placebo": 0.012418864719965044,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 7071,
+    "n_placebo_windows": 7071,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.020459203939192348,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.035232788595495904,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 7071,
+    "n_placebo_windows": 7071,
+    "n_clusters": 145
+   },
+   "wall_s": 3.6
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 1.0
+   },
+   "rep": 1,
+   "forecaster": "ridge",
+   "n_train_windows": 13053,
+   "n_test_windows": 6201,
+   "F2L": {
+    "gain_vs_summary": 0.015707473279335558,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.024352224866999624,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6201,
+    "n_placebo_windows": 6201,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.017284960630157064,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.0338747122718598,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6201,
+    "n_placebo_windows": 6201,
+    "n_clusters": 146
+   },
+   "wall_s": 3.1
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 1.0
+   },
+   "rep": 2,
+   "forecaster": "ridge",
+   "n_train_windows": 13673,
+   "n_test_windows": 6246,
+   "F2L": {
+    "gain_vs_summary": 0.014743728017236444,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02737853297106039,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6246,
+    "n_placebo_windows": 6246,
+    "n_clusters": 147
+   },
+   "L2F": {
+    "gain_vs_summary": 0.014639252898685779,
+    "p_vs_summary": 0.0004997501249375312,
+    "gain_vs_placebo": 0.025764596349033844,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6246,
+    "n_placebo_windows": 6246,
+    "n_clusters": 147
+   },
+   "wall_s": 3.3
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 1.0
+   },
+   "rep": 3,
+   "forecaster": "ridge",
+   "n_train_windows": 13148,
+   "n_test_windows": 6040,
+   "F2L": {
+    "gain_vs_summary": 0.011487301395744746,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.023613367150334463,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6040,
+    "n_placebo_windows": 6040,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.019940565779927664,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.04258161561259044,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6040,
+    "n_placebo_windows": 6040,
+    "n_clusters": 145
+   },
+   "wall_s": 3.3
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 1.0
+   },
+   "rep": 4,
+   "forecaster": "ridge",
+   "n_train_windows": 12592,
+   "n_test_windows": 6055,
+   "F2L": {
+    "gain_vs_summary": 0.012847539438479836,
+    "p_vs_summary": 0.0004997501249375312,
+    "gain_vs_placebo": 0.03614958908535708,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6055,
+    "n_placebo_windows": 6055,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.020271021764774213,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.0274170390281646,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6055,
+    "n_placebo_windows": 6055,
+    "n_clusters": 145
+   },
+   "wall_s": 3.1
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 1.0
+   },
+   "rep": 5,
+   "forecaster": "ridge",
+   "n_train_windows": 12549,
+   "n_test_windows": 6575,
+   "F2L": {
+    "gain_vs_summary": 0.008309578079373409,
+    "p_vs_summary": 0.012743628185907047,
+    "gain_vs_placebo": 0.024842122832901332,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6575,
+    "n_placebo_windows": 6575,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.01777128906334994,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02742915719627121,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6575,
+    "n_placebo_windows": 6575,
+    "n_clusters": 144
+   },
+   "wall_s": 3.3
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 1.0
+   },
+   "rep": 6,
+   "forecaster": "ridge",
+   "n_train_windows": 12570,
+   "n_test_windows": 5665,
+   "F2L": {
+    "gain_vs_summary": 0.014080299497892778,
+    "p_vs_summary": 0.0024987506246876563,
+    "gain_vs_placebo": 0.0253630715140545,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5665,
+    "n_placebo_windows": 5665,
+    "n_clusters": 143
+   },
+   "L2F": {
+    "gain_vs_summary": 0.01812969682693499,
+    "p_vs_summary": 0.0004997501249375312,
+    "gain_vs_placebo": 0.03329479479477925,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5665,
+    "n_placebo_windows": 5665,
+    "n_clusters": 143
+   },
+   "wall_s": 2.9
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 1.0
+   },
+   "rep": 7,
+   "forecaster": "ridge",
+   "n_train_windows": 12673,
+   "n_test_windows": 6103,
+   "F2L": {
+    "gain_vs_summary": 0.015424668428341021,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02578520800365021,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6103,
+    "n_placebo_windows": 6103,
+    "n_clusters": 148
+   },
+   "L2F": {
+    "gain_vs_summary": 0.020901304330087,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.031647395905442216,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6103,
+    "n_placebo_windows": 6103,
+    "n_clusters": 148
+   },
+   "wall_s": 3.0
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 2.0
+   },
+   "rep": 0,
+   "forecaster": "ridge",
+   "n_train_windows": 13624,
+   "n_test_windows": 7261,
+   "F2L": {
+    "gain_vs_summary": 0.00951029451805586,
+    "p_vs_summary": 0.0009995002498750624,
+    "gain_vs_placebo": 0.014017681364541526,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 7261,
+    "n_placebo_windows": 7261,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.014783877015228842,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.027888019088719924,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 7261,
+    "n_placebo_windows": 7261,
+    "n_clusters": 145
+   },
+   "wall_s": 3.5
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 2.0
+   },
+   "rep": 1,
+   "forecaster": "ridge",
+   "n_train_windows": 12799,
+   "n_test_windows": 6381,
+   "F2L": {
+    "gain_vs_summary": 0.013513056429638915,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.023021138552258298,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6381,
+    "n_placebo_windows": 6381,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.018154362682562757,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.029913083093343545,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6381,
+    "n_placebo_windows": 6381,
+    "n_clusters": 146
+   },
+   "wall_s": 3.1
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 2.0
+   },
+   "rep": 2,
+   "forecaster": "ridge",
+   "n_train_windows": 14091,
+   "n_test_windows": 6293,
+   "F2L": {
+    "gain_vs_summary": 0.01439005318596617,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.025825325590091937,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6293,
+    "n_placebo_windows": 6293,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.014739891972574845,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02678301637653839,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6293,
+    "n_placebo_windows": 6293,
+    "n_clusters": 146
+   },
+   "wall_s": 3.3
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 2.0
+   },
+   "rep": 3,
+   "forecaster": "ridge",
+   "n_train_windows": 12985,
+   "n_test_windows": 6456,
+   "F2L": {
+    "gain_vs_summary": 0.009538057036686523,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.0205301353087755,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6456,
+    "n_placebo_windows": 6456,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.014039679189390943,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03333466057975568,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6456,
+    "n_placebo_windows": 6456,
+    "n_clusters": 145
+   },
+   "wall_s": 3.3
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 2.0
+   },
+   "rep": 4,
+   "forecaster": "ridge",
+   "n_train_windows": 12571,
+   "n_test_windows": 6023,
+   "F2L": {
+    "gain_vs_summary": 0.01521777576606346,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03732254042563729,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6023,
+    "n_placebo_windows": 6023,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.016612951489885154,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.025583527616988216,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6023,
+    "n_placebo_windows": 6023,
+    "n_clusters": 145
+   },
+   "wall_s": 2.9
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 2.0
+   },
+   "rep": 5,
+   "forecaster": "ridge",
+   "n_train_windows": 12887,
+   "n_test_windows": 6374,
+   "F2L": {
+    "gain_vs_summary": 0.01087833016577757,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.021551967251946493,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6374,
+    "n_placebo_windows": 6374,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.014078650955770489,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02305524316187402,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6374,
+    "n_placebo_windows": 6374,
+    "n_clusters": 144
+   },
+   "wall_s": 3.2
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 2.0
+   },
+   "rep": 6,
+   "forecaster": "ridge",
+   "n_train_windows": 12498,
+   "n_test_windows": 5557,
+   "F2L": {
+    "gain_vs_summary": 0.010186788025197112,
+    "p_vs_summary": 0.004747626186906547,
+    "gain_vs_placebo": 0.021068687599530865,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5557,
+    "n_placebo_windows": 5557,
+    "n_clusters": 143
+   },
+   "L2F": {
+    "gain_vs_summary": 0.018392314419406027,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.029110812045758452,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5557,
+    "n_placebo_windows": 5557,
+    "n_clusters": 143
+   },
+   "wall_s": 2.9
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 2.0
+   },
+   "rep": 7,
+   "forecaster": "ridge",
+   "n_train_windows": 12847,
+   "n_test_windows": 6301,
+   "F2L": {
+    "gain_vs_summary": 0.015190648593484176,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.024823277666542208,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6301,
+    "n_placebo_windows": 6301,
+    "n_clusters": 147
+   },
+   "L2F": {
+    "gain_vs_summary": 0.015336249059759055,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02893197107197203,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6301,
+    "n_placebo_windows": 6301,
+    "n_clusters": 147
+   },
+   "wall_s": 3.1
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 4.0
+   },
+   "rep": 0,
+   "forecaster": "ridge",
+   "n_train_windows": 13744,
+   "n_test_windows": 6250,
+   "F2L": {
+    "gain_vs_summary": 0.014717383563170735,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.019553643189403905,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6250,
+    "n_placebo_windows": 6250,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.014763188291095276,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.022379390403253895,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6250,
+    "n_placebo_windows": 6250,
+    "n_clusters": 146
+   },
+   "wall_s": 3.1
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 4.0
+   },
+   "rep": 1,
+   "forecaster": "ridge",
+   "n_train_windows": 12707,
+   "n_test_windows": 6578,
+   "F2L": {
+    "gain_vs_summary": 0.011172351636378993,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.020636130890751232,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6578,
+    "n_placebo_windows": 6578,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.013930568247691276,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02228168638738699,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6578,
+    "n_placebo_windows": 6578,
+    "n_clusters": 145
+   },
+   "wall_s": 3.0
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 4.0
+   },
+   "rep": 2,
+   "forecaster": "ridge",
+   "n_train_windows": 12989,
+   "n_test_windows": 6133,
+   "F2L": {
+    "gain_vs_summary": 0.017092114874356863,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.022100958066146776,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6133,
+    "n_placebo_windows": 6133,
+    "n_clusters": 147
+   },
+   "L2F": {
+    "gain_vs_summary": 0.016827152165305677,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.025305667667508504,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6133,
+    "n_placebo_windows": 6133,
+    "n_clusters": 147
+   },
+   "wall_s": 3.0
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 4.0
+   },
+   "rep": 3,
+   "forecaster": "ridge",
+   "n_train_windows": 12143,
+   "n_test_windows": 5803,
+   "F2L": {
+    "gain_vs_summary": 0.006783763472233262,
+    "p_vs_summary": 0.022488755622188907,
+    "gain_vs_placebo": 0.020957422198788142,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5803,
+    "n_placebo_windows": 5803,
+    "n_clusters": 143
+   },
+   "L2F": {
+    "gain_vs_summary": 0.01329051635175369,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.030632437456959358,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5803,
+    "n_placebo_windows": 5803,
+    "n_clusters": 143
+   },
+   "wall_s": 2.9
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 4.0
+   },
+   "rep": 4,
+   "forecaster": "ridge",
+   "n_train_windows": 11977,
+   "n_test_windows": 6071,
+   "F2L": {
+    "gain_vs_summary": 0.01847062313660812,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03337493566507479,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6071,
+    "n_placebo_windows": 6071,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.012342845833879542,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.021842417855663408,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6071,
+    "n_placebo_windows": 6071,
+    "n_clusters": 144
+   },
+   "wall_s": 2.9
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 4.0
+   },
+   "rep": 5,
+   "forecaster": "ridge",
+   "n_train_windows": 12379,
+   "n_test_windows": 6233,
+   "F2L": {
+    "gain_vs_summary": 0.007131359850121612,
+    "p_vs_summary": 0.0034982508745627187,
+    "gain_vs_placebo": 0.014335356135890348,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6233,
+    "n_placebo_windows": 6233,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.011369481620182083,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.022346908283164754,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6233,
+    "n_placebo_windows": 6233,
+    "n_clusters": 145
+   },
+   "wall_s": 3.0
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 4.0
+   },
+   "rep": 6,
+   "forecaster": "ridge",
+   "n_train_windows": 12794,
+   "n_test_windows": 5306,
+   "F2L": {
+    "gain_vs_summary": 0.008377243319792933,
+    "p_vs_summary": 0.009245377311344328,
+    "gain_vs_placebo": 0.019103299405233247,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5306,
+    "n_placebo_windows": 5306,
+    "n_clusters": 142
+   },
+   "L2F": {
+    "gain_vs_summary": 0.011518893547566076,
+    "p_vs_summary": 0.0014992503748125937,
+    "gain_vs_placebo": 0.02477845512459422,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5306,
+    "n_placebo_windows": 5306,
+    "n_clusters": 142
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "B_LF",
+   "kw": {
+    "gamma_LF": 4.0
+   },
+   "rep": 7,
+   "forecaster": "ridge",
+   "n_train_windows": 12300,
+   "n_test_windows": 6500,
+   "F2L": {
+    "gain_vs_summary": 0.012784308154305824,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02061164863732206,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6500,
+    "n_placebo_windows": 6500,
+    "n_clusters": 147
+   },
+   "L2F": {
+    "gain_vs_summary": 0.009374910038292158,
+    "p_vs_summary": 0.0012493753123438282,
+    "gain_vs_placebo": 0.02329022771185173,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6500,
+    "n_placebo_windows": 6500,
+    "n_clusters": 147
+   },
+   "wall_s": 3.0
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 1.0
+   },
+   "rep": 0,
+   "forecaster": "ridge",
+   "n_train_windows": 12250,
+   "n_test_windows": 6066,
+   "F2L": {
+    "gain_vs_summary": 0.01297416612520128,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.016422606102357726,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6066,
+    "n_placebo_windows": 6066,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02253002022684504,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03958054260842143,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6066,
+    "n_placebo_windows": 6066,
+    "n_clusters": 145
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 1.0
+   },
+   "rep": 1,
+   "forecaster": "ridge",
+   "n_train_windows": 11998,
+   "n_test_windows": 5445,
+   "F2L": {
+    "gain_vs_summary": 0.017488318771875615,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02533841197732424,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5445,
+    "n_placebo_windows": 5445,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.023257596777968494,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.0374197697577397,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5445,
+    "n_placebo_windows": 5445,
+    "n_clusters": 146
+   },
+   "wall_s": 2.6
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 1.0
+   },
+   "rep": 2,
+   "forecaster": "ridge",
+   "n_train_windows": 12484,
+   "n_test_windows": 6033,
+   "F2L": {
+    "gain_vs_summary": 0.01624018739683815,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03615009423871533,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6033,
+    "n_placebo_windows": 6033,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.01831586969643338,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.027425889386686456,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6033,
+    "n_placebo_windows": 6033,
+    "n_clusters": 146
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 1.0
+   },
+   "rep": 3,
+   "forecaster": "ridge",
+   "n_train_windows": 12330,
+   "n_test_windows": 5037,
+   "F2L": {
+    "gain_vs_summary": 0.014325552832919568,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.027040178035031587,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5037,
+    "n_placebo_windows": 5037,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02388657357695903,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.04331265577215593,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5037,
+    "n_placebo_windows": 5037,
+    "n_clusters": 146
+   },
+   "wall_s": 2.5
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 1.0
+   },
+   "rep": 4,
+   "forecaster": "ridge",
+   "n_train_windows": 11901,
+   "n_test_windows": 5677,
+   "F2L": {
+    "gain_vs_summary": 0.012617392315937911,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.029929400236600415,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5677,
+    "n_placebo_windows": 5677,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.024004000974167976,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.029294201538456008,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5677,
+    "n_placebo_windows": 5677,
+    "n_clusters": 146
+   },
+   "wall_s": 2.7
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 1.0
+   },
+   "rep": 5,
+   "forecaster": "ridge",
+   "n_train_windows": 11525,
+   "n_test_windows": 5967,
+   "F2L": {
+    "gain_vs_summary": 0.013048369144086186,
+    "p_vs_summary": 0.0004997501249375312,
+    "gain_vs_placebo": 0.03375826301844659,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5967,
+    "n_placebo_windows": 5967,
+    "n_clusters": 143
+   },
+   "L2F": {
+    "gain_vs_summary": 0.025728729785373262,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.04152148102487183,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5967,
+    "n_placebo_windows": 5967,
+    "n_clusters": 143
+   },
+   "wall_s": 2.7
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 1.0
+   },
+   "rep": 6,
+   "forecaster": "ridge",
+   "n_train_windows": 11682,
+   "n_test_windows": 5567,
+   "F2L": {
+    "gain_vs_summary": 0.012065599403387472,
+    "p_vs_summary": 0.0034982508745627187,
+    "gain_vs_placebo": 0.028394356041265147,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5567,
+    "n_placebo_windows": 5567,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.021920079141343415,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.040452294692173804,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5567,
+    "n_placebo_windows": 5567,
+    "n_clusters": 144
+   },
+   "wall_s": 2.7
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 1.0
+   },
+   "rep": 7,
+   "forecaster": "ridge",
+   "n_train_windows": 11117,
+   "n_test_windows": 5292,
+   "F2L": {
+    "gain_vs_summary": 0.01968118105453764,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.0346003004160881,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5292,
+    "n_placebo_windows": 5292,
+    "n_clusters": 147
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02629438708777556,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03575332154196882,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5292,
+    "n_placebo_windows": 5292,
+    "n_clusters": 147
+   },
+   "wall_s": 2.6
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 2.0
+   },
+   "rep": 0,
+   "forecaster": "ridge",
+   "n_train_windows": 11527,
+   "n_test_windows": 5547,
+   "F2L": {
+    "gain_vs_summary": 0.014495968179616053,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.020702742100959515,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5547,
+    "n_placebo_windows": 5547,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02142426854867962,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03942948840738417,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5547,
+    "n_placebo_windows": 5547,
+    "n_clusters": 145
+   },
+   "wall_s": 2.6
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 2.0
+   },
+   "rep": 1,
+   "forecaster": "ridge",
+   "n_train_windows": 11175,
+   "n_test_windows": 5141,
+   "F2L": {
+    "gain_vs_summary": 0.015784577796012333,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.025287470986708364,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5141,
+    "n_placebo_windows": 5141,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02432156732538615,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.041487613686857765,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5141,
+    "n_placebo_windows": 5141,
+    "n_clusters": 145
+   },
+   "wall_s": 2.5
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 2.0
+   },
+   "rep": 2,
+   "forecaster": "ridge",
+   "n_train_windows": 11414,
+   "n_test_windows": 5760,
+   "F2L": {
+    "gain_vs_summary": 0.0179065287811836,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.035816290428961554,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5760,
+    "n_placebo_windows": 5760,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.015301862963950074,
+    "p_vs_summary": 0.0007496251874062968,
+    "gain_vs_placebo": 0.02870705672018639,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5760,
+    "n_placebo_windows": 5760,
+    "n_clusters": 146
+   },
+   "wall_s": 2.6
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 2.0
+   },
+   "rep": 3,
+   "forecaster": "ridge",
+   "n_train_windows": 11386,
+   "n_test_windows": 4677,
+   "F2L": {
+    "gain_vs_summary": 0.017622520580799113,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.027849606518127776,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4677,
+    "n_placebo_windows": 4677,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.025373003146166997,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.045595661045300426,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4677,
+    "n_placebo_windows": 4677,
+    "n_clusters": 146
+   },
+   "wall_s": 2.4
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 2.0
+   },
+   "rep": 4,
+   "forecaster": "ridge",
+   "n_train_windows": 11195,
+   "n_test_windows": 5364,
+   "F2L": {
+    "gain_vs_summary": 0.016142043775772264,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.037783144195154314,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5364,
+    "n_placebo_windows": 5364,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.023892221898182277,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.031534558019036756,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5364,
+    "n_placebo_windows": 5364,
+    "n_clusters": 146
+   },
+   "wall_s": 2.5
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 2.0
+   },
+   "rep": 5,
+   "forecaster": "ridge",
+   "n_train_windows": 10652,
+   "n_test_windows": 5599,
+   "F2L": {
+    "gain_vs_summary": 0.015177324509284865,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03225368358969125,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5599,
+    "n_placebo_windows": 5599,
+    "n_clusters": 142
+   },
+   "L2F": {
+    "gain_vs_summary": 0.024552179425496878,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03785770406287972,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5599,
+    "n_placebo_windows": 5599,
+    "n_clusters": 142
+   },
+   "wall_s": 2.6
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 2.0
+   },
+   "rep": 6,
+   "forecaster": "ridge",
+   "n_train_windows": 10961,
+   "n_test_windows": 5328,
+   "F2L": {
+    "gain_vs_summary": 0.012258735843433387,
+    "p_vs_summary": 0.003248375812093953,
+    "gain_vs_placebo": 0.03304854967669623,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5328,
+    "n_placebo_windows": 5328,
+    "n_clusters": 143
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02529195102879803,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.04489982902884801,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5328,
+    "n_placebo_windows": 5328,
+    "n_clusters": 143
+   },
+   "wall_s": 2.4
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 2.0
+   },
+   "rep": 7,
+   "forecaster": "ridge",
+   "n_train_windows": 10603,
+   "n_test_windows": 5032,
+   "F2L": {
+    "gain_vs_summary": 0.022127065145624333,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03819424353636877,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5032,
+    "n_placebo_windows": 5032,
+    "n_clusters": 147
+   },
+   "L2F": {
+    "gain_vs_summary": 0.024813998561231718,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.033492391951220286,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5032,
+    "n_placebo_windows": 5032,
+    "n_clusters": 147
+   },
+   "wall_s": 2.4
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 4.0
+   },
+   "rep": 0,
+   "forecaster": "ridge",
+   "n_train_windows": 10037,
+   "n_test_windows": 4836,
+   "F2L": {
+    "gain_vs_summary": 0.021789304103181056,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03480674850357737,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4836,
+    "n_placebo_windows": 4836,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.025032781277317964,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.04361898567553481,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4836,
+    "n_placebo_windows": 4836,
+    "n_clusters": 144
+   },
+   "wall_s": 2.3
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 4.0
+   },
+   "rep": 1,
+   "forecaster": "ridge",
+   "n_train_windows": 9656,
+   "n_test_windows": 4254,
+   "F2L": {
+    "gain_vs_summary": 0.018054473214633562,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03180983831996761,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4254,
+    "n_placebo_windows": 4254,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02429434701776165,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.04049523030173874,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4254,
+    "n_placebo_windows": 4254,
+    "n_clusters": 144
+   },
+   "wall_s": 2.1
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 4.0
+   },
+   "rep": 2,
+   "forecaster": "ridge",
+   "n_train_windows": 9882,
+   "n_test_windows": 5204,
+   "F2L": {
+    "gain_vs_summary": 0.01781896348109378,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03547488119333072,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5204,
+    "n_placebo_windows": 5204,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.0152322353271624,
+    "p_vs_summary": 0.0017491254372813594,
+    "gain_vs_placebo": 0.026510583130395386,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5204,
+    "n_placebo_windows": 5204,
+    "n_clusters": 144
+   },
+   "wall_s": 2.4
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 4.0
+   },
+   "rep": 3,
+   "forecaster": "ridge",
+   "n_train_windows": 10190,
+   "n_test_windows": 4236,
+   "F2L": {
+    "gain_vs_summary": 0.01789683582378327,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.036704735025503005,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4236,
+    "n_placebo_windows": 4236,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.030855891454772803,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.05389586967826549,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4236,
+    "n_placebo_windows": 4236,
+    "n_clusters": 146
+   },
+   "wall_s": 2.1
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 4.0
+   },
+   "rep": 4,
+   "forecaster": "ridge",
+   "n_train_windows": 9762,
+   "n_test_windows": 4640,
+   "F2L": {
+    "gain_vs_summary": 0.014539498401451195,
+    "p_vs_summary": 0.0014992503748125937,
+    "gain_vs_placebo": 0.0410499250334186,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4640,
+    "n_placebo_windows": 4640,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.019635578688521907,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.028510527393035383,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4640,
+    "n_placebo_windows": 4640,
+    "n_clusters": 145
+   },
+   "wall_s": 2.3
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 4.0
+   },
+   "rep": 5,
+   "forecaster": "ridge",
+   "n_train_windows": 9533,
+   "n_test_windows": 5044,
+   "F2L": {
+    "gain_vs_summary": 0.01634942524831736,
+    "p_vs_summary": 0.0009995002498750624,
+    "gain_vs_placebo": 0.03397400104191294,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5044,
+    "n_placebo_windows": 5044,
+    "n_clusters": 142
+   },
+   "L2F": {
+    "gain_vs_summary": 0.022911154406574655,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.04127110501515223,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5044,
+    "n_placebo_windows": 5044,
+    "n_clusters": 142
+   },
+   "wall_s": 2.4
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 4.0
+   },
+   "rep": 6,
+   "forecaster": "ridge",
+   "n_train_windows": 9225,
+   "n_test_windows": 4648,
+   "F2L": {
+    "gain_vs_summary": 0.011787840016091969,
+    "p_vs_summary": 0.0014992503748125937,
+    "gain_vs_placebo": 0.035482677821199474,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4648,
+    "n_placebo_windows": 4648,
+    "n_clusters": 142
+   },
+   "L2F": {
+    "gain_vs_summary": 0.023158177618957436,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.0411866985230295,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4648,
+    "n_placebo_windows": 4648,
+    "n_clusters": 142
+   },
+   "wall_s": 2.3
+  },
+  {
+   "regime": "B_FL",
+   "kw": {
+    "gamma_FL": 4.0
+   },
+   "rep": 7,
+   "forecaster": "ridge",
+   "n_train_windows": 9579,
+   "n_test_windows": 4443,
+   "F2L": {
+    "gain_vs_summary": 0.021385871577229158,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03864176443877837,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4443,
+    "n_placebo_windows": 4443,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02506866716813193,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03363298735523621,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 4443,
+    "n_placebo_windows": 4443,
+    "n_clusters": 145
+   },
+   "wall_s": 2.2
+  },
+  {
+   "regime": "C1",
+   "kw": {},
+   "rep": 0,
+   "forecaster": "ridge",
+   "n_train_windows": 12861,
+   "n_test_windows": 6754,
+   "F2L": {
+    "gain_vs_summary": 0.01047614624601317,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.016656462053702758,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6754,
+    "n_placebo_windows": 6754,
+    "n_clusters": 145
+   },
+   "L2F": {
+    "gain_vs_summary": 0.023612279206562534,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.038881055104829525,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6754,
+    "n_placebo_windows": 6754,
+    "n_clusters": 145
+   },
+   "wall_s": 3.1
+  },
+  {
+   "regime": "C1",
+   "kw": {},
+   "rep": 1,
+   "forecaster": "ridge",
+   "n_train_windows": 12864,
+   "n_test_windows": 5959,
+   "F2L": {
+    "gain_vs_summary": 0.01714938272534165,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.02109497175813492,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5959,
+    "n_placebo_windows": 5959,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.024405441339169755,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.04229070867729901,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5959,
+    "n_placebo_windows": 5959,
+    "n_clusters": 146
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "C1",
+   "kw": {},
+   "rep": 2,
+   "forecaster": "ridge",
+   "n_train_windows": 13309,
+   "n_test_windows": 6210,
+   "F2L": {
+    "gain_vs_summary": 0.01645368206271396,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.032768043833213155,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6210,
+    "n_placebo_windows": 6210,
+    "n_clusters": 147
+   },
+   "L2F": {
+    "gain_vs_summary": 0.017033506216853424,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.029074874544174484,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6210,
+    "n_placebo_windows": 6210,
+    "n_clusters": 147
+   },
+   "wall_s": 3.0
+  },
+  {
+   "regime": "C1",
+   "kw": {},
+   "rep": 3,
+   "forecaster": "ridge",
+   "n_train_windows": 13192,
+   "n_test_windows": 5579,
+   "F2L": {
+    "gain_vs_summary": 0.009679633884052375,
+    "p_vs_summary": 0.0004997501249375312,
+    "gain_vs_placebo": 0.022688327639206612,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5579,
+    "n_placebo_windows": 5579,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.021915094002589196,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.044289835460804165,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5579,
+    "n_placebo_windows": 5579,
+    "n_clusters": 146
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "C1",
+   "kw": {},
+   "rep": 4,
+   "forecaster": "ridge",
+   "n_train_windows": 12584,
+   "n_test_windows": 6077,
+   "F2L": {
+    "gain_vs_summary": 0.012934734083926671,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03216126668113032,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6077,
+    "n_placebo_windows": 6077,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.024092344905643933,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.028855902716741155,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6077,
+    "n_placebo_windows": 6077,
+    "n_clusters": 146
+   },
+   "wall_s": 2.9
+  },
+  {
+   "regime": "C1",
+   "kw": {},
+   "rep": 5,
+   "forecaster": "ridge",
+   "n_train_windows": 12427,
+   "n_test_windows": 6425,
+   "F2L": {
+    "gain_vs_summary": 0.009013308745138173,
+    "p_vs_summary": 0.01649175412293853,
+    "gain_vs_placebo": 0.028980988353354886,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6425,
+    "n_placebo_windows": 6425,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02204691384594941,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.036347896235554664,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6425,
+    "n_placebo_windows": 6425,
+    "n_clusters": 144
+   },
+   "wall_s": 3.0
+  },
+  {
+   "regime": "C1",
+   "kw": {},
+   "rep": 6,
+   "forecaster": "ridge",
+   "n_train_windows": 12237,
+   "n_test_windows": 5701,
+   "F2L": {
+    "gain_vs_summary": 0.010040474549326583,
+    "p_vs_summary": 0.014992503748125937,
+    "gain_vs_placebo": 0.024378342153005675,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5701,
+    "n_placebo_windows": 5701,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.022241546867366613,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03619455310350716,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5701,
+    "n_placebo_windows": 5701,
+    "n_clusters": 144
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "C1",
+   "kw": {},
+   "rep": 7,
+   "forecaster": "ridge",
+   "n_train_windows": 12085,
+   "n_test_windows": 5681,
+   "F2L": {
+    "gain_vs_summary": 0.014221091458505447,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.028766979340237694,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5681,
+    "n_placebo_windows": 5681,
+    "n_clusters": 148
+   },
+   "L2F": {
+    "gain_vs_summary": 0.025279964841004608,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03780766022121021,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5681,
+    "n_placebo_windows": 5681,
+    "n_clusters": 148
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "C2",
+   "kw": {},
+   "rep": 0,
+   "forecaster": "ridge",
+   "n_train_windows": 12944,
+   "n_test_windows": 6174,
+   "F2L": {
+    "gain_vs_summary": 0.01580562602678707,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.021971246002050474,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6174,
+    "n_placebo_windows": 6174,
+    "n_clusters": 148
+   },
+   "L2F": {
+    "gain_vs_summary": 0.021110620500028057,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03850078657355247,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6174,
+    "n_placebo_windows": 6174,
+    "n_clusters": 148
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "C2",
+   "kw": {},
+   "rep": 1,
+   "forecaster": "ridge",
+   "n_train_windows": 12297,
+   "n_test_windows": 6021,
+   "F2L": {
+    "gain_vs_summary": 0.00803405975418496,
+    "p_vs_summary": 0.01249375312343828,
+    "gain_vs_placebo": 0.02238933055519346,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6021,
+    "n_placebo_windows": 6021,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02336713772711284,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03204853481169265,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6021,
+    "n_placebo_windows": 6021,
+    "n_clusters": 146
+   },
+   "wall_s": 2.9
+  },
+  {
+   "regime": "C2",
+   "kw": {},
+   "rep": 2,
+   "forecaster": "ridge",
+   "n_train_windows": 12384,
+   "n_test_windows": 5634,
+   "F2L": {
+    "gain_vs_summary": 0.013166194049040996,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.023285247692897606,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5634,
+    "n_placebo_windows": 5634,
+    "n_clusters": 142
+   },
+   "L2F": {
+    "gain_vs_summary": 0.019726085857208805,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.037275447645808174,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5634,
+    "n_placebo_windows": 5634,
+    "n_clusters": 142
+   },
+   "wall_s": 2.7
+  },
+  {
+   "regime": "C2",
+   "kw": {},
+   "rep": 3,
+   "forecaster": "ridge",
+   "n_train_windows": 13357,
+   "n_test_windows": 6051,
+   "F2L": {
+    "gain_vs_summary": 0.011423969934094304,
+    "p_vs_summary": 0.0007496251874062968,
+    "gain_vs_placebo": 0.024912429035777027,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6051,
+    "n_placebo_windows": 6051,
+    "n_clusters": 142
+   },
+   "L2F": {
+    "gain_vs_summary": 0.022454887480847223,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.0458033409113424,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6051,
+    "n_placebo_windows": 6051,
+    "n_clusters": 142
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "C2",
+   "kw": {},
+   "rep": 4,
+   "forecaster": "ridge",
+   "n_train_windows": 12240,
+   "n_test_windows": 6451,
+   "F2L": {
+    "gain_vs_summary": 0.009573191702695345,
+    "p_vs_summary": 0.0004997501249375312,
+    "gain_vs_placebo": 0.02068642251576723,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6451,
+    "n_placebo_windows": 6451,
+    "n_clusters": 144
+   },
+   "L2F": {
+    "gain_vs_summary": 0.01885719964316337,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03363298954714551,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6451,
+    "n_placebo_windows": 6451,
+    "n_clusters": 144
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "C2",
+   "kw": {},
+   "rep": 5,
+   "forecaster": "ridge",
+   "n_train_windows": 13164,
+   "n_test_windows": 6466,
+   "F2L": {
+    "gain_vs_summary": 0.009361428216565,
+    "p_vs_summary": 0.0012493753123438282,
+    "gain_vs_placebo": 0.017132552198444995,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6466,
+    "n_placebo_windows": 6466,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.02161680734650318,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.039297760607410866,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6466,
+    "n_placebo_windows": 6466,
+    "n_clusters": 146
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "C2",
+   "kw": {},
+   "rep": 6,
+   "forecaster": "ridge",
+   "n_train_windows": 13022,
+   "n_test_windows": 6540,
+   "F2L": {
+    "gain_vs_summary": 0.007026310452234115,
+    "p_vs_summary": 0.013993003498250875,
+    "gain_vs_placebo": 0.023589636035130767,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6540,
+    "n_placebo_windows": 6540,
+    "n_clusters": 146
+   },
+   "L2F": {
+    "gain_vs_summary": 0.01778224022070579,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.03323970928076268,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 6540,
+    "n_placebo_windows": 6540,
+    "n_clusters": 146
+   },
+   "wall_s": 2.8
+  },
+  {
+   "regime": "C2",
+   "kw": {},
+   "rep": 7,
+   "forecaster": "ridge",
+   "n_train_windows": 13456,
+   "n_test_windows": 5684,
+   "F2L": {
+    "gain_vs_summary": 0.011881348887703229,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.01643718968644325,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5684,
+    "n_placebo_windows": 5684,
+    "n_clusters": 147
+   },
+   "L2F": {
+    "gain_vs_summary": 0.01740629832758385,
+    "p_vs_summary": 0.0002498750624687656,
+    "gain_vs_placebo": 0.035428161228087736,
+    "p_vs_placebo": 0.0004997501249375312,
+    "n_windows": 5684,
+    "n_placebo_windows": 5684,
+    "n_clusters": 147
+   },
+   "wall_s": 2.7
+  }
+ ],
+ "rejection_rates": {
+  "A": {
+   "F2L": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.2760962662652886,
+    "mean_gain_vs_placebo_pct": 2.6548897254702752
+   },
+   "L2F": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 2.303910789414894,
+    "mean_gain_vs_placebo_pct": 3.677270549421456
+   }
+  },
+  "B_LF_gamma_LF=1.0": {
+   "F2L": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.2740163545773813,
+    "mean_gain_vs_placebo_pct": 2.498787264304033
+   },
+   "L2F": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.8674661904138623,
+    "mean_gain_vs_placebo_pct": 3.2155262469204664
+   }
+  },
+  "B_LF_gamma_LF=2.0": {
+   "F2L": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.2303125465108724,
+    "mean_gain_vs_placebo_pct": 2.3520094219915513
+   },
+   "L2F": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.5767247098072263,
+    "mean_gain_vs_placebo_pct": 2.807504162936878
+   }
+  },
+  "B_LF_gamma_LF=4.0": {
+   "F2L": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.2066143500871045,
+    "mean_gain_vs_placebo_pct": 2.133417427357631
+   },
+   "L2F": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.2927194511970723,
+    "mean_gain_vs_placebo_pct": 2.4107148861297856
+   }
+  },
+  "B_FL_gamma_FL=1.0": {
+   "F2L": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.4805095880597978,
+    "mean_gain_vs_placebo_pct": 2.895420125822864
+   },
+   "L2F": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 2.324215715835827,
+    "mean_gain_vs_placebo_pct": 3.684501954030925
+   }
+  },
+  "B_FL_gamma_FL=2.0": {
+   "F2L": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.6439345576465745,
+    "mean_gain_vs_placebo_pct": 3.1366966379083467
+   },
+   "L2F": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 2.3121381612236465,
+    "mean_gain_vs_placebo_pct": 3.7875537865214195
+   }
+  },
+  "B_FL_gamma_FL=4.0": {
+   "F2L": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.7452776483222667,
+    "mean_gain_vs_placebo_pct": 3.599307142221101
+   },
+   "L2F": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 2.3273604119900093,
+    "mean_gain_vs_placebo_pct": 3.864024838404846
+   }
+  },
+  "C1": {
+   "F2L": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.2496056719377253,
+    "mean_gain_vs_placebo_pct": 2.5936922726498257
+   },
+   "L2F": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 2.2578386403142434,
+    "mean_gain_vs_placebo_pct": 3.6717810758015044
+   }
+  },
+  "C2": {
+   "F2L": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 1.0784016127913127,
+    "mean_gain_vs_placebo_pct": 2.13005067152131
+   },
+   "L2F": {
+    "reject_vs_summary": 1.0,
+    "reject_vs_placebo": 1.0,
+    "mean_gain_vs_summary_pct": 2.029015963789414,
+    "mean_gain_vs_placebo_pct": 3.6903341325725316
+   }
+  }
+ },
+ "wall_s": 26.9
+}
