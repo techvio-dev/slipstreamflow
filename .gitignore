@@ -8,6 +8,7 @@ logs/
 # local / tooling
 .claude/
 .DS_Store
+.venv-hpc/
 __pycache__/
 *.pyc
 .pytest_cache/
