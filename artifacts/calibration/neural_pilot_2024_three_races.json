@@ -1,0 +1,220 @@
+{
+  "train_race": "2023_Bahrain",
+  "train_windows": 14191,
+  "epochs": 8,
+  "seed": 0,
+  "samples": 20,
+  "validation_stride": 4,
+  "gpu": "AMD Instinct MI210",
+  "torch": "2.7.1+rocm6.3",
+  "models": {
+    "stgnn": {
+      "checkpoint": "stgnn_actual_F2L_s0",
+      "race_mean": {
+        "raw": {
+          "coverage_80": 0.6106274561491616,
+          "width_80_m": 38.22324885741006,
+          "interval_score_80_m": 100.73536115914523,
+          "log_loss_4c": 1.578216709820272,
+          "brier_4c": 0.8692666908853625,
+          "overtake_brier": 0.04553833035999431
+        },
+        "calibrated": {
+          "coverage_80": 0.7956432044060554,
+          "width_80_m": 66.91580357100247,
+          "interval_score_80_m": 105.81973483778079,
+          "log_loss_4c": 1.2539580341363195,
+          "brier_4c": 0.708853304023207,
+          "overtake_brier": 0.03633592849430372
+        }
+      },
+      "races": {
+        "2024_Bahrain": {
+          "windows": 4552,
+          "overtake_windows": 66,
+          "calibration_races": [
+            "2024_British",
+            "2024_Italian"
+          ],
+          "scale": 2.0243721774469314,
+          "temperature": 3.7153435988332517,
+          "raw": {
+            "coverage_80": 0.6619068541300527,
+            "width_80_m": 25.676413440536745,
+            "interval_score_80_m": 52.2505440804158,
+            "log_loss_4c": 1.4340795516455926,
+            "brier_4c": 0.8403690276360578,
+            "overtake_brier": 0.01576163407524485
+          },
+          "calibrated": {
+            "coverage_80": 0.9015817223198594,
+            "width_80_m": 51.97861698564702,
+            "interval_score_80_m": 59.25484255142737,
+            "log_loss_4c": 1.1998060458553683,
+            "brier_4c": 0.6846703235461313,
+            "overtake_brier": 0.02205315215925235
+          },
+          "train_base_log_loss_4c": 1.037407090366202
+        },
+        "2024_British": {
+          "windows": 4045,
+          "overtake_windows": 57,
+          "calibration_races": [
+            "2024_Bahrain",
+            "2024_Italian"
+          ],
+          "scale": 1.5495147318104945,
+          "temperature": 3.334080174284377,
+          "raw": {
+            "coverage_80": 0.5362175525339926,
+            "width_80_m": 37.33907150174249,
+            "interval_score_80_m": 119.10688444611463,
+            "log_loss_4c": 1.5779048125290716,
+            "brier_4c": 0.8728420738790199,
+            "overtake_brier": 0.02806978691405401
+          },
+          "calibrated": {
+            "coverage_80": 0.6830655129789864,
+            "width_80_m": 57.857441364075385,
+            "interval_score_80_m": 112.36376393040007,
+            "log_loss_4c": 1.2382020456745395,
+            "brier_4c": 0.7035207669410212,
+            "overtake_brier": 0.028364604555875132
+          },
+          "train_base_log_loss_4c": 1.052150498737922
+        },
+        "2024_Italian": {
+          "windows": 3768,
+          "overtake_windows": 116,
+          "calibration_races": [
+            "2024_Bahrain",
+            "2024_British"
+          ],
+          "scale": 1.7599971327548973,
+          "temperature": 3.0013876109244193,
+          "raw": {
+            "coverage_80": 0.6337579617834395,
+            "width_80_m": 51.65426162995097,
+            "interval_score_80_m": 130.84865495090526,
+            "log_loss_4c": 1.7226657652861512,
+            "brier_4c": 0.8945889711410097,
+            "overtake_brier": 0.09278357009068408
+          },
+          "calibrated": {
+            "coverage_80": 0.8022823779193206,
+            "width_80_m": 90.91135236328502,
+            "interval_score_80_m": 145.84059803151493,
+            "log_loss_4c": 1.3238660108790505,
+            "brier_4c": 0.7383688215824689,
+            "overtake_brier": 0.058590028767783686
+          },
+          "train_base_log_loss_4c": 1.1403907815916643
+        }
+      }
+    },
+    "flow": {
+      "checkpoint": "flow_actual_F2L_s0",
+      "race_mean": {
+        "raw": {
+          "coverage_80": 0.5081552071882366,
+          "width_80_m": 28.58669293377986,
+          "interval_score_80_m": 116.10423403411399,
+          "log_loss_4c": 1.464982995642164,
+          "brier_4c": 0.8455584497428621,
+          "overtake_brier": 0.017105709473528
+        },
+        "calibrated": {
+          "coverage_80": 0.7691558100507213,
+          "width_80_m": 59.64886556405141,
+          "interval_score_80_m": 105.34070431688018,
+          "log_loss_4c": 1.1986236218000739,
+          "brier_4c": 0.6947595759049127,
+          "overtake_brier": 0.02062705880249657
+        }
+      },
+      "races": {
+        "2024_Bahrain": {
+          "windows": 4552,
+          "overtake_windows": 66,
+          "calibration_races": [
+            "2024_British",
+            "2024_Italian"
+          ],
+          "scale": 2.5244122378996106,
+          "temperature": 3.129525839075656,
+          "raw": {
+            "coverage_80": 0.695518453427065,
+            "width_80_m": 28.14057764043289,
+            "interval_score_80_m": 53.394574269929954,
+            "log_loss_4c": 1.3234154395553392,
+            "brier_4c": 0.7899003514929652,
+            "overtake_brier": 0.011503655651964357
+          },
+          "calibrated": {
+            "coverage_80": 0.9571616871704746,
+            "width_80_m": 71.03841857707293,
+            "interval_score_80_m": 74.55715824237019,
+            "log_loss_4c": 1.1699965118087197,
+            "brier_4c": 0.6760384326495685,
+            "overtake_brier": 0.016262940433661298
+          },
+          "train_base_log_loss_4c": 1.037407090366202
+        },
+        "2024_British": {
+          "windows": 4045,
+          "overtake_windows": 57,
+          "calibration_races": [
+            "2024_Bahrain",
+            "2024_Italian"
+          ],
+          "scale": 1.7901661200787782,
+          "temperature": 2.6510022773465636,
+          "raw": {
+            "coverage_80": 0.380964153275649,
+            "width_80_m": 29.513244330897763,
+            "interval_score_80_m": 147.88005543486003,
+            "log_loss_4c": 1.6061608985603488,
+            "brier_4c": 0.9155150874298134,
+            "overtake_brier": 0.014848478729415833
+          },
+          "calibrated": {
+            "coverage_80": 0.6247218788627936,
+            "width_80_m": 52.83361009478025,
+            "interval_score_80_m": 116.75312669032692,
+            "log_loss_4c": 1.2312733002305614,
+            "brier_4c": 0.7200610040899119,
+            "overtake_brier": 0.017635186320814174
+          },
+          "train_base_log_loss_4c": 1.052150498737922
+        },
+        "2024_Italian": {
+          "windows": 3768,
+          "overtake_windows": 116,
+          "calibration_races": [
+            "2024_Bahrain",
+            "2024_British"
+          ],
+          "scale": 1.9595127289059058,
+          "temperature": 2.876931036457556,
+          "raw": {
+            "coverage_80": 0.44798301486199577,
+            "width_80_m": 28.106256830008927,
+            "interval_score_80_m": 147.03807239755196,
+            "log_loss_4c": 1.465372648810804,
+            "brier_4c": 0.831259910305808,
+            "overtake_brier": 0.02496499403920381
+          },
+          "calibrated": {
+            "coverage_80": 0.725583864118896,
+            "width_80_m": 55.074568020301044,
+            "interval_score_80_m": 124.7118280179434,
+            "log_loss_4c": 1.1946010533609401,
+            "brier_4c": 0.6881792909752575,
+            "overtake_brier": 0.027983049653014236
+          },
+          "train_base_log_loss_4c": 1.1403907815916643
+        }
+      }
+    }
+  }
+}

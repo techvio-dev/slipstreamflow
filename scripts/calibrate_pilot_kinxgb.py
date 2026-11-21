@@ -17,7 +17,6 @@ from src.data import dataset as DS
 from src.data.sources import load_tif1_session
 from src.eval.metrics import brier_score, multiclass_log_loss
 from src.models.common import make_view
-from src.models.kin_xgb import KinXGB
 from src.models.registry import thin_by_battle
 
 DATASET = "pilot_calibration"
@@ -58,35 +57,12 @@ def evaluate(interval, probs, target, label, scale=1.0) -> dict:
     }
 
 
-def main() -> None:
-    validation = {event.race_id: event for event in PILOT_EVENTS if event.year == 2024 and event.split == "val"}
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--trees", type=int, default=80)
-    parser.add_argument("--threads", type=int, default=2)
-    parser.add_argument("--seed", type=int, default=0)
-    parser.add_argument("--validation-race", action="append", choices=validation,
-                        help="Select a 2024 pilot validation race. Repeat to restrict the race set.")
-    parser.add_argument("--output", type=Path, default=ART / "calibration" / "kinxgb_pilot_2024.json")
-    args = parser.parse_args()
-    selected_races = set(args.validation_race or validation)
-    if len(selected_races) < 2:
-        parser.error("select at least two distinct validation races")
+def forecast_interval(samples):
+    low, middle, high = np.quantile(samples, (ALPHA / 2, 0.5, 1 - ALPHA / 2), axis=1)
+    return np.column_stack((middle, np.maximum(middle - low, 0.01), np.maximum(high - middle, 0.01)))
 
-    train_event = next(event for event in PILOT_EVENTS if event.year == 2023 and event.race_id == "2023_Bahrain")
-    train = race_view(train_event, stride=1)
-    model = KinXGB(use_rival=True, device="cpu", n_estimators=args.trees, max_depth=4, seed=args.seed)
-    model.kw["n_jobs"] = args.threads
-    model.fit(train)
-    folds = {}
-    for race, event in validation.items():
-        if race not in selected_races:
-            continue
-        val = race_view(event, stride=4)
-        samples = model.sample(val, K=20, seed=args.seed)[..., -1]
-        low, middle, high = np.quantile(samples, (ALPHA / 2, 0.5, 1 - ALPHA / 2), axis=1)
-        interval = np.column_stack((middle, np.maximum(middle - low, 0.01), np.maximum(high - middle, 0.01)))
-        folds[event.race_id] = (interval, model.predict_proba(val), val.y_ego[:, -1], val.label)
 
+def calibrate_folds(folds):
     results = {}
     for race, (interval, probs, target, label) in folds.items():
         calibration_races = [other for other in folds if other != race]
@@ -117,6 +93,40 @@ def main() -> None:
     metrics = next(iter(results.values()))["raw"]
     mean = {variant: {metric: float(np.mean([race[variant][metric] for race in results.values()]))
                       for metric in metrics} for variant in ("raw", "calibrated")}
+    return mean, results
+
+
+def main() -> None:
+    from src.models.kin_xgb import KinXGB
+
+    validation = {event.race_id: event for event in PILOT_EVENTS if event.year == 2024 and event.split == "val"}
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--trees", type=int, default=80)
+    parser.add_argument("--threads", type=int, default=2)
+    parser.add_argument("--seed", type=int, default=0)
+    parser.add_argument("--validation-race", action="append", choices=validation,
+                        help="Select a 2024 pilot validation race. Repeat to restrict the race set.")
+    parser.add_argument("--output", type=Path, default=ART / "calibration" / "kinxgb_pilot_2024.json")
+    args = parser.parse_args()
+    selected_races = set(args.validation_race or validation)
+    if len(selected_races) < 2:
+        parser.error("select at least two distinct validation races")
+
+    train_event = next(event for event in PILOT_EVENTS if event.year == 2023 and event.race_id == "2023_Bahrain")
+    train = race_view(train_event, stride=1)
+    model = KinXGB(use_rival=True, device="cpu", n_estimators=args.trees, max_depth=4, seed=args.seed)
+    model.kw["n_jobs"] = args.threads
+    model.fit(train)
+    folds = {}
+    for race, event in validation.items():
+        if race not in selected_races:
+            continue
+        val = race_view(event, stride=4)
+        samples = model.sample(val, K=20, seed=args.seed)[..., -1]
+        interval = forecast_interval(samples)
+        folds[event.race_id] = (interval, model.predict_proba(val), val.y_ego[:, -1], val.label)
+
+    mean, results = calibrate_folds(folds)
     out = {"model": "Kin-XGBoost", "direction": "F2L", "train_race": train_event.race_id,
            "train_windows": len(train), "samples": 20, "validation_stride": 4, "trees": args.trees,
            "seed": args.seed, "race_mean": mean, "races": results}
