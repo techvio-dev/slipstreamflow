@@ -22,22 +22,20 @@ from src.eval.metrics import (brier_score, energy_score, multiclass_log_loss, pr
 from src.models.common import H, make_view
 
 
-def evaluate(smp, joint, probs, V, Vtr, prep, direction) -> dict:
-    from scripts.run_stage4_smoke_train import labels_from_joint
+def evaluate(smp, joint, probs, V, Vtr, prep, direction, data, indices) -> dict:
+    from scripts.run_stage4_smoke_train import labels_from_windows
     es = energy_score(smp, V.y_ego, scale=prep.y_scale)
     out = {"energy_score_fair": float(es.mean()), "energy_score_se": float(es.std() / np.sqrt(len(es))),
            "mae_median_8s_m": float(np.median(np.abs(np.median(smp[..., -1], 1) - V.y_ego[:, -1]))),
            "spread_skill_8s": float(np.median(smp[..., -1].std(1)) /
                                     max(np.median(np.abs(smp[..., -1].mean(1) - V.y_ego[:, -1])), 1e-6))}
     base = np.bincount(Vtr.label[Vtr.label >= 0], minlength=4) / max((Vtr.label >= 0).sum(), 1)
-    gap0 = V.riv_seq[:, -1, 0] * (-1 if direction == "F2L" else 1)
     if joint is not None:
         X = np.concatenate([joint[..., 0] / prep.y_scale, (joint[..., 1] - joint[..., 0]) / 10.0], -1)
         Y = np.concatenate([V.y_ego / prep.y_scale, (V.y_riv - V.y_ego) / 10.0], -1)
         out["variogram_joint_fair"] = float(variogram_score(X, Y, p=0.5, weights=variogram_weights(H, 2, max_lag=10)).mean())
-        vfe = V.ego_seq[:, -1, 0] if direction == "L2F" else V.ego_seq[:, -1, 0] + V.riv_seq[:, -1, 1]
-        probs = probs_from_samples(labels_from_joint(joint[..., 0], joint[..., 1], gap0, vfe,
-                                                     ego_is_leader=direction == "F2L"), 4, prior=base)
+        labels = labels_from_windows(joint[..., 0], joint[..., 1], data, indices, direction)
+        probs = probs_from_samples(labels, 4, prior=base)
     if probs is not None:
         ok = V.label >= 0
         out["log_loss_4c"] = multiclass_log_loss(probs[ok], V.label[ok])
@@ -154,7 +152,7 @@ def main():
         with open(ck_dir / f"{name}.pkl", "wb") as fh:
             pickle.dump(m, fh)
         smp = m.sample(Vsel, K=a.K, seed=a.seed)
-        rec["val"] = evaluate(smp, None, m.predict_proba(Vsel), Vsel, Vtr, prep, a.direction)
+        rec["val"] = evaluate(smp, None, m.predict_proba(Vsel), Vsel, Vtr, prep, a.direction, Dva, sel)
     else:
         import torch
         from src.models.train_nn import timed_sampling, train
@@ -228,7 +226,7 @@ def main():
         rec["sampling"] = timing
         joint = smp if smp.ndim == 4 else None
         smp = smp[..., 0] if smp.ndim == 4 else smp
-        rec["val"] = evaluate(smp, joint, None, Vsel, Vtr, prep, a.direction)
+        rec["val"] = evaluate(smp, joint, None, Vsel, Vtr, prep, a.direction, Dva, sel)
     rec["wall_s"] = round(time.time() - t_all, 1)
     (out_dir / f"{name}.json").write_text(json.dumps(rec, indent=1, default=float))
     print(json.dumps({"run": name, "val": rec["val"], "wall_s": rec["wall_s"]}, default=float))
