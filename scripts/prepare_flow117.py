@@ -17,6 +17,7 @@ from urllib.parse import quote, unquote
 from scripts.build_dataset import _one
 from scripts.ingest_pilot import quali_reference
 from src.config import ART, CACHE, Event
+from src.data import dataset as DS
 from src.data.sources import load_tif1_session
 
 ARCHIVES = {
@@ -120,13 +121,28 @@ def build_race(event, payloads):
     return build_races((event,), payloads)[0]
 
 
+def rejected_race_dir(event):
+    race_dir = CACHE / "dataset" / DATASET / "races" / event.race_id
+    if (race_dir / "tensors.npz").exists() and DS.quality_mask(DS.load(race_dir)).any():
+        raise ValueError(f"{event.race_id} already has valid training windows")
+    return race_dir
+
+
+def back_up_derived_data(event, race_dir, backup):
+    grid = CACHE / "grid" / f"{event.race_id}_fused.pkl"
+    if grid.exists():
+        grid.rename(backup / grid.name)
+    for name in ("meta.parquet", "tensors.npz"):
+        source = race_dir / name
+        if source.exists():
+            source.rename(backup / name)
+
+
 def refresh_timing(event, payloads):
     """Refresh lap clocks for a race whose historical archive lacks them."""
     import requests
 
-    race_dir = CACHE / "dataset" / DATASET / "races" / event.race_id
-    if (race_dir / "tensors.npz").exists():
-        raise ValueError(f"{event.race_id} already has a prepared dataset")
+    race_dir = rejected_race_dir(event)
     revision = TIMING_ARCHIVES[event.year]
     event_dir = payloads / event.gp
     with requests.Session() as client:
@@ -151,11 +167,29 @@ def refresh_timing(event, payloads):
         source = CACHE / "sessions" / f"{event.race_id}_{kind}"
         if source.exists():
             source.rename(backup / source.name)
-    grid = CACHE / "grid" / f"{event.race_id}_fused.pkl"
-    if grid.exists():
-        grid.rename(backup / grid.name)
+    back_up_derived_data(event, race_dir, backup)
     race_dir.mkdir(parents=True, exist_ok=True)
     (race_dir / "timing_revision.txt").write_text(revision + "\n")
+
+
+def replace_reference(event, driver):
+    """Use an observed qualifying lap with a verified timing-line crossing."""
+    import pandas as pd
+
+    race_dir = rejected_race_dir(event)
+    source = CACHE / "sessions" / f"{event.race_id}_Q" / "ref_laps.parquet"
+    frame = pd.read_parquet(source)
+    reference = frame.loc[frame["Driver"] == driver]
+    if reference.empty:
+        raise ValueError(f"No qualifying reference lap for {driver}")
+    staged = source.with_suffix(".tmp")
+    reference.to_parquet(staged)
+    backup = Path(tempfile.mkdtemp(prefix=f"{event.race_id}-before-reference-", dir=CACHE / "sessions"))
+    shutil.copy2(source, backup / source.name)
+    back_up_derived_data(event, race_dir, backup)
+    staged.replace(source)
+    race_dir.mkdir(parents=True, exist_ok=True)
+    (race_dir / "reference_driver.txt").write_text(driver + "\n")
 
 
 def main():
@@ -166,11 +200,14 @@ def main():
     parser.add_argument("--race", action="append", help="Build only specified training races, for a probe or retry")
     parser.add_argument("--workers", type=int, default=1)
     parser.add_argument("--refresh-timing", action="store_true", help="Use newer timing metadata for specified races")
+    parser.add_argument("--reference-driver", help="Use a verified alternate qualifying reference for one race")
     args = parser.parse_args()
     if args.workers < 1:
         parser.error("--workers must be positive")
     if args.refresh_timing and not args.race:
         parser.error("Select the affected races with --race before refreshing timing metadata")
+    if args.reference_driver and len(args.race or ()) != 1:
+        parser.error("Select exactly one affected race with --race before replacing its qualifying reference")
     import tif1
 
     expected = {race for race in training_races(args.manifest) if int(race[:4]) == args.year}
@@ -192,6 +229,8 @@ def main():
     if args.refresh_timing:
         for event in events:
             refresh_timing(event, payloads)
+    if args.reference_driver:
+        replace_reference(events[0], args.reference_driver)
     if args.workers == 1:
         outcomes = build_races(events, payloads)
     else:

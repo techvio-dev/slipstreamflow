@@ -49,11 +49,14 @@ def main():
     races = training_races(args.manifest)
     races_dir = CACHE / "dataset" / DATASET / "races"
     training, counts = load_training(races_dir, races)
-    timing_revisions = {}
+    timing_revisions, reference_drivers = {}, {}
     for race in races:
         source = races_dir / race / "timing_revision.txt"
         if source.exists():
             timing_revisions[race] = source.read_text().strip()
+        reference = races_dir / race / "reference_driver.txt"
+        if reference.exists():
+            reference_drivers[race] = reference.read_text().strip()
     validation = {race: load_race(args.validation_races_dir, race, VAL_STRIDE) for race in VALIDATION_RACES}
     prep = Prep(training)
     device = torch.device("cuda")
@@ -80,6 +83,7 @@ def main():
         "training_races": counts,
         "archive_revisions": ARCHIVES,
         "timing_revisions": timing_revisions,
+        "reference_drivers": reference_drivers,
         "n_train": len(training),
         "epochs": EPOCHS,
         "batch_size": BATCH_SIZE,
