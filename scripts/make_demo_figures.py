@@ -12,8 +12,11 @@ usage: CUDA_VISIBLE_DEVICES=k python -m scripts.make_demo_figures
 """
 from __future__ import annotations
 
+import argparse
 import json
 import pickle
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import matplotlib
 
@@ -21,7 +24,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 import torch  # noqa: E402
-from matplotlib.animation import FuncAnimation, PillowWriter  # noqa: E402
+from matplotlib.animation import FFMpegWriter, FuncAnimation, PillowWriter  # noqa: E402
 
 from src.config import ART, CACHE, DT, PILOT_EVENTS  # noqa: E402
 from src.data import dataset as DS  # noqa: E402
@@ -90,6 +93,71 @@ def pick_cases(meta):
         if len(q):
             cases[nm] = int(q.index[len(q) // 3])
     return cases
+
+
+def write_overtake_replay(xy, length, progress, samples, drivers, out_path, *, web_clips=False):
+    """Render two cars' progress in metres and their sampled offsets from t = 0."""
+    expected = (2, samples.shape[1], H) if samples.ndim == 3 else None
+    if progress.shape != (2, 15 + H) or samples.shape != expected or samples.shape[1] == 0:
+        raise ValueError("Expected progress (2, 45) and forecast samples (2, K, 30)")
+    if xy.ndim != 2 or xy.shape[1] != 2 or not len(xy) or not np.isfinite(length) or length <= 0:
+        raise ValueError("Expected a two-dimensional circuit reference and a positive track length")
+    if not all(np.isfinite(series).all() for series in (xy, progress, samples)):
+        raise ValueError("Replay coordinates and progress must be finite")
+
+    def to_xy(distance):
+        indices = np.clip(np.round(distance % length).astype(int), 0, len(xy) - 1)
+        return xy[indices]
+
+    actual = to_xy(progress)
+    predicted = to_xy(progress[:, 14, None, None] + samples)
+    bounds = np.concatenate([actual.reshape(-1, 2), predicted.reshape(-1, 2)])
+    xmin, ymin = bounds.min(axis=0) - 32
+    xmax, ymax = bounds.max(axis=0) + 32
+    fig, ax = plt.subplots(figsize=(6.4, 5.2))
+    colors = ("#a52126", "#1557a0")
+
+    def draw(frame):
+        ax.clear()
+        ax.plot(xy[:, 0], xy[:, 1], color="0.86", lw=6, solid_capstyle="round")
+        ax.set(xlim=(xmin, xmax), ylim=(ymin, ymax), aspect="equal")
+        ax.axis("off")
+        future = frame >= 15
+        for car, track, forecasts, color in zip(drivers, actual, predicted, colors):
+            ax.scatter(*track[frame], s=40, facecolors="none", edgecolors=color,
+                       linewidths=1.4, zorder=4, label=f"{car} recorded")
+            if future:
+                ax.scatter(*forecasts[:, frame - 15].T, s=14, c=color, alpha=0.7, linewidths=0,
+                           zorder=5, label=f"{car} forecasts")
+        phase = f"{samples.shape[1]} SlipstreamFlow samples per car" if future else "Observed approach"
+        ax.set_title(f"{phase}  ·  {(frame - 14) * DT:+.1f} s", fontsize=11)
+        ax.legend(loc="lower left", ncol=2, fontsize=8)
+
+    animation = FuncAnimation(fig, draw, frames=progress.shape[1], interval=1000 * DT)
+    animation.save(out_path, writer=PillowWriter(fps=4))
+    if web_clips:
+        fps = 30
+        for name, clip in (("prefix", range(15)), ("reveal", range(15, progress.shape[1]))):
+            writer = FFMpegWriter(fps=fps, codec="h264", extra_args=["-pix_fmt", "yuv420p", "-movflags", "+faststart"])
+            with writer.saving(fig, str(out_path.parent / f"monza_{name}.mp4"), dpi=100):
+                for frame in clip:
+                    draw(frame)
+                    for _ in range(round(fps * DT)):
+                        writer.grab_frame()
+    plt.close(fig)
+
+
+def write_monza_replay(path):
+    """Rebuild the web clips from archived Monza pilot predictions."""
+    out = OUT / "img"
+    out.mkdir(parents=True, exist_ok=True)
+    with np.load(path, allow_pickle=False) as data, TemporaryDirectory(dir=out) as staging:
+        outputs = Path(staging)
+        write_overtake_replay(data["ref_xy"], data["track_length_m"].item(),
+                              data["recorded_progress_m"], data["future_samples_m"],
+                              ("BOT", "ALB"), outputs / "demo_overtake.gif", web_clips=True)
+        for name in ("demo_overtake.gif", "monza_prefix.mp4", "monza_reveal.mp4"):
+            (outputs / name).replace(out / name)
 
 
 def main():
@@ -198,34 +266,11 @@ def main():
         plt.close(fig)
         summary[case] = {"race": r["race_id"], "lap": int(r["lap"]), "leader": r["leader_id"],
                          "follower": r["follower_id"], "tau0_s": float(r["tau0"]), "label": int(r["label"])}
-        # ---- animated replay with the SlipstreamFlow joint forecast cloud (overtake case)
         if case == "overtake":
             ye, yr = smp["flow"]
-            Sl0, Sf0 = G["S"][int(r["leader"]), k0], G["S"][int(r["follower"]), k0]
-            fig, a_ = plt.subplots(figsize=(6.4, 5.2))
-            c = np.r_[pl, pf]
-            pad = 80
-
-            def draw(fr):
-                a_.clear()
-                a_.plot(xy[:, 0], xy[:, 1], color="0.8", lw=10, solid_capstyle="round")
-                a_.set_xlim(c[:, 0].min() - pad, c[:, 0].max() + pad)
-                a_.set_ylim(c[:, 1].min() - pad, c[:, 1].max() + pad)
-                a_.set_aspect("equal")
-                a_.axis("off")
-                t_rel = (fr - 14) * DT
-                if fr > 14:
-                    kk = fr - 15
-                    a_.scatter(*to_xy(Sl0 + ye[0, :, kk]).T, s=14, color="#d62728", alpha=0.25)
-                    a_.scatter(*to_xy(Sf0 + yr[0, :, kk]).T, s=14, color="#1f77b4", alpha=0.25)
-                a_.scatter(*pl[fr], s=120, color="#d62728", edgecolor="k", zorder=5, label=f"{r['leader_id']} (truth)")
-                a_.scatter(*pf[fr], s=120, color="#1f77b4", edgecolor="k", zorder=5, label=f"{r['follower_id']} (truth)")
-                a_.set_title(f"{'observed' if fr <= 14 else 'forecast cloud: 20 SlipstreamFlow samples'}   t = {t_rel:+.1f} s",
-                             fontsize=9)
-                a_.legend(loc="lower left", fontsize=8)
-            anim = FuncAnimation(fig, draw, frames=len(ks), interval=267)
-            anim.save(OUT / "demo_overtake.gif", writer=PillowWriter(fps=4))
-            plt.close(fig)
+            cars = [int(r["leader"]), int(r["follower"])]
+            write_overtake_replay(xy, L, G["S"][cars][:, ks], np.stack([ye[0], yr[0]]),
+                                  (r["leader_id"], r["follower_id"]), OUT / "demo_overtake.gif")
     # ---- aggregate validation figures (4,096 val windows, identical for all models)
     rng = np.random.default_rng(1234)
     sel = np.sort(rng.choice(len(Vva), min(4096, len(Vva)), replace=False))
@@ -260,4 +305,12 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--monza-replay-data", type=Path,
+                        help="NPZ with ref_xy, track_length_m, recorded_progress_m (2, 45) and future_samples_m "
+                             "(2, 20, 30) in Bottas–Albon order. Rebuild the web GIF and MP4 clips with ffmpeg.")
+    args = parser.parse_args()
+    if args.monza_replay_data:
+        write_monza_replay(args.monza_replay_data)
+    else:
+        main()

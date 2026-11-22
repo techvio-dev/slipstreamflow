@@ -22,6 +22,7 @@
     video, img { display: block; width: 100%; border-radius: 6px; }
     video { background: #070e18; aspect-ratio: 16 / 10; object-fit: contain; }
     #forecast { max-width: 420px; margin-inline: auto; }
+    #reveal { aspect-ratio: 640 / 520; }
     .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
     button, input { font: inherit; max-width: 100%; }
     button { cursor: pointer; border: 1px solid var(--border); border-radius: 6px; background: #223047; color: var(--ink); padding: 7px 12px; }
@@ -64,7 +65,7 @@
         <p id="replay-status" role="status" class="muted">Observe the two cars for four seconds.</p>
         <video id="approach" src="img/monza_prefix.mp4" muted playsinline preload="auto" aria-label="Observed approach"></video>
         <img id="forecast" src="img/monza_forecast.png" alt="Signed gap with 20 SlipstreamFlow forecasts. The future observations remain hidden." hidden>
-        <video id="reveal" src="img/monza_reveal.mp4" muted playsinline preload="metadata" aria-label="Forecast samples and the actual outcome" hidden></video>
+        <video id="reveal" src="img/monza_reveal.mp4" muted playsinline preload="metadata" aria-label="Track-map replay of the actual outcome" hidden></video>
       </section>
     </div>
     <p class="muted"><a href="pilot_demos.html#overtake">Back to the pilot demo</a> · <a href="https://www.alexalbon.com/live-from-monza">Albon’s race log</a></p>
@@ -151,9 +152,8 @@
       if (stage === 'done') resetReplay();
       if (stage === 'forecast' || stage === 'reveal') {
         stage = 'reveal';
-        forecast.hidden = true;
         reveal.hidden = false;
-        replayStatus.textContent = 'Solid dots show the recorded positions. Faint dots show model samples.';
+        replayStatus.textContent = 'The gap chart shows all 20 forecasts while the map replays the recorded positions.';
         startPlayback(reveal, 0);
       } else {
         stage = 'approach';
