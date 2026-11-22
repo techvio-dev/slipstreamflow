@@ -43,7 +43,7 @@
     <div class="cols">
       <section class="panel" aria-labelledby="camera-heading">
         <h2 id="camera-heading">Albon #23 · onboard</h2>
-        <p>Open the 2024 Italian Grand Prix in the <a href="https://f1tv.formula1.com/search?filter_Meeting_Location=monza&amp;filter_Series=Formula+1&amp;filter_genres=Race&amp;filter_objectSubtype=Replay&amp;orderBy=title&amp;pageID=1358_559&amp;sortOrder=desc&amp;title=Italy+-+From+The+Archive" target="_blank" rel="noopener noreferrer">F1 TV archive</a>. Select Albon’s camera and cue the approach to Turn 1 at the lap 25–26 boundary.</p>
+        <p>Open the 2024 Italian Grand Prix in the <a href="https://f1tv.formula1.com/search?filter_Meeting_Location=monza&amp;filter_Series=Formula+1&amp;filter_genres=Race&amp;filter_objectSubtype=Replay&amp;orderBy=title&amp;pageID=1358_559&amp;sortOrder=desc&amp;title=Italy+-+From+The+Archive" target="_blank" rel="noopener noreferrer">F1 TV archive</a>. Select Albon’s camera and cue the approach to Turn 1 at the start of lap 25.</p>
         <div class="controls">
           <label for="camera-file">Use a local onboard clip for synchronized playback</label>
           <input id="camera-file" type="file" accept="video/*">
@@ -177,7 +177,7 @@
       if (stage !== 'reveal') return;
       pause();
       stage = 'done';
-      replayStatus.textContent = 'Albon passes Bottas at Turn 1 on lap 26.';
+      replayStatus.textContent = 'Albon passes Bottas at Turn 1 on lap 25.';
       updateControls();
     });
 
