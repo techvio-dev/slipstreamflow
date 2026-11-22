@@ -356,6 +356,32 @@ The 12 v0 runs are archived as `runs/full_v0_dirty`, and the 78-run grid was rel
 **Locked-test machinery.** `scripts/score_test.py` and `scripts/analyze_test.py` were validated
 end to end on pilot validation data, never on test.
 
+**Final validation results (2024; 3 seeds; fair energy score, lower = better).**
+Two v1 problems were found and fixed first; the 50 affected runs are archived as
+`runs/full_v1_superseded`:
+* SlipstreamFlow's bf16 gradients exploded at scale (norm up to 1e18). Fixed with QK-norm
+  attention, fp32 and lr 1e-4; gradient norms now have median 0.7 and max 33.
+* Placebo and ghost substitutions had also overwritten the conditioning set. The initial gap,
+  closing speed and track anchoring now always come from the actual pair.
+
+| family | F→L rival | F→L summary | L→F rival | L→F summary | spread/skill |
+|---|---|---|---|---|---|
+| SlipstreamFlow | **0.275** | 0.285 | **0.254** | 0.260 | 1.0–1.1 |
+| ST-GNN-SSM | 0.295 | 0.281 | 0.271 | 0.268 | 1.2–1.5 |
+| Kin-XGBoost | 0.364 | 0.364 | 0.346 | 0.347 | 1.6 |
+
+* **Refit placebo (F→L, seed 0, 10 donor refits).** The actual rival ranks 4th of 11
+  (SlipstreamFlow), 6th of 11 (SSM) and 6th of 11 (Kin-XGBoost). Placebo substitutes alone
+  beat summary-only for SlipstreamFlow by about 2.5%.
+* **Ghost car (ghost subset).** The ghost's history helps SlipstreamFlow (+2.1%) and
+  Kin-XGBoost (+1.8%) at least as much as the rival's (−0.9% and −0.5%).
+* **Reading.** The validation "rival gain" is mostly shared context, not interaction.
+  Duel-outcome prediction still benefits from rival history (Kin-XGBoost log loss 0.937 vs
+  0.955; base rate 1.106).
+* **Clipping (Takáč).** Clipped SlipstreamFlow 0.275 ± 0.005 against unclipped 0.283 ± 0.006
+  (3 seeds each).
+* **Locked test.** Pending team confirmation of `PREREGISTRATION.md`.
+
 ## 8. Reproduce
 
 ```bash

@@ -53,7 +53,7 @@ def main():
             if name.endswith("_ghost"):
                 Dte = with_ghost(Dte, rival_idx)
         if "_placebo" in name:
-            Dte = with_placebo(Dte, a.data, a.split, rival_idx, int(name.split("_placebo")[1]))
+            Dte = with_placebo(Dte, a.data, a.split, rival_idx, int(name.split("_placebo")[1]), q=qok)
         if direction not in preps:
             Vtr0 = make_view(Dtr, direction)
             preps[direction] = (Vtr0, Prep(Vtr0))

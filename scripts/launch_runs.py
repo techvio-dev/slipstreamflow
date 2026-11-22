@@ -38,6 +38,23 @@ def run_grid() -> list[str]:
     return runs
 
 
+def run_grid_fixes() -> list[str]:
+    """Re-runs after the v1 review: all SlipstreamFlow runs (fp32 + QK-norm + lr 1e-4) and every
+    placebo / ghost run (conditioning set now always from the actual pair)."""
+    runs = []
+    for seed in (0, 1, 2):                       # flow core first: decides the primary family
+        for direction in ("F2L", "L2F"):
+            for var in ("actual", "summary"):
+                runs.append(f"--family flow --variant {var} --direction {direction} --seed {seed}")
+    runs += [f"--family {fam} --variant actual --direction F2L --seed 0 --placebo {k}"
+             for k in range(10) for fam in ("stgnn", "kinxgb", "flow")]
+    for fam in ("kinxgb", "stgnn", "flow"):
+        runs.append(f"--family {fam} --variant actual --direction F2L --seed 0 --ghost")
+    runs += [f"--family flow --variant {v} --direction F2L --seed 0 --subset ghost" for v in ("actual", "summary")]
+    runs += [f"--family flow --variant actual --direction F2L --seed {s} --clip 0" for s in (0, 1, 2)]
+    return runs
+
+
 def idle_gpus(nodes=("gpu-01", "gpu-02")) -> list[tuple[str, int]]:
     out = []
     for n in nodes:
@@ -63,8 +80,9 @@ if __name__ == "__main__":
     ap.add_argument("--per_gpu", type=int, default=2, help="concurrent queues per GPU (runs use <2 GB each)")
     ap.add_argument("--no_ws", action="store_true", help="skip the SLURM workstation slot (partition down)")
     ap.add_argument("--gpus", default="", help="explicit list node:idx,... (GPUs we already hold)")
+    ap.add_argument("--grid", default="main", choices=["main", "fixes"])
     a = ap.parse_args()
-    runs = run_grid()
+    runs = run_grid() if a.grid == "main" else run_grid_fixes()
     gpus = ([(x.split(":")[0], int(x.split(":")[1])) for x in a.gpus.split(",")] if a.gpus else idle_gpus())[: a.max_gpus]
     slots = [f"{n}:{g}:{k}" for n, g in gpus for k in range(a.per_gpu)] + ([] if a.no_ws else ["ws-ia"])
     queues = {s: [] for s in slots}
@@ -73,7 +91,7 @@ if __name__ == "__main__":
     qdir = ROOT / "logs" / "queues"
     qdir.mkdir(parents=True, exist_ok=True)
     for slot, items in queues.items():
-        tag = slot.replace(":", "_")
+        tag = slot.replace(":", "_") + ("" if a.grid == "main" else "_fix")
         lines = [f"cd {ROOT}"] + [f"{PY} -m scripts.train_full --data {a.data} {r} --hours {a.hours} "
                                   f">> logs/runs_{tag}.log 2>&1" for r in items]
         qf = qdir / f"queue_{tag}.sh"

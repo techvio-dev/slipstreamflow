@@ -54,17 +54,19 @@ def restrict(D: dict, m: np.ndarray) -> dict:
 
 def with_ghost(D: dict, rival_idx: int) -> dict:
     """Negative control: the rival's 4 s history is replaced by the same-lap car 4-15 s ahead
-    (drives the same corners, cannot interact with the ego). Targets stay real."""
+    (drives the same corners, cannot interact with the ego). Initial geometry stays real."""
     D = dict(D)
-    pre = D["pre"].copy()
-    pre[:, rival_idx] = D["ghost"]
-    D["pre"] = pre
+    sub = D["pre"].copy()
+    sub[:, rival_idx] = D["ghost"]
+    D["pre_riv"] = sub
     return D
 
 
-def with_placebo(D: dict, data: str, split: str, rival_idx: int, k: int) -> dict:
-    """Refit-placebo (CRT): rival history := k-th conditional-permutation donor (ego-history
-    matched, transplanted relative to the ego). Donors are cached per split and role."""
+def with_placebo(D: dict, data: str, split: str, rival_idx: int, k: int, q: np.ndarray | None = None) -> dict:
+    """Refit-placebo (CRT): rival HISTORY := k-th conditional-permutation donor (ego-history
+    matched, transplanted relative to the ego); the conditioning set stays the actual pair's.
+    Donors are cached per split/role and index the FULL split, so call this before filtering;
+    windows that are invalid themselves or whose donor is invalid are dropped (q = validity)."""
     from src.stats.placebo import match_substitutes_v2
     cache = CACHE / "dataset" / data / f"donors_{split}_rival{rival_idx}.npy"
     meta, pre = D["meta"], D["pre"]
@@ -75,14 +77,17 @@ def with_placebo(D: dict, data: str, split: str, rival_idx: int, k: int) -> dict
         np.save(cache, idx)
     donor = idx[:, k]
     ok = donor >= 0
+    dsafe = np.where(ok, donor, 0)
+    if q is not None:
+        ok &= q & q[dsafe]
     ego = 1 - rival_idx
     new = pre.copy()
-    d = pre[np.where(ok, donor, 0)]
+    d = pre[dsafe]
     new[:, rival_idx, :, 0] = pre[:, ego, :, 0] + (d[:, rival_idx, :, 0] - d[:, ego, :, 0])
     new[:, rival_idx, :, 1] = pre[:, ego, :, 1] + (d[:, rival_idx, :, 1] - d[:, ego, :, 1])
     new[:, rival_idx, :, 2:] = d[:, rival_idx, :, 2:]
     D = dict(D)
-    D["pre"] = new
+    D["pre_riv"] = new
     return restrict(D, ok)
 
 
@@ -128,18 +133,8 @@ def main():
     if a.ghost:
         Dtr, Dva = with_ghost(Dtr, rival_idx), with_ghost(Dva, rival_idx)
     if a.placebo >= 0:
-        for nm, q in (("train", qtr), ("val", qva)):
-            Dx = Dtr if nm == "train" else Dva
-            Dx = dict(Dx)
-            Dx["meta"] = Dx["meta"].copy()
-            Dx["meta"]["_q"] = q
-            Dx = with_placebo(Dx, a.data, nm, rival_idx, a.placebo)
-            # drop windows that are invalid themselves OR whose donor is invalid
-            Dx = restrict(Dx, Dx["meta"]["_q"].to_numpy() & DS.quality_mask(Dx))
-            if nm == "train":
-                Dtr = Dx
-            else:
-                Dva = Dx
+        Dtr = with_placebo(Dtr, a.data, "train", rival_idx, a.placebo, q=qtr)
+        Dva = with_placebo(Dva, a.data, "val", rival_idx, a.placebo, q=qva)
     Vtr, Vva = make_view(Dtr, a.direction), make_view(Dva, a.direction)
     rng = np.random.default_rng(1234)
     sel = np.sort(rng.choice(len(Vva), min(a.n_val_eval, len(Vva)), replace=False))
@@ -180,7 +175,7 @@ def main():
             from src.models.slipstream_flow import SlipstreamFlow
             model = SlipstreamFlow(d_ctx=d_ctx, d=192, layers=6, enc_layers=3, use_rival=use_rival,
                                    n_out=2 if use_rival else 1)
-            lossf, lr, amp = (lambda mm, b: mm.loss(b)), 2e-4, True
+            lossf, lr, amp = (lambda mm, b: mm.loss(b)), 1e-4, False   # fp32: bf16 diverged at scale
             res_mu = torch.tensor(prep.res_mu, dtype=torch.float32, device=dev)
             res_sd = torch.tensor(prep.res_sd, dtype=torch.float32, device=dev)
 
