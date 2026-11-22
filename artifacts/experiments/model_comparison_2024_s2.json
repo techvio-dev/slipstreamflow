@@ -1,0 +1,134 @@
+{
+  "seed": 2,
+  "direction": "F2L",
+  "epochs": 8,
+  "batch_size": 256,
+  "samples": 20,
+  "temperature": 1.0,
+  "val_stride": 4,
+  "gpu": "AMD Instinct MI210",
+  "torch": "2.7.1+rocm6.3",
+  "train_windows": {
+    "2020_Italian": 23338,
+    "2023_Bahrain": 14191
+  },
+  "val_windows": {
+    "2024_Bahrain": 4552,
+    "2024_British": 4045,
+    "2024_Italian": 3768
+  },
+  "base_rate_log_loss": {
+    "2024_Bahrain": 1.042361912260236,
+    "2024_British": 1.0548982498554658,
+    "2024_Italian": 1.1362553454688222
+  },
+  "models": {
+    "kinxgb": {
+      "train": {
+        "trees": 80,
+        "depth": 4
+      },
+      "races": {
+        "2024_Bahrain": {
+          "energy_score": 0.3342832918404802,
+          "log_loss": 0.9047287496038462,
+          "brier": 0.5300116381274618
+        },
+        "2024_British": {
+          "energy_score": 0.5867919189366898,
+          "log_loss": 0.9441275504490853,
+          "brier": 0.5528079339039
+        },
+        "2024_Italian": {
+          "energy_score": 0.46243296173357235,
+          "log_loss": 0.9701124467204593,
+          "brier": 0.5636983958024697
+        }
+      }
+    },
+    "stgnn": {
+      "train": {
+        "steps": 1168,
+        "n_params": 455939,
+        "wall_s": 89.16392421722412
+      },
+      "races": {
+        "2024_Bahrain": {
+          "energy_score": 0.386410804189161,
+          "log_loss": 1.4284171753978525,
+          "brier": 0.823615975869554
+        },
+        "2024_British": {
+          "energy_score": 0.659936639541705,
+          "log_loss": 1.3821692276696336,
+          "brier": 0.788779161736869
+        },
+        "2024_Italian": {
+          "energy_score": 0.5497167539796807,
+          "log_loss": 1.3173977290605916,
+          "brier": 0.7503849670954261
+        }
+      }
+    },
+    "flow_joint": {
+      "train": {
+        "steps": 1168,
+        "n_params": 7044290,
+        "wall_s": 37.49222493171692
+      },
+      "races": {
+        "2024_Bahrain": {
+          "energy_score": 0.24157114821676967,
+          "log_loss": 1.2842943708535963,
+          "brier": 0.7704357877516725
+        },
+        "2024_British": {
+          "energy_score": 0.5182105848833631,
+          "log_loss": 1.3817896170375714,
+          "brier": 0.7835150643992302
+        },
+        "2024_Italian": {
+          "energy_score": 0.40945128980297524,
+          "log_loss": 1.2622757237632716,
+          "brier": 0.7156427242720126
+        }
+      }
+    },
+    "flow_ego_actual": {
+      "train": {
+        "steps": 1168,
+        "n_params": 7043905,
+        "wall_s": 36.89086723327637
+      },
+      "races": {
+        "2024_Bahrain": {
+          "energy_score": 0.23748800596032038
+        },
+        "2024_British": {
+          "energy_score": 0.5367227215468838
+        },
+        "2024_Italian": {
+          "energy_score": 0.40603372279605515
+        }
+      }
+    },
+    "flow_ego_summary": {
+      "train": {
+        "steps": 1168,
+        "n_params": 7043905,
+        "wall_s": 33.42787408828735
+      },
+      "races": {
+        "2024_Bahrain": {
+          "energy_score": 0.23265806849468967
+        },
+        "2024_British": {
+          "energy_score": 0.5918584354163577
+        },
+        "2024_Italian": {
+          "energy_score": 0.40573567773190083
+        }
+      }
+    }
+  }
+}
