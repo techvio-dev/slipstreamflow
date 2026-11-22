@@ -71,9 +71,13 @@ class View:
 
 
 def make_view(D: dict, direction: str = "F2L") -> View:
+    """Ego-centric view. If D carries `pre_riv` (placebo / ghost substitution), ONLY the rival's
+    4 s history comes from it; the conditioning set (ego history, initial gap, closing speed,
+    track-ahead anchoring, self-preview) always comes from the actual pair, so a placebo
+    changes exactly the variable under test."""
     pre, fut, meta = D["pre"], D["fut"], D["meta"]
     ego, riv = (0, 1) if direction == "F2L" else (1, 0)
-    e, r = pre[:, ego], pre[:, riv]
+    e, r = pre[:, ego], D.get("pre_riv", pre)[:, riv]
     ego_seq = np.stack([e[..., 1], e[..., 2], e[..., 3], e[..., 4] / 8.0, e[..., 5]], -1)
     ego_prog = e[..., 0] - e[:, -1:, 0]
     riv_seq = np.stack([r[..., 0] - e[..., 0], r[..., 1] - e[..., 1], r[..., 2], r[..., 3],
