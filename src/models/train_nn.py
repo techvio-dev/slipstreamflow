@@ -65,6 +65,7 @@ def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
     hist, step, t0, seen = [], 0, time.time(), 0
+    skipped = 0
     t_data = 0.0
     model.train()
     for ep in range(epochs):
@@ -78,13 +79,16 @@ def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs
                 loss = loss_fn(model, b)
             opt.zero_grad(set_to_none=True)
             if not torch.isfinite(loss):           # NaN/inf guard: skip the step, count it
-                skipped = locals().get("skipped", 0) + 1
+                skipped += 1
                 sched.step()
                 step += 1
+                if step >= total:
+                    break
                 continue
             loss.backward()
             gn = torch.nn.utils.clip_grad_norm_(model.parameters(), clip if clip else 1e9)
             if not torch.isfinite(gn):
+                skipped += 1
                 opt.zero_grad(set_to_none=True)
             else:
                 opt.step()
@@ -106,7 +110,7 @@ def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs
     if device.type == "cuda":
         torch.cuda.synchronize(device)
     wall = time.time() - t0
-    return {"wall_s": wall, "windows_per_s": seen / wall, "steps": step, "data_time_frac": t_data / wall,
+    return {"wall_s": wall, "windows_per_s": seen / wall, "steps": step, "skipped_steps": skipped, "data_time_frac": t_data / wall,
             "peak_mem_gb": (torch.cuda.max_memory_allocated(device) / 1e9) if device.type == "cuda" else None,
             "n_params": int(sum(p.numel() for p in model.parameters())), "history": hist}
 

@@ -9,14 +9,12 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from scripts.evaluate_flow_ego_contrast import SAMPLES, SEED, VALIDATION_RACES, VAL_STRIDE, fit, load_race
+from scripts.evaluate_flow_ego_contrast import SEED, VALIDATION_RACES, VAL_STRIDE, fit, load_race
 from scripts.evaluate_model_comparison import TRAIN_RACES
 from scripts.prepare_flow117 import DATASET, MANIFEST, training_races
+from scripts.flow117_validation import score
 from scripts.train_flow117 import load_training
 from src.config import ART, CACHE
-from src.eval.metrics import energy_score
-from src.models.common import H
-from src.models.registry import ARCH, sample_run
 from src.models.slipstream_flow import SlipstreamFlow
 from src.models.train_nn import Prep
 
@@ -30,33 +28,6 @@ def stratified_sample(view, size):
     available[picked] = False
     additional = rng.choice(np.flatnonzero(available), size - len(picked), replace=False)
     return view.subset(np.sort(np.concatenate([picked, additional])))
-
-
-def score(model, view, prep, use_rival, device):
-    normalized, metres, distance, error, covered = [], [], [], [], []
-    for start in range(0, len(view), 128):
-        indices = np.arange(start, min(start + 128, len(view)))
-        y = view.y_ego[indices]
-        ego, rival = sample_run("flow", model, 1.0, view, indices, prep, use_rival, device,
-                                K=SAMPLES, seed=SEED + start)
-        if rival is not None or not np.isfinite(ego).all():
-            raise RuntimeError("Expected finite leader-only forecasts")
-        # The 30-step Euclidean norm divided by sqrt(H) is an RMS distance in metres.
-        metres.append(energy_score(ego, y) / np.sqrt(H))
-        distance.append(np.linalg.norm(ego - y[:, None], axis=-1).mean(axis=1) / np.sqrt(H))
-        normalized.append(energy_score(ego, y, scale=prep.y_scale))
-        low, median, high = np.quantile(ego[..., -1], [0.1, 0.5, 0.9], axis=1)
-        end = y[..., -1]
-        error.append(np.abs(median - end))
-        covered.append((low <= end) & (end <= high))
-    return {
-        "windows": len(view),
-        "energy_score_m": float(np.concatenate(metres).mean()),
-        "sample_to_observation_m": float(np.concatenate(distance).mean()),
-        "energy_score_train_normalized": float(np.concatenate(normalized).mean()),
-        "median_absolute_8s_error_m": float(np.median(np.concatenate(error))),
-        "coverage_80_at_8s": float(np.concatenate(covered).mean()),
-    }
 
 
 def main():
@@ -79,13 +50,13 @@ def main():
     for name, view in (("two_races", pilot), ("117_races_same_budget", wide), ("117_races_full", full)):
         prep = Prep(view)
         if name == "117_races_full":
-            model = SlipstreamFlow(view.ctx.shape[1], use_rival=use_rival, n_out=1, **ARCH["flow"]).to(device)
             checkpoint = f"flow_ego_{args.variant}_F2L_s{SEED}"
             path = CACHE / "checkpoints" / DATASET / f"{checkpoint}.pt"
+            original = json.loads((ART / DATASET / "results" / f"{checkpoint}.json").read_text())
+            model = SlipstreamFlow(**original["model_kwargs"]).to(device)
             model.load_state_dict(torch.load(path, map_location=device, weights_only=True))
             model.eval()
-            original = json.loads((ART / DATASET / "results" / f"{checkpoint}.json").read_text())
-            steps = original["train"]["steps"]
+            steps = original.get("selected_step", original["train"]["steps"])
         else:
             model, log = fit(view, prep, use_rival, device)
             steps = log["steps"]

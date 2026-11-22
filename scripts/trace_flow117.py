@@ -9,7 +9,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from scripts.diagnose_flow117 import score, stratified_sample
+from scripts.diagnose_flow117 import stratified_sample
+from scripts.flow117_validation import score, split_probe
 from scripts.evaluate_flow_ego_contrast import BATCH_SIZE, EPOCHS, SEED, VALIDATION_RACES, VAL_STRIDE, leader_loss, load_race
 from scripts.prepare_flow117 import DATASET, MANIFEST, training_races
 from scripts.train_flow117 import load_training
@@ -17,16 +18,6 @@ from src.config import ART, CACHE
 from src.models.registry import ARCH
 from src.models.slipstream_flow import SlipstreamFlow
 from src.models.train_nn import Prep, train
-
-
-def split_probe(view):
-    """Select a reproducible monitor from whole battles, reserving the other battles for scoring."""
-    rng = np.random.default_rng(347)
-    groups = rng.permutation(np.unique(view.groups))
-    selected = np.isin(view.groups, groups[:max(1, len(groups) // 4)])
-    indices = np.flatnonzero(selected)
-    probe = view.subset(np.sort(rng.choice(indices, min(384, len(indices)), replace=False)))
-    return probe, view.subset(np.flatnonzero(~selected))
 
 
 @torch.no_grad()

@@ -24,8 +24,9 @@ def timestep_embedding(t: torch.Tensor, dim: int) -> torch.Tensor:
 
 
 class DiTBlock(nn.Module):
-    def __init__(self, d: int, heads: int = 4):
+    def __init__(self, d: int, heads: int = 4, bounded_conditioning: bool = False):
         super().__init__()
+        self.bounded_conditioning = bounded_conditioning
         self.n1 = nn.LayerNorm(d, elementwise_affine=False)
         self.att = nn.MultiheadAttention(d, heads, batch_first=True)
         self.n2 = nn.LayerNorm(d, elementwise_affine=False)
@@ -37,7 +38,10 @@ class DiTBlock(nn.Module):
         nn.init.zeros_(self.ada.bias)
 
     def forward(self, x, mem, cond):
-        s1, b1, g1, s2, b2, g2, s3, b3, g3 = self.ada(cond)[:, None].chunk(9, -1)
+        modulation = self.ada(cond)
+        if self.bounded_conditioning:
+            modulation = modulation.tanh()
+        s1, b1, g1, s2, b2, g2, s3, b3, g3 = modulation[:, None].chunk(9, -1)
         h = self.n1(x) * (1 + s1) + b1
         x = x + g1 * self.att(h, h, h, need_weights=False)[0]
         h = self.n2(x) * (1 + s2) + b2
@@ -48,7 +52,8 @@ class DiTBlock(nn.Module):
 
 class SlipstreamFlow(nn.Module):
     def __init__(self, d_ctx: int, d: int = 128, layers: int = 4, enc_layers: int = 2, heads: int = 4,
-                 H: int = 30, P: int = 15, use_rival: bool = True, n_out: int = 2):
+                 H: int = 30, P: int = 15, use_rival: bool = True, n_out: int = 2,
+                 bounded_conditioning: bool = False):
         super().__init__()
         self.use_rival, self.H, self.n_out = use_rival, H, n_out
         self.ego_in = nn.Linear(6, d)
@@ -56,12 +61,15 @@ class SlipstreamFlow(nn.Module):
         self.tpos = nn.Parameter(torch.randn(P, d) * 0.02)
         self.role = nn.Parameter(torch.randn(2, d) * 0.02)
         enc = nn.TransformerEncoderLayer(d, heads, 4 * d, batch_first=True, norm_first=True, dropout=0.0)
-        self.encoder = nn.TransformerEncoder(enc, enc_layers)
+        # Pre-norm encoder residuals otherwise enter the cross-attention values unscaled.
+        final_norm = nn.LayerNorm(d) if bounded_conditioning else None
+        self.encoder = nn.TransformerEncoder(enc, enc_layers, norm=final_norm)
+        self.cond_norm = nn.LayerNorm(d) if bounded_conditioning else nn.Identity()
         self.ctx = nn.Sequential(nn.Linear(d_ctx, d), nn.GELU(), nn.Linear(d, d))
         self.x_in = nn.Linear(n_out, d)
         self.fpos = nn.Parameter(torch.randn(H, d) * 0.02)
         self.temb = nn.Sequential(nn.Linear(d, d), nn.GELU(), nn.Linear(d, d))
-        self.blocks = nn.ModuleList([DiTBlock(d, heads) for _ in range(layers)])
+        self.blocks = nn.ModuleList([DiTBlock(d, heads, bounded_conditioning) for _ in range(layers)])
         self.out_norm = nn.LayerNorm(d, elementwise_affine=False)
         self.out = nn.Linear(d, n_out)
         nn.init.zeros_(self.out.weight)
@@ -80,7 +88,7 @@ class SlipstreamFlow(nn.Module):
         return mem, c
 
     def velocity(self, x, tau, mem, c):
-        cond = self.temb(timestep_embedding(tau, self.d)) + c
+        cond = self.cond_norm(self.temb(timestep_embedding(tau, self.d)) + c)
         h = self.x_in(x) + self.fpos
         for blk in self.blocks:
             h = blk(h, mem, cond)
