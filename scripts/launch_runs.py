@@ -10,11 +10,12 @@ from __future__ import annotations
 
 import argparse
 import os
+import shlex
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-PY = os.path.expanduser("~/envs/f1pilot/bin/python")
+PY = Path(os.environ.get("F1_PYTHON", "~/envs/f1pilot/bin/python")).expanduser().absolute()
 
 
 def run_grid() -> list[str]:
@@ -74,8 +75,13 @@ if __name__ == "__main__":
     qdir.mkdir(parents=True, exist_ok=True)
     for slot, items in queues.items():
         tag = slot.replace(":", "_")
-        lines = [f"cd {ROOT}"] + [f"{PY} -m scripts.train_full --data {a.data} {r} --hours {a.hours} "
-                                  f">> logs/runs_{tag}.log 2>&1" for r in items]
+        lines = [f"cd {shlex.quote(str(ROOT))}"]
+        for key in ("F1_CACHE", "F1_ARTIFACTS"):
+            if value := os.environ.get(key):
+                path = Path(value).expanduser().absolute()
+                lines.append(f"export {key}={shlex.quote(str(path))}")
+        lines += [f"{shlex.quote(str(PY))} -m scripts.train_full --data {a.data} {r} --hours {a.hours} "
+                  f">> logs/runs_{tag}.log 2>&1" for r in items]
         qf = qdir / f"queue_{tag}.sh"
         qf.write_text("#!/bin/bash\n" + "\n".join(lines) + "\n")
         qf.chmod(0o755)
