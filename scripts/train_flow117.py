@@ -47,7 +47,13 @@ def main():
         raise SystemExit("Request a CUDA or ROCm GPU allocation")
 
     races = training_races(args.manifest)
-    training, counts = load_training(CACHE / "dataset" / DATASET / "races", races)
+    races_dir = CACHE / "dataset" / DATASET / "races"
+    training, counts = load_training(races_dir, races)
+    timing_revisions = {}
+    for race in races:
+        source = races_dir / race / "timing_revision.txt"
+        if source.exists():
+            timing_revisions[race] = source.read_text().strip()
     validation = {race: load_race(args.validation_races_dir, race, VAL_STRIDE) for race in VALIDATION_RACES}
     prep = Prep(training)
     device = torch.device("cuda")
@@ -73,6 +79,7 @@ def main():
         "model_kwargs": {**ARCH["flow"], "use_rival": use_rival, "n_out": 1, "d_ctx": training.ctx.shape[1]},
         "training_races": counts,
         "archive_revisions": ARCHIVES,
+        "timing_revisions": timing_revisions,
         "n_train": len(training),
         "epochs": EPOCHS,
         "batch_size": BATCH_SIZE,

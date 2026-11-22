@@ -6,10 +6,13 @@ import argparse
 import json
 import shutil
 import tarfile
+import tempfile
+from concurrent.futures import ProcessPoolExecutor
 from functools import partial
+from multiprocessing import get_context
 from pathlib import Path, PurePosixPath
 from unittest.mock import patch
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 
 from scripts.build_dataset import _one
 from scripts.ingest_pilot import quali_reference
@@ -23,6 +26,14 @@ ARCHIVES = {
     2021: "194dae5f5c876b0f8f80f176acd196e124dc2c0a",
     2022: "ad802a0ff6643998cc860d2a6712804270ab857d",
     2023: "e4b7468f2cdc1a2f86ba94a1eb8f1477719ea582",
+}
+TIMING_ARCHIVES = {
+    2018: "915ed600e73917298f525e16449fa38b717b2ee8",
+    2019: "2f15172253538898f55f2cff98ef57d403f3ecd6",
+    2020: "f83629390b84b637ed3d173350c3bc3b95f53724",
+    2021: "5815eb898310d63a9054dbb98cc27c54355fac06",
+    2022: "df396d091c4a40a3a6b733631da3497f8c91d89f",
+    2023: "737c84d3ae14b9883a671ca248d015b69cf1cb58",
 }
 DATASET = "flow117"
 MANIFEST = ART / "full" / "dataset_build_full.json"
@@ -105,13 +116,61 @@ def build_races(events, payloads):
     return outcomes
 
 
+def build_race(event, payloads):
+    return build_races((event,), payloads)[0]
+
+
+def refresh_timing(event, payloads):
+    """Refresh lap clocks for a race whose historical archive lacks them."""
+    import requests
+
+    race_dir = CACHE / "dataset" / DATASET / "races" / event.race_id
+    if (race_dir / "tensors.npz").exists():
+        raise ValueError(f"{event.race_id} already has a prepared dataset")
+    revision = TIMING_ARCHIVES[event.year]
+    event_dir = payloads / event.gp
+    with requests.Session() as client:
+        for kind in ("Race", "Qualifying"):
+            session_dir = event_dir / kind
+            lap_files = sorted(session_dir.glob("*/laptimes.json"))
+            if not lap_files:
+                raise FileNotFoundError(f"No driver lap files in {session_dir}")
+            for path in [session_dir / "session_info.json", *lap_files]:
+                relative = quote(path.relative_to(payloads).as_posix(), safe="/")
+                url = f"https://raw.githubusercontent.com/TracingInsights/{event.year}/{revision}/{relative}"
+                response = client.get(url, timeout=20)
+                if path.name == "session_info.json" and response.status_code == 404:
+                    continue
+                response.raise_for_status()
+                response.json()
+                staged = path.with_suffix(".tmp")
+                staged.write_bytes(response.content)
+                staged.replace(path)
+    backup = Path(tempfile.mkdtemp(prefix=f"{event.race_id}-before-timing-", dir=CACHE / "sessions"))
+    for kind in ("R", "Q"):
+        source = CACHE / "sessions" / f"{event.race_id}_{kind}"
+        if source.exists():
+            source.rename(backup / source.name)
+    grid = CACHE / "grid" / f"{event.race_id}_fused.pkl"
+    if grid.exists():
+        grid.rename(backup / grid.name)
+    race_dir.mkdir(parents=True, exist_ok=True)
+    (race_dir / "timing_revision.txt").write_text(revision + "\n")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--year", type=int, choices=ARCHIVES, required=True)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, default=MANIFEST)
     parser.add_argument("--race", action="append", help="Build only specified training races, for a probe or retry")
+    parser.add_argument("--workers", type=int, default=1)
+    parser.add_argument("--refresh-timing", action="store_true", help="Use newer timing metadata for specified races")
     args = parser.parse_args()
+    if args.workers < 1:
+        parser.error("--workers must be positive")
+    if args.refresh_timing and not args.race:
+        parser.error("Select the affected races with --race before refreshing timing metadata")
     import tif1
 
     expected = {race for race in training_races(args.manifest) if int(race[:4]) == args.year}
@@ -130,7 +189,14 @@ def main():
     if missing := wanted - existing:
         extract_payloads(args.archive, payloads, args.year, {event.gp for event in events if event.race_id in missing})
         marker.write_text(json.dumps(sorted(existing | missing)) + "\n")
-    outcomes = build_races(events, payloads)
+    if args.refresh_timing:
+        for event in events:
+            refresh_timing(event, payloads)
+    if args.workers == 1:
+        outcomes = build_races(events, payloads)
+    else:
+        with ProcessPoolExecutor(args.workers, mp_context=get_context("spawn")) as pool:
+            outcomes = list(pool.map(partial(build_race, payloads=payloads), events))
     result_dir = ART / "flow117" / "preparation"
     result_dir.mkdir(parents=True, exist_ok=True)
     suffix = "_probe" if args.race else ""
