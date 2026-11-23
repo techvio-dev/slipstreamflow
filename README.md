@@ -13,7 +13,7 @@ full plan is in [`proposal.txt`](proposal.txt).
 *As of 22 November 2026. The roadmap in [#26](https://github.com/techvio-dev/slipstreamflow/issues/26)
 has the current status.*
 
-- **Data.** 171 of 173 races from 2018 to 2025 are ingested.
+- **Data.** 171 of the 173 races from 2018 to 2025 are in the dataset; two could not be used.
 - **Training.** All 78 full-study runs are finished: three model families, two directions,
   three seeds, plus placebo and ghost-car controls.
 - **Validation (2024).** Fair energy score over 8 s, lower is better, mean of 3 seeds:
