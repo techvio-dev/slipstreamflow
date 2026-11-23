@@ -92,9 +92,7 @@ artifacts/      aggregate results (pilot metrics, full-study run summaries) and 
 docs/           design notes and advisor reviews
 ```
 
-## Environments
-
-### NVIDIA cluster (CUDA)
+## Environment
 
 `make setup-hpc` creates `.venv-hpc`. Its lock targets Python 3.11 on Linux x86-64 and pins
 PyTorch `2.11.0+cu128`, the build used by the GPU pilot.
@@ -109,31 +107,8 @@ uv pip compile --python-version 3.11 --python-platform x86_64-manylinux_2_28 \
   --no-annotate requirements-hpc.in -o requirements-hpc.lock
 ```
 
-### CAMD AMD MI210 (ROCm)
-
-On CAMD nodes with ROCm 6.3, use the separate PyTorch `2.7.1+rocm6.3` environment:
-
-```bash
-make setup-rocm
-make test pilot-one PYTHON=.venv-rocm/bin/python
-```
-
-Inside a Slurm MI210 allocation, check that PyTorch sees the card:
-
-```bash
-.venv-rocm/bin/python -c 'import torch; assert torch.version.hip and torch.cuda.is_available(); print(torch.__version__, torch.cuda.get_device_name(0))'
-```
-
-Run the PyTorch trainers with `.venv-rocm/bin/python`. Kin-XGBoost runs on CPU on CAMD. The
-grid launcher below targets the NVIDIA cluster. Compare performance only within the same
+The grid launcher below targets the NVIDIA cluster. Compare performance only within the same
 hardware and software environment.
-
-To refresh the AMD lock:
-
-```bash
-uv pip compile --python-version 3.11 --python-platform x86_64-manylinux_2_28 \
-  --no-annotate requirements-rocm.in -o requirements-rocm.lock
-```
 
 ## Reproduce the pilot
 
