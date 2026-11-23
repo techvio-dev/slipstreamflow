@@ -26,6 +26,21 @@ PREFIX_CONDITIONS = ("prefix_real", "prefix_summary")
 AUX_CONDITIONS = ("aux_real", "aux_placebo", "aux_ghost", "aux_summary")
 
 
+def select_windows(d, race, split, cap):
+    meta = d["meta"]
+    keep = ds.quality_mask(d) & meta["has_ghost"].to_numpy()
+    keep &= np.isfinite(d["ghost"]).all(axis=(1, 2))
+    rows = np.flatnonzero(keep)
+    if split == "val":
+        rows = np.intersect1d(rows, thin_by_battle(meta, 4))
+    rng = np.random.default_rng([817, *race.encode()])
+    rows = np.sort(rng.choice(rows, min(cap, len(rows)), replace=False))
+    part = {k: v[rows] for k, v in d.items() if k != "meta"}
+    part["meta"] = meta.iloc[rows].copy()
+    part["meta"]["race_row"] = rows
+    return part, rows
+
+
 def prepare(a):
     manifest = {"selection_seed": 817, "direction": "F2L", "races": {}}
     for split, root, cap in (("train", a.train_races, a.train_per_race),
@@ -42,18 +57,9 @@ def prepare(a):
             meta = d["meta"]
             if set(meta["race_id"]) != {path.name} or set(meta["split"]) != {split}:
                 raise ValueError(f"unexpected race or split in {path}")
-            keep = ds.quality_mask(d) & meta["has_ghost"].to_numpy()
-            keep &= np.isfinite(d["ghost"]).all(axis=(1, 2))
-            rows = np.flatnonzero(keep)
-            if split == "val":
-                rows = np.intersect1d(rows, thin_by_battle(meta, 4))
+            part, rows = select_windows(d, path.name, split, cap)
             if not len(rows):
                 raise ValueError(f"no eligible rows in {path}")
-            rng = np.random.default_rng([817, *path.name.encode()])
-            rows = np.sort(rng.choice(rows, min(cap, len(rows)), replace=False))
-            part = {k: v[rows] for k, v in d.items() if k != "meta"}
-            part["meta"] = meta.iloc[rows].copy()
-            part["meta"]["race_row"] = rows
             parts.append(part)
             manifest["races"][path.name] = {
                 "split": split, "rows": len(rows),

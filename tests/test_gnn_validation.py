@@ -127,3 +127,16 @@ def test_auxiliary_donors_follow_original_race_rows_and_skip_unmatched(tmp_path)
     assert out["meta"]["donor_race_row"].tolist() == [1, 1]
     assert audit["2024_British"]["retained"] == 2
     np.testing.assert_array_equal(out["aux_placebo"], relative_history(d["pre"][[1, 1], 1], d["pre"][[1, 1], 0]))
+
+
+def test_season_interval_pairs_arms_and_resamples_races():
+    from scripts.gnn_season_validation import group_stats
+
+    # The difference is constant even though difficulty varies substantially across races.
+    summary = {"A": [1., 2., 3.], "B": [8., 9., 10.]}
+    real = {k: [v - .5 for v in values] for k, values in summary.items()}
+    out = group_stats(["A", "B"], dict(aux_summary=summary, aux_real=real,
+                                       aux_placebo=summary, aux_ghost=summary))
+    assert out["real_wins"] == 2 and out["real_minus_summary"] == -.5
+    assert out["ci95"] == [-.5, -.5]
+    assert out["mean_es"]["aux_summary"] == 5.5

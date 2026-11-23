@@ -18,7 +18,7 @@ def relative_history(car, ego):
     return history
 
 
-def augment(source, race_root, split):
+def augment(source, race_root, split, *, allow_empty=False):
     meta = source["meta"].reset_index(drop=True)
     donors = np.full(len(meta), -1, dtype=int)
     distances = np.full(len(meta), np.inf)
@@ -54,7 +54,7 @@ def augment(source, race_root, split):
         audit[race] = dict(source=len(rows), retained=int(matched.sum()), pool=len(eligible),
                            pairs_sha256=hashlib.sha256(pairs.tobytes()).hexdigest())
     keep = donors >= 0
-    if not keep.any() or not np.isfinite(histories[keep]).all():
+    if (not allow_empty and not keep.any()) or not np.isfinite(histories[keep]).all():
         raise ValueError("no usable matched histories")
     out = {k: v[keep] for k, v in source.items() if k != "meta"}
     out["meta"] = meta.loc[keep].assign(donor_race_row=donors[keep], donor_distance=distances[keep])

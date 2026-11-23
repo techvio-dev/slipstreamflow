@@ -602,6 +602,44 @@ Report the remaining 21 races separately, combine with the original three for th
 24-race description, and identify the Spanish GP separately as an unseen circuit.
 The 2025 test stays locked. This extension concerns these fixed GNNs only.
 
+All 21 rebuilt races matched the original full-study manifest's raw window counts
+(398,785 in total). All retained 1,536 matched windows after sampling. The extension
+thus added 32,256 windows, taking the season total to 36,864. We verified every new
+donor's driver and battle exclusions and checked all 12 weight-file hashes.
+
+| Validation races | Real follower | Matched substitute | Ghost | Summary only | Real minus summary (95% race bootstrap interval) |
+|---|---:|---:|---:|---:|---:|
+| Remaining 21 | 0.53652 | 0.53739 | 0.51870 | 0.52548 | +0.01103 [+0.00818, +0.01412] |
+| All 24, including the original three | 0.52868 | 0.52991 | 0.51209 | 0.51793 | +0.01075 [+0.00815, +0.01351] |
+| Spanish GP (included above) | 0.52532 | 0.52326 | 0.51098 | 0.51849 | +0.00683 |
+
+On the remaining races the real follower raised the mean score by 2.10% versus
+summary only. São Paulo was the sole race favoring real history. The ghost had
+the lowest mean score and beat the summary at 14 of the 21 new races. One plausible
+explanation is that a car already ahead carries information about the upcoming
+track or traffic; this comparison does not identify which signal the GNN uses.
+We retain the summary as the GNN baseline for testing follower-specific information.
+The [race and seed scores](artifacts/experiments/gnn_season_validation_2024.json)
+also record cohort sizes, matched-pair hashes and both bootstrap intervals.
+
+The new races were rebuilt from the race and qualifying telemetry at
+[TracingInsights/2024 revision d1543a7](https://github.com/TracingInsights/2024/tree/d1543a71370d9b617b627319f8ad80b2f85dfd5e),
+using the [offline tif1 reader](https://github.com/techvio-dev/slipstreamflow/blob/4559c3d80f2a0e9f7869398c7b97d67a9091a1bd/scripts/prepare_flow117.py)
+and the project's per-race tensor builder. To evaluate a prepared cache, use the
+original §7f training cohort and checkpoint directories:
+
+```bash
+python -m scripts.gnn_season_validation prepare --races "$val_races" \
+    --manifest artifacts/full/dataset_build_full.json --output season_cohort
+for arm in aux_real aux_placebo aux_ghost aux_summary; do
+    python -m scripts.gnn_season_validation score --condition "$arm" \
+        --frozen "$training_cohort" --fitted "$checkpoint_dir" --cohort season_cohort \
+        --device cuda --output "season_scores/$arm.json"
+done
+python -m scripts.gnn_season_validation summarize --cohort season_cohort \
+    --scores-dir season_scores --output season.json
+```
+
 ## 8. Reproduce
 
 ```bash
