@@ -1,0 +1,1160 @@
+{
+  "windows": 112748,
+  "races": [
+    "2024_AbuDhabi",
+    "2024_Australian",
+    "2024_Austrian",
+    "2024_Azerbaijan",
+    "2024_Bahrain",
+    "2024_Belgian",
+    "2024_British",
+    "2024_Canadian",
+    "2024_Chinese",
+    "2024_Dutch",
+    "2024_EmiliaRomagna",
+    "2024_Hungarian",
+    "2024_Italian",
+    "2024_Japanese",
+    "2024_LasVegas",
+    "2024_MexicoCity",
+    "2024_Miami",
+    "2024_Monaco",
+    "2024_Qatar",
+    "2024_SaudiArabian",
+    "2024_Singapore",
+    "2024_Spanish",
+    "2024_S\u00e3oPaulo",
+    "2024_UnitedStates"
+  ],
+  "coverage_benchmark": 0.7238095238095239,
+  "interval_scales": {
+    "flow_F2L": {
+      "all_races": 1.4507473707199097,
+      "held_out": {
+        "2024_AbuDhabi": 1.4560561180114746,
+        "2024_Australian": 1.4536643028259277,
+        "2024_Austrian": 1.4612493515014648,
+        "2024_Azerbaijan": 1.4658015966415405,
+        "2024_Bahrain": 1.4654093980789185,
+        "2024_Belgian": 1.4292452335357666,
+        "2024_British": 1.4532989263534546,
+        "2024_Canadian": 1.3912343978881836,
+        "2024_Chinese": 1.4289021492004395,
+        "2024_Dutch": 1.4555119276046753,
+        "2024_EmiliaRomagna": 1.4611281156539917,
+        "2024_Hungarian": 1.4617995023727417,
+        "2024_Italian": 1.4554351568222046,
+        "2024_Japanese": 1.457544207572937,
+        "2024_LasVegas": 1.4503707885742188,
+        "2024_MexicoCity": 1.4584578275680542,
+        "2024_Miami": 1.465878963470459,
+        "2024_Monaco": 1.446150302886963,
+        "2024_Qatar": 1.4504196643829346,
+        "2024_SaudiArabian": 1.4583603143692017,
+        "2024_Singapore": 1.4569324254989624,
+        "2024_Spanish": 1.4410959482192993,
+        "2024_S\u00e3oPaulo": 1.441874384880066,
+        "2024_UnitedStates": 1.4556856155395508
+      }
+    },
+    "flow_L2F": {
+      "all_races": 1.4995908737182617,
+      "held_out": {
+        "2024_AbuDhabi": 1.5049241781234741,
+        "2024_Australian": 1.503064513206482,
+        "2024_Austrian": 1.5121612548828125,
+        "2024_Azerbaijan": 1.5141713619232178,
+        "2024_Bahrain": 1.5180271863937378,
+        "2024_Belgian": 1.4701182842254639,
+        "2024_British": 1.5042338371276855,
+        "2024_Canadian": 1.4353348016738892,
+        "2024_Chinese": 1.476852297782898,
+        "2024_Dutch": 1.5057529211044312,
+        "2024_EmiliaRomagna": 1.5111662149429321,
+        "2024_Hungarian": 1.512269139289856,
+        "2024_Italian": 1.5058640241622925,
+        "2024_Japanese": 1.5049824714660645,
+        "2024_LasVegas": 1.4990413188934326,
+        "2024_MexicoCity": 1.50869619846344,
+        "2024_Miami": 1.517353892326355,
+        "2024_Monaco": 1.5007014274597168,
+        "2024_Qatar": 1.4955792427062988,
+        "2024_SaudiArabian": 1.513105034828186,
+        "2024_Singapore": 1.5037833452224731,
+        "2024_Spanish": 1.4880976676940918,
+        "2024_S\u00e3oPaulo": 1.4851971864700317,
+        "2024_UnitedStates": 1.503633975982666
+      }
+    },
+    "kinxgb_F2L": {
+      "all_races": 1.0026603937149048,
+      "held_out": {
+        "2024_AbuDhabi": 1.0068475008010864,
+        "2024_Australian": 0.9985104203224182,
+        "2024_Austrian": 1.0120179653167725,
+        "2024_Azerbaijan": 1.0146822929382324,
+        "2024_Bahrain": 1.012630581855774,
+        "2024_Belgian": 0.9692179560661316,
+        "2024_British": 1.0067607164382935,
+        "2024_Canadian": 0.9600062370300293,
+        "2024_Chinese": 0.9998202919960022,
+        "2024_Dutch": 1.0121201276779175,
+        "2024_EmiliaRomagna": 1.0067769289016724,
+        "2024_Hungarian": 1.0095611810684204,
+        "2024_Italian": 1.008384346961975,
+        "2024_Japanese": 1.0035725831985474,
+        "2024_LasVegas": 1.0019139051437378,
+        "2024_MexicoCity": 1.011217474937439,
+        "2024_Miami": 1.0098668336868286,
+        "2024_Monaco": 1.0096254348754883,
+        "2024_Qatar": 0.9967831373214722,
+        "2024_SaudiArabian": 1.0047338008880615,
+        "2024_Singapore": 1.0108731985092163,
+        "2024_Spanish": 0.9976299405097961,
+        "2024_S\u00e3oPaulo": 0.995415449142456,
+        "2024_UnitedStates": 1.0080976486206055
+      }
+    },
+    "kinxgb_L2F": {
+      "all_races": 0.9876761436462402,
+      "held_out": {
+        "2024_AbuDhabi": 0.990678071975708,
+        "2024_Australian": 0.9848889708518982,
+        "2024_Austrian": 0.9969955086708069,
+        "2024_Azerbaijan": 0.9976786971092224,
+        "2024_Bahrain": 0.9985305070877075,
+        "2024_Belgian": 0.9531876444816589,
+        "2024_British": 0.9898999333381653,
+        "2024_Canadian": 0.9440396428108215,
+        "2024_Chinese": 0.9850311875343323,
+        "2024_Dutch": 0.9958229660987854,
+        "2024_EmiliaRomagna": 0.9921537637710571,
+        "2024_Hungarian": 0.9916938543319702,
+        "2024_Italian": 0.9942308664321899,
+        "2024_Japanese": 0.9887503385543823,
+        "2024_LasVegas": 0.9866644144058228,
+        "2024_MexicoCity": 0.9944115281105042,
+        "2024_Miami": 0.9951955676078796,
+        "2024_Monaco": 0.997228741645813,
+        "2024_Qatar": 0.982207179069519,
+        "2024_SaudiArabian": 0.9930301904678345,
+        "2024_Singapore": 0.9939867258071899,
+        "2024_Spanish": 0.9825156331062317,
+        "2024_S\u00e3oPaulo": 0.9820240139961243,
+        "2024_UnitedStates": 0.9923893809318542
+      }
+    },
+    "stgnn_F2L": {
+      "all_races": 1.0097501277923584,
+      "held_out": {
+        "2024_AbuDhabi": 1.0107613801956177,
+        "2024_Australian": 1.0108352899551392,
+        "2024_Austrian": 1.0181392431259155,
+        "2024_Azerbaijan": 1.0191066265106201,
+        "2024_Bahrain": 1.0177748203277588,
+        "2024_Belgian": 0.9950317740440369,
+        "2024_British": 1.0118299722671509,
+        "2024_Canadian": 0.9708861708641052,
+        "2024_Chinese": 0.9965755343437195,
+        "2024_Dutch": 1.0143147706985474,
+        "2024_EmiliaRomagna": 1.015372395515442,
+        "2024_Hungarian": 1.0187143087387085,
+        "2024_Italian": 1.0142368078231812,
+        "2024_Japanese": 1.016190528869629,
+        "2024_LasVegas": 1.0136761665344238,
+        "2024_MexicoCity": 1.015035629272461,
+        "2024_Miami": 1.0197429656982422,
+        "2024_Monaco": 1.0117653608322144,
+        "2024_Qatar": 1.0059630870819092,
+        "2024_SaudiArabian": 1.0138237476348877,
+        "2024_Singapore": 1.0146700143814087,
+        "2024_Spanish": 1.0045993328094482,
+        "2024_S\u00e3oPaulo": 0.9937232136726379,
+        "2024_UnitedStates": 1.0124092102050781
+      }
+    },
+    "stgnn_L2F": {
+      "all_races": 1.178861379623413,
+      "held_out": {
+        "2024_AbuDhabi": 1.1806188821792603,
+        "2024_Australian": 1.1815427541732788,
+        "2024_Austrian": 1.1895978450775146,
+        "2024_Azerbaijan": 1.1885632276535034,
+        "2024_Bahrain": 1.1897435188293457,
+        "2024_Belgian": 1.1591724157333374,
+        "2024_British": 1.1839944124221802,
+        "2024_Canadian": 1.1272351741790771,
+        "2024_Chinese": 1.163703203201294,
+        "2024_Dutch": 1.183276891708374,
+        "2024_EmiliaRomagna": 1.1847172975540161,
+        "2024_Hungarian": 1.1896733045578003,
+        "2024_Italian": 1.1850682497024536,
+        "2024_Japanese": 1.1874332427978516,
+        "2024_LasVegas": 1.1812855005264282,
+        "2024_MexicoCity": 1.1847820281982422,
+        "2024_Miami": 1.1908595561981201,
+        "2024_Monaco": 1.1845296621322632,
+        "2024_Qatar": 1.1736395359039307,
+        "2024_SaudiArabian": 1.1870070695877075,
+        "2024_Singapore": 1.1843416690826416,
+        "2024_Spanish": 1.1722571849822998,
+        "2024_S\u00e3oPaulo": 1.158130407333374,
+        "2024_UnitedStates": 1.1815783977508545
+      }
+    }
+  },
+  "runs": {
+    "flow_actual_F2L_s0": {
+      "group": "flow_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.6168142952520365,
+          "width_m": 16.70191816488902,
+          "interval_score_m": 41.10386117299398
+        },
+        "calibrated": {
+          "coverage": 0.7659070288283288,
+          "width_m": 24.197659254074097,
+          "interval_score_m": 41.15080062548319
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0341848712226562,
+          "brier": 0.5848604424665091
+        },
+        "calibrated": {
+          "log_loss": 0.9850183116186658,
+          "brier": 0.5717119059447395
+        }
+      },
+      "all_races_temperature": 1.5691681957935015
+    },
+    "flow_actual_F2L_s1": {
+      "group": "flow_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.6033755727602234,
+          "width_m": 16.349727551142376,
+          "interval_score_m": 42.00933766365051
+        },
+        "calibrated": {
+          "coverage": 0.7534915405435756,
+          "width_m": 23.68349353472392,
+          "interval_score_m": 41.68095747629801
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.012840052915568,
+          "brier": 0.5741309095395265
+        },
+        "calibrated": {
+          "log_loss": 0.9675347123702158,
+          "brier": 0.5619877775330387
+        }
+      },
+      "all_races_temperature": 1.5691681957935015
+    },
+    "flow_actual_F2L_s2": {
+      "group": "flow_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.581707778362766,
+          "width_m": 15.036523660024008,
+          "interval_score_m": 40.98633170127869
+        },
+        "calibrated": {
+          "coverage": 0.7333591319361618,
+          "width_m": 21.781623760859173,
+          "interval_score_m": 40.23112630844116
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0165601667579007,
+          "brier": 0.5730480833229407
+        },
+        "calibrated": {
+          "log_loss": 0.9632738674737032,
+          "brier": 0.5590712416724215
+        }
+      },
+      "all_races_temperature": 1.6245047927124712
+    },
+    "flow_actual_L2F_s0": {
+      "group": "flow_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.5423325948943863,
+          "width_m": 14.08312451839447,
+          "interval_score_m": 44.14834864934286
+        },
+        "calibrated": {
+          "coverage": 0.7081282923356839,
+          "width_m": 21.087779601414997,
+          "interval_score_m": 42.69551467895508
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.015796228802838,
+          "brier": 0.571547185285071
+        },
+        "calibrated": {
+          "log_loss": 0.9616166142706266,
+          "brier": 0.5576573158599718
+        }
+      },
+      "all_races_temperature": 1.6245047927124712
+    },
+    "flow_actual_L2F_s1": {
+      "group": "flow_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.5994263389368372,
+          "width_m": 15.591118971506754,
+          "interval_score_m": 41.220755418141685
+        },
+        "calibrated": {
+          "coverage": 0.7661661643819212,
+          "width_m": 23.348335822423298,
+          "interval_score_m": 41.08549427986145
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0072662553582357,
+          "brier": 0.5693627166233125
+        },
+        "calibrated": {
+          "log_loss": 0.961109194281291,
+          "brier": 0.5579604843616351
+        }
+      },
+      "all_races_temperature": 1.5691681957935015
+    },
+    "flow_actual_L2F_s2": {
+      "group": "flow_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.5639618351271407,
+          "width_m": 14.758392651875814,
+          "interval_score_m": 43.89559507369995
+        },
+        "calibrated": {
+          "coverage": 0.7321666915251567,
+          "width_m": 22.101690928141277,
+          "interval_score_m": 42.847233057022095
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.039394117396005,
+          "brier": 0.5829415909681852
+        },
+        "calibrated": {
+          "log_loss": 0.9755215837891162,
+          "brier": 0.566114703703207
+        }
+      },
+      "all_races_temperature": 1.6817928305074292
+    },
+    "flow_summary_F2L_s0": {
+      "group": "flow_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.5515215447334102,
+          "width_m": 14.218438227971395,
+          "interval_score_m": 43.41402379671732
+        },
+        "calibrated": {
+          "coverage": 0.7030988002692822,
+          "width_m": 20.5994234085083,
+          "interval_score_m": 41.99144069353739
+        }
+      }
+    },
+    "flow_summary_F2L_s1": {
+      "group": "flow_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.5694364185435506,
+          "width_m": 15.147880951563517,
+          "interval_score_m": 42.94116139411926
+        },
+        "calibrated": {
+          "coverage": 0.7197495542716886,
+          "width_m": 21.949899037679035,
+          "interval_score_m": 41.92342925071716
+        }
+      }
+    },
+    "flow_summary_F2L_s2": {
+      "group": "flow_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.5566360772458845,
+          "width_m": 14.483986536661783,
+          "interval_score_m": 43.09330725669861
+        },
+        "calibrated": {
+          "coverage": 0.7094102344307339,
+          "width_m": 20.983456055323284,
+          "interval_score_m": 41.86269474029541
+        }
+      }
+    },
+    "flow_summary_L2F_s0": {
+      "group": "flow_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.5578506965020852,
+          "width_m": 15.246389309565226,
+          "interval_score_m": 44.354881048202515
+        },
+        "calibrated": {
+          "coverage": 0.7255918732711693,
+          "width_m": 22.825207789738972,
+          "interval_score_m": 43.43109997113546
+        }
+      }
+    },
+    "flow_summary_L2F_s1": {
+      "group": "flow_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.5736697542318729,
+          "width_m": 15.22021484375,
+          "interval_score_m": 44.60792009035746
+        },
+        "calibrated": {
+          "coverage": 0.7388592253077381,
+          "width_m": 22.79158107439677,
+          "interval_score_m": 43.84399120012919
+        }
+      }
+    },
+    "flow_summary_L2F_s2": {
+      "group": "flow_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.5497075967898862,
+          "width_m": 14.22710911432902,
+          "interval_score_m": 44.57774305343628
+        },
+        "calibrated": {
+          "coverage": 0.7128532637242593,
+          "width_m": 21.305410782496136,
+          "interval_score_m": 43.21341427167257
+        }
+      }
+    },
+    "kinxgb_actual_F2L_s0": {
+      "group": "kinxgb_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.7295024253984922,
+          "width_m": 33.11382579803467,
+          "interval_score_m": 61.3769326210022
+        },
+        "calibrated": {
+          "coverage": 0.7302617097388707,
+          "width_m": 33.20626815160116,
+          "interval_score_m": 61.53842735290527
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9270400880773787,
+          "brier": 0.543955904480807
+        },
+        "calibrated": {
+          "log_loss": 0.9264265033478982,
+          "brier": 0.5435151339634455
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_actual_F2L_s1": {
+      "group": "kinxgb_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.729586693796926,
+          "width_m": 33.17098641395569,
+          "interval_score_m": 61.36793041229248
+        },
+        "calibrated": {
+          "coverage": 0.7309473711737898,
+          "width_m": 33.2637619972229,
+          "interval_score_m": 61.530050913492836
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9272285384774545,
+          "brier": 0.5440234904193656
+        },
+        "calibrated": {
+          "log_loss": 0.9266059111602721,
+          "brier": 0.5435925967165165
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_actual_F2L_s2": {
+      "group": "kinxgb_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.7308132626211785,
+          "width_m": 33.291438261667885,
+          "interval_score_m": 61.37920125325521
+        },
+        "calibrated": {
+          "coverage": 0.7319605338523193,
+          "width_m": 33.38443565368652,
+          "interval_score_m": 61.54339408874512
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.927081616646699,
+          "brier": 0.5439849586254281
+        },
+        "calibrated": {
+          "log_loss": 0.9264729655029154,
+          "brier": 0.5435704198109829
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_actual_L2F_s0": {
+      "group": "kinxgb_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.7359059247954557,
+          "width_m": 34.3234346707662,
+          "interval_score_m": 63.59676424662272
+        },
+        "calibrated": {
+          "coverage": 0.7313710871751254,
+          "width_m": 33.89855178197225,
+          "interval_score_m": 63.6736413637797
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.927048862032254,
+          "brier": 0.544704385570356
+        },
+        "calibrated": {
+          "log_loss": 0.9260665119888936,
+          "brier": 0.5441233705130221
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_actual_L2F_s1": {
+      "group": "kinxgb_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.7336797727228683,
+          "width_m": 34.240588982899986,
+          "interval_score_m": 63.807751178741455
+        },
+        "calibrated": {
+          "coverage": 0.7289999730369697,
+          "width_m": 33.81666485468546,
+          "interval_score_m": 63.89164940516154
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9269486951320961,
+          "brier": 0.544659921974587
+        },
+        "calibrated": {
+          "log_loss": 0.9259616159918952,
+          "brier": 0.5440696854210191
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_actual_L2F_s2": {
+      "group": "kinxgb_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.7358096890543567,
+          "width_m": 34.43802277247111,
+          "interval_score_m": 63.8923856417338
+        },
+        "calibrated": {
+          "coverage": 0.7310423528632289,
+          "width_m": 34.011847813924156,
+          "interval_score_m": 63.97260904312134
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9268586099926904,
+          "brier": 0.5445968332159085
+        },
+        "calibrated": {
+          "log_loss": 0.9258781973476239,
+          "brier": 0.5440108354200591
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_summary_F2L_s0": {
+      "group": "kinxgb_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.729960450692289,
+          "width_m": 33.15926321347555,
+          "interval_score_m": 61.363834063212074
+        },
+        "calibrated": {
+          "coverage": 0.7306936895247468,
+          "width_m": 33.25174633661906,
+          "interval_score_m": 61.52466360727946
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9480159843213215,
+          "brier": 0.5564560513636093
+        },
+        "calibrated": {
+          "log_loss": 0.9471439505452975,
+          "brier": 0.555961496750578
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_summary_F2L_s1": {
+      "group": "kinxgb_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.7279556538625211,
+          "width_m": 33.0511679649353,
+          "interval_score_m": 61.22990322113037
+        },
+        "calibrated": {
+          "coverage": 0.7290029356941502,
+          "width_m": 33.14353926976522,
+          "interval_score_m": 61.388302167256676
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9477402760932364,
+          "brier": 0.556291526187093
+        },
+        "calibrated": {
+          "log_loss": 0.9468568666200504,
+          "brier": 0.5557932538450779
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_summary_F2L_s2": {
+      "group": "kinxgb_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.7291149556822719,
+          "width_m": 33.07581321398417,
+          "interval_score_m": 61.07006867726644
+        },
+        "calibrated": {
+          "coverage": 0.7301852588259559,
+          "width_m": 33.16819667816162,
+          "interval_score_m": 61.22889105478922
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9477342779985024,
+          "brier": 0.556308761089967
+        },
+        "calibrated": {
+          "log_loss": 0.9468345380847891,
+          "brier": 0.5558044801253547
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_summary_L2F_s0": {
+      "group": "kinxgb_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.7330537948921704,
+          "width_m": 34.46672741572062,
+          "interval_score_m": 64.35284932454427
+        },
+        "calibrated": {
+          "coverage": 0.7280835116219393,
+          "width_m": 34.03999980290731,
+          "interval_score_m": 64.43333927790324
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9437684732637512,
+          "brier": 0.5548364423717198
+        },
+        "calibrated": {
+          "log_loss": 0.9430705651395974,
+          "brier": 0.5544162930464287
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_summary_L2F_s1": {
+      "group": "kinxgb_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.7336162275776283,
+          "width_m": 34.43171739578247,
+          "interval_score_m": 64.55006806055705
+        },
+        "calibrated": {
+          "coverage": 0.728813201433654,
+          "width_m": 34.00553146998087,
+          "interval_score_m": 64.63166824976604
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9432831177651685,
+          "brier": 0.5545077705112924
+        },
+        "calibrated": {
+          "log_loss": 0.9425475279211243,
+          "brier": 0.5540543443479259
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "kinxgb_summary_L2F_s2": {
+      "group": "kinxgb_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.7365866810203983,
+          "width_m": 34.44737720489502,
+          "interval_score_m": 64.0675155321757
+        },
+        "calibrated": {
+          "coverage": 0.7316205437004412,
+          "width_m": 34.020891984303795,
+          "interval_score_m": 64.14432795842488
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.943672595627671,
+          "brier": 0.5548405041274661
+        },
+        "calibrated": {
+          "log_loss": 0.9429737200452815,
+          "brier": 0.5544177455569845
+        }
+      },
+      "all_races_temperature": 0.9330329915368075
+    },
+    "stgnn_actual_F2L_s0": {
+      "group": "stgnn_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.7546600388239177,
+          "width_m": 26.43650730450948,
+          "interval_score_m": 44.96065274874369
+        },
+        "calibrated": {
+          "coverage": 0.7583803162922723,
+          "width_m": 26.66902995109558,
+          "interval_score_m": 45.107472817103066
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.006365049086738,
+          "brier": 0.5864409536204434
+        },
+        "calibrated": {
+          "log_loss": 1.001485796702226,
+          "brier": 0.5858763062394116
+        }
+      },
+      "all_races_temperature": 1.189207115002721
+    },
+    "stgnn_actual_F2L_s1": {
+      "group": "stgnn_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.6597316600399736,
+          "width_m": 21.831562995910645,
+          "interval_score_m": 46.89455525080363
+        },
+        "calibrated": {
+          "coverage": 0.6641378568669597,
+          "width_m": 22.02788519859314,
+          "interval_score_m": 46.94847806294759
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0269799108921516,
+          "brier": 0.5855805809239903
+        },
+        "calibrated": {
+          "log_loss": 0.9977331581961973,
+          "brier": 0.5802292291855066
+        }
+      },
+      "all_races_temperature": 1.4640856959456257
+    },
+    "stgnn_actual_F2L_s2": {
+      "group": "stgnn_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.7601624766988072,
+          "width_m": 26.815295616785686,
+          "interval_score_m": 45.110082387924194
+        },
+        "calibrated": {
+          "coverage": 0.7634302299148826,
+          "width_m": 27.051116466522217,
+          "interval_score_m": 45.254775524139404
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0079047002718369,
+          "brier": 0.5861317471023267
+        },
+        "calibrated": {
+          "log_loss": 1.0030084002188635,
+          "brier": 0.5858916662726189
+        }
+      },
+      "all_races_temperature": 1.189207115002721
+    },
+    "stgnn_actual_L2F_s0": {
+      "group": "stgnn_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.6549920619636468,
+          "width_m": 20.40891440709432,
+          "interval_score_m": 46.50063975652059
+        },
+        "calibrated": {
+          "coverage": 0.7221621138786741,
+          "width_m": 24.03481920560201,
+          "interval_score_m": 46.46088743209839
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0074400699847361,
+          "brier": 0.5764238820307138
+        },
+        "calibrated": {
+          "log_loss": 0.9768416414931411,
+          "brier": 0.5698004370445519
+        }
+      },
+      "all_races_temperature": 1.4640856959456257
+    },
+    "stgnn_actual_L2F_s1": {
+      "group": "stgnn_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.6568249238780822,
+          "width_m": 20.37346537907918,
+          "interval_score_m": 45.10513838132223
+        },
+        "calibrated": {
+          "coverage": 0.7249493312069398,
+          "width_m": 23.99510105450948,
+          "interval_score_m": 45.163841803868614
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0074138505834662,
+          "brier": 0.5766418426324686
+        },
+        "calibrated": {
+          "log_loss": 0.9768466606240359,
+          "brier": 0.5700050196928155
+        }
+      },
+      "all_races_temperature": 1.4640856959456257
+    },
+    "stgnn_actual_L2F_s2": {
+      "group": "stgnn_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.6579325178574128,
+          "width_m": 20.773662567138672,
+          "interval_score_m": 46.25631499290466
+        },
+        "calibrated": {
+          "coverage": 0.7255097451208901,
+          "width_m": 24.465982913970947,
+          "interval_score_m": 46.31885035832723
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0088034070834206,
+          "brier": 0.5773805912555716
+        },
+        "calibrated": {
+          "log_loss": 0.9797004474494435,
+          "brier": 0.5714488307039395
+        }
+      },
+      "all_races_temperature": 1.4640856959456257
+    },
+    "stgnn_summary_F2L_s0": {
+      "group": "stgnn_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.7258366846228995,
+          "width_m": 22.762508153915405,
+          "interval_score_m": 43.123297452926636
+        },
+        "calibrated": {
+          "coverage": 0.7299388294849237,
+          "width_m": 22.9543194770813,
+          "interval_score_m": 43.23439868291219
+        }
+      }
+    },
+    "stgnn_summary_F2L_s1": {
+      "group": "stgnn_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.7276164355340953,
+          "width_m": 22.956923723220825,
+          "interval_score_m": 43.5525381565094
+        },
+        "calibrated": {
+          "coverage": 0.7317723916430161,
+          "width_m": 23.155441999435425,
+          "interval_score_m": 43.66526714960734
+        }
+      }
+    },
+    "stgnn_summary_F2L_s2": {
+      "group": "stgnn_F2L",
+      "interval": {
+        "raw": {
+          "coverage": 0.7259164688616261,
+          "width_m": 23.220937887827557,
+          "interval_score_m": 43.46869214375814
+        },
+        "calibrated": {
+          "coverage": 0.7296337361714079,
+          "width_m": 23.41598677635193,
+          "interval_score_m": 43.574077685674034
+        }
+      }
+    },
+    "stgnn_summary_L2F_s0": {
+      "group": "stgnn_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.6372283233120791,
+          "width_m": 18.51522672176361,
+          "interval_score_m": 44.608209689458214
+        },
+        "calibrated": {
+          "coverage": 0.7054284972576417,
+          "width_m": 21.799634138743084,
+          "interval_score_m": 44.47853271166483
+        }
+      }
+    },
+    "stgnn_summary_L2F_s1": {
+      "group": "stgnn_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.7348411234133635,
+          "width_m": 24.00801428159078,
+          "interval_score_m": 46.14659309387207
+        },
+        "calibrated": {
+          "coverage": 0.7948939057691159,
+          "width_m": 28.26723305384318,
+          "interval_score_m": 47.27553160985311
+        }
+      }
+    },
+    "stgnn_summary_L2F_s2": {
+      "group": "stgnn_L2F",
+      "interval": {
+        "raw": {
+          "coverage": 0.6403023312707313,
+          "width_m": 19.20151694615682,
+          "interval_score_m": 44.95252585411072
+        },
+        "calibrated": {
+          "coverage": 0.707599038649192,
+          "width_m": 22.6036962668101,
+          "interval_score_m": 44.963267962137856
+        }
+      }
+    }
+  },
+  "overview": {
+    "flow_F2L": {
+      "interval": {
+        "raw": {
+          "coverage": 0.5799152811496452,
+          "width_m": 15.323079182042017,
+          "interval_score_m": 42.25800383090973
+        },
+        "calibrated": {
+          "coverage": 0.7308360483799619,
+          "width_m": 22.199259175194637,
+          "interval_score_m": 41.47340818246206
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0211950302987083,
+          "brier": 0.5773464784429921
+        },
+        "calibrated": {
+          "log_loss": 0.9719422971541949,
+          "brier": 0.5642569750500667
+        }
+      }
+    },
+    "flow_L2F": {
+      "interval": {
+        "raw": {
+          "coverage": 0.5644914694137014,
+          "width_m": 14.85439156823688,
+          "interval_score_m": 43.800873888863464
+        },
+        "calibrated": {
+          "coverage": 0.7306275850909879,
+          "width_m": 22.24333433310191,
+          "interval_score_m": 42.8527912431293
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0208188671856928,
+          "brier": 0.5746171642921896
+        },
+        "calibrated": {
+          "log_loss": 0.9660824641136779,
+          "brier": 0.5605775013082713
+        }
+      }
+    },
+    "kinxgb_F2L": {
+      "interval": {
+        "raw": {
+          "coverage": 0.7294889070089464,
+          "width_m": 33.14374914434221,
+          "interval_score_m": 61.29797837469312
+        },
+        "calibrated": {
+          "coverage": 0.7305085831349721,
+          "width_m": 33.23632468117608,
+          "interval_score_m": 61.458954864078095
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.9374734636024321,
+          "brier": 0.550170115361045
+        },
+        "calibrated": {
+          "log_loss": 0.9367234558768706,
+          "brier": 0.5497062302019925
+        }
+      }
+    },
+    "kinxgb_L2F": {
+      "interval": {
+        "raw": {
+          "coverage": 0.734775348343813,
+          "width_m": 34.39131140708923,
+          "interval_score_m": 64.0445556640625
+        },
+        "calibrated": {
+          "coverage": 0.7299884449718931,
+          "width_m": 33.965581284628975,
+          "interval_score_m": 64.12453921635945
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 0.935263392302272,
+          "brier": 0.5496909762952217
+        },
+        "calibrated": {
+          "log_loss": 0.9344163564057361,
+          "brier": 0.5491820457175732
+        }
+      }
+    },
+    "stgnn_F2L": {
+      "interval": {
+        "raw": {
+          "coverage": 0.7256539607635532,
+          "width_m": 24.003955947028263,
+          "interval_score_m": 44.518303023444275
+        },
+        "calibrated": {
+          "coverage": 0.729548893395577,
+          "width_m": 24.2122966448466,
+          "interval_score_m": 44.630744987063935
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0137498867502421,
+          "brier": 0.5860510938822534
+        },
+        "calibrated": {
+          "log_loss": 1.0007424517057624,
+          "brier": 0.5839990672325124
+        }
+      }
+    },
+    "stgnn_L2F": {
+      "interval": {
+        "raw": {
+          "coverage": 0.6636868802825526,
+          "width_m": 20.546800050470562,
+          "interval_score_m": 45.59490362803141
+        },
+        "calibrated": {
+          "coverage": 0.7300904386470757,
+          "width_m": 24.1944111055798,
+          "interval_score_m": 45.77681864632501
+        }
+      },
+      "outcome": {
+        "raw": {
+          "log_loss": 1.0078857758838744,
+          "brier": 0.5768154386395847
+        },
+        "calibrated": {
+          "log_loss": 0.9777962498555403,
+          "brier": 0.570418095813769
+        }
+      }
+    }
+  },
+  "source_sha256": "a5a9f0ddd9e4863a0d1c8c36893514513110c98fb8742993043a6e8233f0b565",
+  "slurm_job": 525587
+}
