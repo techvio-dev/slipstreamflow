@@ -139,6 +139,13 @@ To score, pass the selected checkpoint names to `scripts.score_test`, then run
 
 ## Demos
 
+![Pilot forecast of the lap 25 Bottas–Albon overtake at the 2024 Italian GP](artifacts/figures/img/demo_overtake.gif)
+
+*Lap 25 of the 2024 Italian GP: the 4 s approach, then SlipstreamFlow's sampled forecasts
+against what actually happened. Track-map clips:
+[4 s approach](artifacts/figures/img/monza_prefix.mp4) ·
+[8 s reveal](artifacts/figures/img/monza_reveal.mp4).*
+
 - [`artifacts/figures/monza_replay.html`](artifacts/figures/monza_replay.html): the 2024
   Italian GP lap 25 duel between Bottas and Albon. It shows the 4 s approach, the 20 sampled
   forecasts, and the 8 s that actually happened.
