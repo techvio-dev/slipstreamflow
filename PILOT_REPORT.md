@@ -586,6 +586,22 @@ For each of `aux_real`, `aux_placebo`, `aux_ghost` and `aux_summary`, run
 256 and seeds 0–2. Run `scripts.gnn_horizons` on the resulting checkpoints to
 replay the per-window scores and compute the horizon diagnostics.
 
+### 7g. Frozen 2024 GNN validation extension
+
+Before scoring the remaining races we fixed the twelve §7f checkpoints and their
+training-fold transforms. The primary contrast is real follower minus summary-only
+fair energy score on the leader's 8-second trajectory (lower favors real). Matched
+substitute and ghost are secondary controls. Apply the same §7d selection per race
+(seed 817, at most 1,536 ghost-eligible windows after quality filtering and thinning),
+then the §7f driver-disjoint match; report retained counts including empty races.
+Use 20 samples at temperature 1. Average the three paired seeds within each race,
+then give each race equal weight. Report the number favoring real and a percentile
+95% interval on the paired mean difference, resampling races 10,000 times with
+seed 817. Relative differences use the mean summary score as denominator.
+Report the remaining 21 races separately, combine with the original three for the
+24-race description, and identify the Spanish GP separately as an unseen circuit.
+The 2025 test stays locked. This extension concerns these fixed GNNs only.
+
 ## 8. Reproduce
 
 ```bash
