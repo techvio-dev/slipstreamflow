@@ -154,6 +154,11 @@ against what actually happened. Track-map clips:
 
 Rebuild the figures with `python -m scripts.make_demo_figures`.
 
+**Demo site (campus network only):** <https://f1.mbzuai.wavew.sbs> hosts these two pages and
+the Monza 2020 onboard replays, where SlipstreamFlow forecasts Hamilton's passes on Pérez
+(lap 49) and Albon (lap 40) live. The onboard clips are F1 TV footage, so they stay on the site
+and are not committed to this repository.
+
 ## Documents
 
 | File | Contents |
