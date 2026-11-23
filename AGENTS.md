@@ -11,6 +11,13 @@ Use the [submission roadmap](https://github.com/techvio-dev/slipstreamflow/issue
 - Keep raw telemetry, local caches, credentials, model weights, and per-window prediction exports out of Git. Commit reproducible code and the aggregate results needed to support a claim.
 - Run `make test` using the matching environment in [README.md](README.md). For a local virtual environment, pass its interpreter as `PYTHON=/path/to/venv/bin/python`. Include asset or playback checks when changing a demo.
 
+## Demo site
+
+The demos are served on the campus network at <https://f1.mbzuai.wavew.sbs> from Leonard Jiang Mingming's Mac mini. The site copies `artifacts/figures/` from `origin/main`, but it does not update itself.
+
+- After a PR that changes anything under `artifacts/figures/` is merged, email Leonard at mingming.jiang@mbzuai.ac.ae with the subject "SlipstreamFlow demo site needs an update". Say what changed, and give the PR and the merge commit. Ask him to refresh the site on his Mac mini by running `~/Sites/f1-deploy/sync.sh`. If you can't send email, ask the person you are working for to send it.
+- The Monza 2020 onboard clips on the site are F1 TV footage. They are hosted only on the site; keep them out of Git.
+
 ## Study data
 
 - Train on 2018–2023 and use 2024 validation races for model selection and calibration. Keep the held-out Spanish GP check separate.
