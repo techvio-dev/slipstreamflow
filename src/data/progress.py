@@ -112,6 +112,8 @@ def _causal_eval(track: dict, tg: np.ndarray) -> np.ndarray:
     """S_c(t) = D(t_last_car) + v_last*(t - t_last_car) + rc(t_last_pos): uses samples <= t only."""
     c = track["causal"]
     tc, D, tp, rc = c["tc"], c["D"], c["tp"], c["rc"]
+    if len(tc) == 0 or len(tp) == 0:
+        return np.full(len(tg), np.nan)
     j = np.searchsorted(tc, tg, side="right") - 1
     guard = POS_GUARD_S if track.get("pos_interpolated") else 0.0
     jp = np.searchsorted(tp, tg - guard, side="right") - 1     # only position fixes older than guard
@@ -122,6 +124,8 @@ def _causal_eval(track: dict, tg: np.ndarray) -> np.ndarray:
 
 
 def _causal_hold(t_raw: np.ndarray, x: np.ndarray, tg: np.ndarray) -> np.ndarray:
+    if len(t_raw) == 0:
+        return np.full(len(tg), np.nan)
     j = np.searchsorted(t_raw, tg, side="right") - 1
     return np.where(j >= 0, x[np.clip(j, 0, None)], np.nan)
 
@@ -140,32 +144,60 @@ def resample(track: dict, tg: np.ndarray, method: str = "fused", max_gap: float 
         for k in ("v", "thr", "rpm", "brk", "gear", "drs"):
             out[k] = _causal_hold(tc, track[k], tg).astype(float)
         out["e_lat"] = _causal_hold(tp, track["e_lat"], tg)
-        jp = np.searchsorted(tp, tg, side="right") - 1
-        jc = np.searchsorted(tc, tg, side="right") - 1
-        age_p = np.where(jp >= 0, tg - tp[np.clip(jp, 0, None)], np.inf)
-        age_c = np.where(jc >= 0, tg - tc[np.clip(jc, 0, None)], np.inf)
+        if len(tp) == 0:
+            age_p = np.full(len(tg), np.inf)
+        else:
+            jp = np.searchsorted(tp, tg, side="right") - 1
+            age_p = np.where(jp >= 0, tg - tp[np.clip(jp, 0, None)], np.inf)
+        if len(tc) == 0:
+            age_c = np.full(len(tg), np.inf)
+        else:
+            jc = np.searchsorted(tc, tg, side="right") - 1
+            age_c = np.where(jc >= 0, tg - tc[np.clip(jc, 0, None)], np.inf)
         out["valid"] = (age_p < max_gap / 2) & (age_c < max_gap / 2) & np.isfinite(out["S"])
         return out
     if method == "fused" and "fused" in track:
-        tc, Sf = track["fused"]
-        Sf = np.maximum.accumulate(Sf)
-        out["S"] = np.interp(tg, tc, Sf, left=np.nan, right=np.nan)
+        tcf, Sf = track["fused"]
+        if len(tcf) == 0:
+            out["S"] = np.full(len(tg), np.nan)
+        else:
+            Sf = np.maximum.accumulate(Sf)
+            out["S"] = np.interp(tg, tcf, Sf, left=np.nan, right=np.nan)
     else:
         _, ui = np.unique(tp, return_index=True)
-        out["S"] = PchipInterpolator(tp[ui], Sm[ui], extrapolate=False)(tg)
+        if len(ui) < 2:
+            out["S"] = np.full(len(tg), np.nan)
+        else:
+            out["S"] = PchipInterpolator(tp[ui], Sm[ui], extrapolate=False)(tg)
     tc = track["t_car"]
-    for k in ("v", "thr", "rpm"):
-        out[k] = np.interp(tg, tc, track[k], left=np.nan, right=np.nan)
-    for k in ("brk", "gear", "drs"):
-        idx = np.clip(np.searchsorted(tc, tg), 1, len(tc) - 1)
-        nearest = np.where(np.abs(tc[idx] - tg) < np.abs(tc[idx - 1] - tg), idx, idx - 1)
-        out[k] = track[k][nearest].astype(float)
-    out["e_lat"] = np.interp(tg, tp, track["e_lat"], left=np.nan, right=np.nan)
-    # data-gap mask: distance to nearest raw position sample
-    j = np.clip(np.searchsorted(tp, tg), 1, len(tp) - 1)
-    gap = np.minimum(np.abs(tp[j] - tg), np.abs(tp[j - 1] - tg))
-    jc = np.clip(np.searchsorted(tc, tg), 1, len(tc) - 1)
-    gapc = np.minimum(np.abs(tc[jc] - tg), np.abs(tc[jc - 1] - tg))
+    if len(tc) == 0:
+        for k in ("v", "thr", "rpm", "brk", "gear", "drs"):
+            out[k] = np.full(len(tg), np.nan)
+        gapc = np.full(len(tg), np.inf)
+    else:
+        for k in ("v", "thr", "rpm"):
+            out[k] = np.interp(tg, tc, track[k], left=np.nan, right=np.nan)
+        if len(tc) == 1:
+            nearest = np.zeros(len(tg), dtype=int)
+            gapc = np.abs(tc[0] - tg)
+        else:
+            idx = np.clip(np.searchsorted(tc, tg), 1, len(tc) - 1)
+            nearest = np.where(np.abs(tc[idx] - tg) < np.abs(tc[idx - 1] - tg), idx, idx - 1)
+            jc = np.clip(np.searchsorted(tc, tg), 1, len(tc) - 1)
+            gapc = np.minimum(np.abs(tc[jc] - tg), np.abs(tc[jc - 1] - tg))
+        for k in ("brk", "gear", "drs"):
+            out[k] = track[k][nearest].astype(float)
+    if len(tp) == 0:
+        out["e_lat"] = np.full(len(tg), np.nan)
+        gap = np.full(len(tg), np.inf)
+    else:
+        out["e_lat"] = np.interp(tg, tp, track["e_lat"], left=np.nan, right=np.nan)
+        if len(tp) == 1:
+            gap = np.abs(tp[0] - tg)
+        else:
+            # data-gap mask: distance to nearest raw position sample
+            j = np.clip(np.searchsorted(tp, tg), 1, len(tp) - 1)
+            gap = np.minimum(np.abs(tp[j] - tg), np.abs(tp[j - 1] - tg))
     out["valid"] = (gap < max_gap / 2) & (gapc < max_gap / 2) & np.isfinite(out["S"])
     return out
 
@@ -175,6 +207,8 @@ def status_on_grid(track_status: pd.DataFrame, tg: np.ndarray) -> np.ndarray:
     ts = track_status.sort_values("Time")
     times = ts["Time"].to_numpy(dtype=float)
     codes = ts["Status"].astype(str).to_numpy()
+    if len(times) == 0:
+        return np.full(len(tg), "1", dtype=object)
     idx = np.searchsorted(times, tg, side="right") - 1
     return np.where(idx >= 0, codes[np.clip(idx, 0, None)], "1")
 

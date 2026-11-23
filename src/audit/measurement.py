@@ -35,6 +35,8 @@ def sampling_from_tel(tel: pd.DataFrame) -> dict:
             t = df["SessionTime"].to_numpy()[m]
             dt = np.diff(t)
             dt = dt[(dt > 0) & (dt < 30)]
+            if len(dt) == 0:
+                continue
             rows.append({"driver": d, "stream": name, "n": len(t), "dt_median": np.median(dt),
                          "dt_p05": np.quantile(dt, 0.05), "dt_p95": np.quantile(dt, 0.95),
                          "frac_gt_0p5s": float(np.mean(dt > 0.5)), "frac_gt_1s": float(np.mean(dt > 1.0)),
@@ -45,15 +47,22 @@ def sampling_from_tel(tel: pd.DataFrame) -> dict:
 def intercar_offsets(times: dict[str, np.ndarray], n_pairs: int = 60, seed: int = 0) -> dict:
     """|t_A - nearest t_B| over random driver pairs: 0 => the feed is batch-synchronised."""
     rng = np.random.default_rng(seed)
-    ds = list(times)
+    ds = [k for k, v in times.items() if len(v) > 0]
+    if len(ds) < 2:
+        return {}
     offs = []
     for _ in range(n_pairs):
         a, b = rng.choice(ds, 2, replace=False)
         ta, tb = np.sort(times[a]), np.sort(times[b])
-        j = np.clip(np.searchsorted(tb, ta), 1, len(tb) - 1)
-        offs.append(np.minimum(np.abs(tb[j] - ta), np.abs(tb[j - 1] - ta)))
-    o = np.concatenate(offs)
+        if len(tb) == 1:
+            offs.append(np.abs(tb[0] - ta))
+        else:
+            j = np.clip(np.searchsorted(tb, ta), 1, len(tb) - 1)
+            offs.append(np.minimum(np.abs(tb[j] - ta), np.abs(tb[j - 1] - ta)))
+    o = np.concatenate(offs) if offs else np.array([], float)
     o = o[o < 1.0]
+    if len(o) == 0:
+        return {}
     return {"frac_exact_sync_lt_1ms": float(np.mean(o < 1e-3)), "median_s": float(np.median(o)),
             "p90_s": float(np.quantile(o, 0.9)), "p99_s": float(np.quantile(o, 0.99))}
 
@@ -86,6 +95,9 @@ def line_table(laps: pd.DataFrame, G: dict) -> pd.DataFrame:
                          or bool(np.isfinite(r.get("PitOutTime", np.nan))),
                          "status": str(G["status"][j - 1]), "valid": bool(G["valid"][i, j - 1] and G["valid"][i, j])})
     df = pd.DataFrame(rows)
+    if df.empty:
+        df.attrs["s_line"] = {}
+        return df
     L = G["ref"]["L"]
     # line location in arc length: robust median over clean crossings (geometric constant)
     s_line = {}
@@ -109,7 +121,7 @@ def gap_audit(laps: pd.DataFrame, G: dict, max_gap_s: float = 2.0) -> tuple[pd.D
     s_line = lt.attrs["s_line"]
     L = G["ref"]["L"]
     di = {d: i for i, d in enumerate(G["drivers"])}
-    clean = lt[(~lt["pit"]) & lt["valid"] & (lt["status"] == "1") & (lt["lap"] >= 2)]
+    clean = lt[(~lt["pit"]) & lt["valid"] & (lt["status"] == "1") & (lt["lap"] >= 2)] if len(lt) else lt
     rows = []
     for (lap, k), g in clean.groupby(["lap", "line"]):
         g = g.sort_values("T")
@@ -142,7 +154,11 @@ def gap_audit(laps: pd.DataFrame, G: dict, max_gap_s: float = 2.0) -> tuple[pd.D
 def loop_passes(laps: pd.DataFrame, G: dict) -> pd.DataFrame:
     """Green-flag on-track passes between consecutive timing lines (same lap, no pit)."""
     lt = line_table(laps, G)
+    if lt.empty:
+        return pd.DataFrame()
     lt = lt[lt["lap"] >= 2].copy()
+    if lt.empty:
+        return pd.DataFrame()
     lt["seq"] = lt["lap"] * 3 + lt["line"]  # line index along the race
     piv = lt.pivot_table(index="seq", columns="driver", values="T")
     pit = lt.pivot_table(index="seq", columns="driver", values="pit", aggfunc="max").reindex_like(piv)

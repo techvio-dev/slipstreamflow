@@ -27,7 +27,8 @@ def quali_reference(ev) -> dict:
     meta = S.load_tif1_session(ev, "Q", telemetry=False)
     s = tif1.get_session(ev.year, ev.gp, "Qualifying")
     laps = pd.read_parquet(out / "laps.parquet")
-    laps = laps[laps["LapTime"].notna() & ~laps.get("Deleted", False).fillna(False).astype(bool)]
+    deleted = laps["Deleted"].fillna(False).astype(bool) if "Deleted" in laps.columns else False
+    laps = laps[laps["LapTime"].notna() & ~deleted]
     if len(laps) == 0:
         raise RuntimeError("no valid qualifying laps")
     best = laps.loc[laps.groupby("Driver")["LapTime"].idxmin()].nsmallest(5, "LapTime")
