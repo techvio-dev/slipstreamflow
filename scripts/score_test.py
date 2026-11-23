@@ -5,7 +5,10 @@ fair energy score (train-fitted scaling), joint variogram score, outcome probabi
 Stored per window so every contrast can be recomputed without touching the test set again.
 
 usage: CUDA_VISIBLE_DEVICES=k python -m scripts.score_test --data full --runs name1,name2 [--split test]
-Writes artifacts/test_eval/<data>/<split>/<run>.npz
+       [--diagnostics] [--quantiles]
+Writes artifacts/test_eval/<data>/<split>/<run>.npz. With --diagnostics, also <run>_diagnostics.json
+(generative sequence diagnostics, src/eval/generative.py). With --quantiles, the npz also holds each
+window's 8 s quantiles of the car's own progress (q8, at `quantiles`) and the observed value (y8).
 """
 from __future__ import annotations
 
@@ -18,10 +21,13 @@ import numpy as np
 
 from src.config import ART, CACHE
 from src.data import dataset as DS
+from src.eval.generative import GenerativeDiagnostics
 from src.eval.metrics import energy_score, probs_from_samples, variogram_score, variogram_weights
 from src.models.common import H, make_view
 from src.models.registry import load_run, sample_run, thin_by_battle
 from src.models.train_nn import Prep
+
+QUANTILES = (0.05, 0.1, 0.25, 0.5, 0.75, 0.9, 0.95)
 
 
 def parse_run_name(name: str) -> dict:
@@ -66,6 +72,8 @@ def main():
     ap.add_argument("--stride", type=int, default=4)
     ap.add_argument("--K", type=int, default=20)
     ap.add_argument("--bs", type=int, default=512)
+    ap.add_argument("--diagnostics", action="store_true", help="also compute generative sequence diagnostics")
+    ap.add_argument("--quantiles", action="store_true", help="also save per-window 8 s quantiles (calibration)")
     a = ap.parse_args()
     import torch
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -97,8 +105,17 @@ def main():
             Vtr_base = make_view(Dtr_base, direction)
             base_rate_tr = np.bincount(Vtr_base.label[Vtr_base.label >= 0], minlength=4) / max(
                 (Vtr_base.label >= 0).sum(), 1)
-            eval_scales[scale_key] = (Vtr_base, Prep(Vtr_base), base_rate_tr)
-        Vtr_base, prep_base, base = eval_scales[scale_key]
+            refs = None
+            if a.diagnostics:                                  # training references for the diagnostics
+                sub = np.random.default_rng(0).choice(len(Vtr_base.y_ego), size=min(50000, len(Vtr_base.y_ego)),
+                                                      replace=False)
+                pre_tr = Dtr_base["pre"][sub]
+                sign = 1.0 if direction == "F2L" else -1.0     # signed gap is always leader minus follower
+                gaps = (pre_tr[:, 0, -1, 0] - pre_tr[:, 1, -1, 0])[:, None] + sign * (
+                    Vtr_base.y_ego[sub] - Vtr_base.y_riv[sub])
+                refs = (gaps, Vtr_base.y_ego[sub])
+            eval_scales[scale_key] = (Vtr_base, Prep(Vtr_base), base_rate_tr, refs)
+        Vtr_base, prep_base, base, refs = eval_scales[scale_key]
         # Model input/output scalers must match the exact training subset used for this checkpoint.
         prep_key = (direction, use_q, spec["is_ghost_subset"], spec["placebo_k"])
         if prep_key not in preps:
@@ -116,12 +133,20 @@ def main():
         idx_all = np.flatnonzero(np.isin(orig, list(thin)))
         model, T, meta = load_run(a.data, name, Vtr_base.ctx.shape[1], dev)
         use_rival = variant == "actual"
-        es, vs, probs = [], [], []
+        es, vs, probs, q8, y8 = [], [], [], [], []
+        diag = GenerativeDiagnostics(refs[0], refs[1], y_scale) if a.diagnostics else None
         Wv = variogram_weights(H, 2, max_lag=10)
         for s0 in range(0, len(idx_all), a.bs):
             idx = idx_all[s0:s0 + a.bs]
             ye, yr = sample_run(fam, model, T, Vte, idx, prep, use_rival, dev, K=a.K, seed=s0)
             es.append(energy_score(ye, Vte.y_ego[idx], scale=y_scale))
+            if diag is not None:                               # actual pair: true gap and both cars' speeds
+                pre = Dte["pre"][idx]
+                diag.add(ye, yr, Vte.y_ego[idx], Vte.y_riv[idx], pre[:, 1 - rival_idx, -1, 1],
+                         pre[:, rival_idx, -1, 1], pre[:, 0, -1, 0] - pre[:, 1, -1, 0], direction == "F2L")
+            if a.quantiles:
+                q8.append(np.quantile(ye[..., -1], QUANTILES, axis=1).T)
+                y8.append(Vte.y_ego[idx, -1])
             if yr is not None:
                 X = np.concatenate([ye / y_scale, (yr - ye) / 10.0], -1)
                 Y = np.concatenate([Vte.y_ego[idx] / y_scale, (Vte.y_riv[idx] - Vte.y_ego[idx]) / 10.0], -1)
@@ -136,7 +161,12 @@ def main():
             rec["vs"] = np.concatenate(vs)
         if probs:
             rec["probs"] = np.concatenate(probs)
+        if q8:
+            rec.update(q8=np.concatenate(q8), y8=np.concatenate(y8), quantiles=np.array(QUANTILES))
         np.savez(out / f"{name}.npz", **rec)
+        if diag is not None:
+            (out / f"{name}_diagnostics.json").write_text(
+                json.dumps({"run": name, "split": a.split, **diag.result()}, indent=1, default=float))
         mean_es = float(rec["es"].mean()) if len(rec["es"]) else float("nan")
         print(json.dumps({"run": name, "n": int(len(idx_all)), "es": mean_es,
                           "temp": T, "wall_s": round(time.time() - t, 1)}), flush=True)
