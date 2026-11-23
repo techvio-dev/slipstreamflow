@@ -86,6 +86,8 @@ if __name__ == "__main__":
     runs = run_grid() if a.grid == "main" else run_grid_fixes()
     gpus = ([(x.split(":")[0], int(x.split(":")[1])) for x in a.gpus.split(",")] if a.gpus else idle_gpus())[: a.max_gpus]
     slots = [f"{n}:{g}:{k}" for n, g in gpus for k in range(a.per_gpu)] + ([] if a.no_ws else ["ws-ia"])
+    if not slots:
+        raise SystemExit("No available GPU slots found (use --gpus or omit --no_ws)")
     queues = {s: [] for s in slots}
     for i, r in enumerate(runs):
         queues[slots[i % len(slots)]].append(r)
@@ -110,7 +112,7 @@ if __name__ == "__main__":
             node, g, _ = slot.split(":")
             # the parentheses matter: `cd X && cmd &` backgrounds the whole list in a subshell that
             # keeps the ssh channel open until cmd finishes; `(cmd &)` detaches immediately
-            cmd = ["ssh", "-n", node, f"cd {ROOT} && (CUDA_VISIBLE_DEVICES={g} setsid nohup bash {qf} "
+            cmd = ["ssh", "-n", node, f"cd {shlex.quote(str(ROOT))} && (CUDA_VISIBLE_DEVICES={g} setsid nohup bash {shlex.quote(str(qf))} "
                                       f">| logs/queue_{tag}.out 2>&1 < /dev/null &)"]
         print(slot, len(items), "runs", "(dry run)" if a.dry_run else "")
         if not a.dry_run:

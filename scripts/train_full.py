@@ -123,18 +123,18 @@ def main():
     Dva = DS.load(CACHE / "dataset" / a.data / "val")
     qtr, qva = DS.quality_mask(Dtr), DS.quality_mask(Dva)
     qual = {"train_excluded": int((~qtr).sum()), "val_excluded": int((~qva).sum())}
+    if a.ghost and a.placebo >= 0:
+        raise ValueError("--ghost and --placebo both substitute rival history and cannot be combined")
+    rival_idx = 1 if a.direction == "F2L" else 0
     if a.placebo >= 0:   # donor caches index the FULL split: substitute first, filter after
-        pass
+        Dtr = with_placebo(Dtr, a.data, "train", rival_idx, a.placebo, q=qtr)
+        Dva = with_placebo(Dva, a.data, "val", rival_idx, a.placebo, q=qva)
     else:
         Dtr, Dva = restrict(Dtr, qtr), restrict(Dva, qva)
     if a.subset == "ghost" or a.ghost:
         Dtr, Dva = restrict(Dtr, Dtr["meta"]["has_ghost"].to_numpy()), restrict(Dva, Dva["meta"]["has_ghost"].to_numpy())
-    rival_idx = 1 if a.direction == "F2L" else 0
     if a.ghost:
         Dtr, Dva = with_ghost(Dtr, rival_idx), with_ghost(Dva, rival_idx)
-    if a.placebo >= 0:
-        Dtr = with_placebo(Dtr, a.data, "train", rival_idx, a.placebo, q=qtr)
-        Dva = with_placebo(Dva, a.data, "val", rival_idx, a.placebo, q=qva)
     Vtr, Vva = make_view(Dtr, a.direction), make_view(Dva, a.direction)
     rng = np.random.default_rng(1234)
     sel = np.sort(rng.choice(len(Vva), min(a.n_val_eval, len(Vva)), replace=False))
@@ -222,7 +222,8 @@ def main():
             sm, _ = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
             sm = sm[..., 0] if sm.ndim == 4 else sm
             temps[T] = float(energy_score(sm, Vsel.y_ego, scale=prep.y_scale).mean())
-        state["temp"] = min(temps, key=temps.get)
+        finite_temps = {T: v for T, v in temps.items() if np.isfinite(v)}
+        state["temp"] = min(finite_temps, key=finite_temps.get) if finite_temps else 1.0
         rec["temperature"] = {"selected": state["temp"], "val_es_by_temp": temps}
         smp, timing = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
         rec["sampling"] = timing

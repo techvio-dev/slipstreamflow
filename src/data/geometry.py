@@ -157,7 +157,7 @@ def build_refpath(ref_tel: pd.DataFrame, smooth_m: float = 3.0) -> RefPath:
     xy = np.c_[np.interp(s2, seg2, np.r_[xy[:, 0], xy[0, 0]]),
                np.interp(s2, seg2, np.r_[xy[:, 1], xy[0, 1]])]
     d1 = np.gradient(xy, axis=0)
-    d1 /= np.linalg.norm(d1, axis=1, keepdims=True)
+    d1 /= np.maximum(np.linalg.norm(d1, axis=1, keepdims=True), 1e-12)
     ang = np.unwrap(np.arctan2(d1[:, 1], d1[:, 0]))
     curv = gaussian_filter1d(np.gradient(ang), 8.0, mode="wrap")
     # reference speed / braking profile from the same lap, mapped by projected arc length
@@ -183,7 +183,8 @@ def _kabsch(P: np.ndarray, Q: np.ndarray, reflect: bool, scale: bool):
     if not reflect and np.linalg.det(Vt.T @ U.T) < 0:
         D[1, 1] = -1
     R = Vt.T @ D @ U.T
-    c = (S * np.diag(D)).sum() / (A ** 2).sum() if scale else 1.0
+    denom = float((A ** 2).sum())
+    c = (S * np.diag(D)).sum() / denom if (scale and denom > 1e-12) else 1.0
     t = mq - c * (R @ mp)
     return R, c, t
 
@@ -229,7 +230,7 @@ def tumftm_path(df: pd.DataFrame):
     wr = np.interp(s, seg, np.r_[df["w_right"].to_numpy(), df["w_right"].iloc[0]])
     wl = np.interp(s, seg, np.r_[df["w_left"].to_numpy(), df["w_left"].iloc[0]])
     tg = np.gradient(xy, axis=0)
-    tg /= np.linalg.norm(tg, axis=1, keepdims=True)
+    tg /= np.maximum(np.linalg.norm(tg, axis=1, keepdims=True), 1e-12)
     return {"xy": xy, "s": s, "L": L, "w_right": wr, "w_left": wl, "tangent": tg, "tree": cKDTree(xy)}
 
 

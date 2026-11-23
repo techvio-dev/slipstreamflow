@@ -69,7 +69,8 @@ class TorchMLPGauss:
                 vl = float(((net(Xv) - Yv) ** 2).mean())
             if vl < best:
                 best, best_state = vl, {k: v.clone() for k, v in net.state_dict().items()}
-        net.load_state_dict(best_state)
+        if best_state is not None:
+            net.load_state_dict(best_state)
         self.net, self.dev = net, dev
         with torch.no_grad():
             R = Y[te] - (net(Xv).cpu().numpy() * self.ys + self.ym)
@@ -140,7 +141,7 @@ if __name__ == "__main__":
     rep = {}
     if not a.skip_tests:
         r = subprocess.run([sys.executable, "-m", "pytest", "-q", "tests/test_metrics.py"], capture_output=True, text=True)
-        rep["evaluator_unit_tests"] = r.stdout.strip().splitlines()[-1] if r.stdout else r.stderr[-300:]
+        rep["evaluator_unit_tests"] = r.stdout.strip().splitlines()[-1] if (r.stdout and r.stdout.strip()) else r.stderr[-300:]
     calp = OUT / "arena_calibration.json"
     if calp.exists():
         cal = json.loads(calp.read_text())

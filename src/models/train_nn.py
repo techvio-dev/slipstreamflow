@@ -38,7 +38,7 @@ class Prep:
         inc_e_m = np.diff(np.c_[np.zeros(len(idx)), V.y_ego[idx]], axis=1)
         inc_r_m = np.diff(np.c_[np.zeros(len(idx)), V.y_riv[idx]], axis=1)
         last_e = V.ego_prog[idx][:, -1] - V.ego_prog[idx][:, -2]
-        last_r = last_e + (V.riv_seq[idx][:, -1, 0] - V.riv_seq[idx][:, -2, 0])
+        last_r = last_e + (riv[:, -1, 0] - riv[:, -2, 0])
         x1 = np.stack([V.y_ego[idx] - kin, V.y_riv[idx] - kin], -1)
         x1 = (x1 - self.res_mu) / self.res_sd
         if not use_rival:
@@ -64,12 +64,15 @@ def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=max(total, 1), pct_start=0.1)
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
-    hist, step, t0, seen = [], 0, time.time(), 0
+    hist, step, skipped, t0, seen = [], 0, 0, time.time(), 0
     t_data = 0.0
-    model.train()
+    last_loss = float("nan")
     for ep in range(epochs):
+        model.train()
         perm = rng.permutation(n)
         for i in range(steps_per_epoch):
+            if step >= total:
+                break
             idx = perm[i * bs:(i + 1) * bs]
             td = time.time()
             b = prep.batch(Vtr, idx, use_rival, device)
@@ -78,24 +81,28 @@ def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs
                 loss = loss_fn(model, b)
             opt.zero_grad(set_to_none=True)
             if not torch.isfinite(loss):           # NaN/inf guard: skip the step, count it
-                skipped = locals().get("skipped", 0) + 1
+                skipped += 1
                 sched.step()
                 step += 1
+                if step >= total:
+                    break
                 continue
             loss.backward()
             gn = torch.nn.utils.clip_grad_norm_(model.parameters(), clip if clip else 1e9)
             if not torch.isfinite(gn):
+                skipped += 1
                 opt.zero_grad(set_to_none=True)
             else:
                 opt.step()
             sched.step()
+            last_loss = float(loss.detach())
             seen += len(idx)
             step += 1
             if step % log_every == 0 or step == 1:
-                hist.append({"step": step, "loss": float(loss.detach()), "grad_norm": float(gn), "t": time.time() - t0})
+                hist.append({"step": step, "loss": last_loss, "grad_norm": float(gn), "t": time.time() - t0})
             if step >= total:
                 break
-        log(f"epoch {ep} loss {float(loss.detach()):.4f} steps {step} {seen / (time.time() - t0):.0f} win/s")
+        log(f"epoch {ep} loss {last_loss:.4f} steps {step} {seen / max(time.time() - t0, 1e-9):.0f} win/s")
         if on_epoch_end is not None and on_epoch_end(ep, model):
             log(f"early stop at epoch {ep}")
             break
@@ -103,8 +110,9 @@ def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs
             break
     if device.type == "cuda":
         torch.cuda.synchronize(device)
-    wall = time.time() - t0
-    return {"wall_s": wall, "windows_per_s": seen / wall, "steps": step, "data_time_frac": t_data / wall,
+    wall = max(time.time() - t0, 1e-9)
+    return {"wall_s": wall, "windows_per_s": seen / wall, "steps": step, "skipped_steps": skipped,
+            "data_time_frac": t_data / wall,
             "peak_mem_gb": (torch.cuda.max_memory_allocated(device) / 1e9) if device.type == "cuda" else None,
             "n_params": int(sum(p.numel() for p in model.parameters())), "history": hist}
 
