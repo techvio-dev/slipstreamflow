@@ -1,5 +1,7 @@
 # Working on SlipstreamFlow
 
+Read [README.md](README.md) first for the project overview, data sources, environment setup, and how to run the pipeline.
+
 Use the [submission roadmap](https://github.com/techvio-dev/slipstreamflow/issues/26) to find the existing issue before opening a new one. Keep decisions, blockers, and validation results in the relevant issue. Calibration is tracked in [#8](https://github.com/techvio-dev/slipstreamflow/issues/8) and continues in draft PR #2. The Monza demo is tracked in [#19](https://github.com/techvio-dev/slipstreamflow/issues/19).
 
 ## Git
