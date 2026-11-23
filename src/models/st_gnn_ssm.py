@@ -33,8 +33,10 @@ class EdgeAttention(nn.Module):
         self.o = nn.Linear(d, d)
         self.norm = nn.LayerNorm(d)
 
-    def forward(self, h_i, h_j, e_ji):
+    def forward(self, h_i, h_j=None, e_ji=None):
         x = self.norm(h_i)
+        if h_j is None:
+            return h_i + self.o(self.v(x))
         y = self.norm(h_j)
         q = self.q(x)
         k_self, v_self = self.k(x), self.v(x)
@@ -45,9 +47,11 @@ class EdgeAttention(nn.Module):
 
 
 class STGNNSSM(nn.Module):
-    def __init__(self, d_ctx: int, d: int = 128, n_layers: int = 3, d_state: int = 64, use_rival: bool = True):
+    def __init__(self, d_ctx: int, d: int = 128, n_layers: int = 3, d_state: int = 64,
+                 use_rival: bool = True, bidirectional: bool = True):
         super().__init__()
         self.use_rival = use_rival
+        self.bidirectional = bidirectional
         d_in = 6 + 3          # node: v, thr, brk, gear, drs, prog | future: inc_prev, kin_inc, k/H
         self.inp = nn.Linear(d_in, d)
         self.node_type = nn.Embedding(2, d)
@@ -79,7 +83,8 @@ class STGNNSSM(nn.Module):
                 if self.use_rival:
                     xr, hr = blk(xr, hr)
             if self.use_rival:
-                xe, xr = gat(xe, xr, e_re), gat(xr, xe, e_er)
+                rival_next = gat(xr, xe, e_er) if self.bidirectional else gat(xr)
+                xe, xr = gat(xe, xr, e_re), rival_next
             new_states.append((he, hr))
         return xe, xr, new_states
 

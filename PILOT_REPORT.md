@@ -434,6 +434,54 @@ races. The 2025 test was not touched. Results: `artifacts/test_eval/full/val_sum
   non-interacting car ahead still helps more, and the primary contrast is just short of
   significance. The locked 2025 test decides.
 
+### 7d. Exploratory GNN topology and ghost-position experiments
+
+We sampled 44,308 ghost-eligible training windows across 117 races from 2018–2023, with
+at most 384 per race, from the rebuilt telemetry cache. The validation cohort comprised
+1,536 windows each from the 2024 Bahrain, British and Italian GPs, sampled after thinning
+every fourth window within each battle. All conditions used the same windows, initial
+weights within seed, minibatch order and joint target for the two real cars.
+
+The baseline used bidirectional messages and the real follower prefix. The directed model
+removed the leader-to-follower message while retaining the follower's self-update. The
+summary control constructed the follower prefix from the initial gap and closing speed.
+For the ghost controls, we crossed two factors: whose motion and controls filled the
+follower prefix, and whose position anchored its last frame. Translating the entire
+position trace preserved the car's motion and controls. This gives four combinations,
+including the real-follower baseline.
+
+Each model had two layers, width 48 and state size 24. Independent fits used 6 or 24
+epochs with seeds 0, 1 and 2. Validation used the fair energy score of the leader's
+8-second trajectory with 20 samples, temperature 1 and train-fitted horizon scales.
+After seeing the early directed-graph results, we added the summary-prefix condition
+to the directed graph at both budgets and all three seeds. This completed the comparison
+of graph direction and follower history.
+The official 24-race validation study is reported separately in §7c.
+
+| Input and graph | 6 epochs | 24 epochs |
+|---|---:|---:|
+| Bidirectional, real follower | 0.821 | 0.575 |
+| Bidirectional, summary | 0.834 | 0.563 |
+| Directed, real follower | 0.681 | 0.527 |
+| Directed, summary | 0.689 | 0.506 |
+| Bidirectional, ghost | 0.964 | 0.644 |
+| Ghost motion at follower position | 0.923 | 0.670 |
+| Follower motion at ghost position | 0.812 | 0.542 |
+
+With real follower history, removing the reverse edge reduced the mean 24-epoch score
+by 8.3%. The directed summary model had the lowest mean score. Within that graph,
+adding the real follower history raised the mean score by 4.2% at 24 epochs. The score
+rose for each seed and for each race after averaging seeds. At six epochs it fell on average.
+Moving ghost motion to the follower's position lowered the six-epoch mean but raised
+the 24-epoch mean by 3.9%. Changing position alone gave no consistent recovery.
+These paired comparisons describe the three validation races under the stated budgets.
+
+The [score table](artifacts/experiments/gnn_validation_2024.json) includes per-seed
+and per-race means. Use `python -m scripts.gnn_validation prepare` on the per-race
+tensors, then `python -m scripts.gnn_validation fit` for each condition, seed and
+budget. Use a separate output directory for each budget. To regenerate the table,
+run `python -m scripts.summarize_gnn_validation --cohort cohort --run-dirs short long --score-table --output gnn_validation_2024.json`.
+
 ## 8. Reproduce
 
 ```bash
