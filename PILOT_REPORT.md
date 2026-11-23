@@ -482,6 +482,59 @@ tensors, then `python -m scripts.gnn_validation fit` for each condition, seed an
 budget. Use a separate output directory for each budget. To regenerate the table,
 run `python -m scripts.summarize_gnn_validation --cohort cohort --run-dirs short long --score-table --output gnn_validation_2024.json`.
 
+### 7e. When the directed GNN receives the follower's history
+
+We re-scored the six 24-epoch directed checkpoints from §7d and fit six counterparts
+on the same cohort, crossing observed input (real history or summary) with message
+timing. The new models exchange messages through the last observed token. At every future
+token each car retains its own attention update and SSM state. The two real-car
+targets, correlated innovations, joint training loss, initial weights within seed,
+optimizer schedule, windows and sampling seeds are shared across timing conditions.
+Each fit uses 4,152 updates.
+
+Horizon error is the mean absolute error in metres of the 20-sample median of leader
+progress. Coverage and width use the interpolated 10th and 90th percentiles. Forecast
+samples and observed progress are linearly interpolated to exact elapsed times before
+computing quantiles. We also checked the first native prediction (4/15 s), which comes
+before any future message. Marginal fair CRPS is in metres. The trajectory energy
+score uses the same train-fitted scaling as §7d. All results below average three seeds.
+
+| Follower input | When the follower sends messages | Trajectory energy score ↓ | 1 s MAE (m) | 2 s | 4 s | 8 s | 8 s interval width (m) | 8 s coverage |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Real history | Observation and rollout | 0.52730 | 2.98 | 5.47 | 8.57 | 14.14 | 59.66 | 86.2% |
+| Summary | Observation and rollout | 0.50587 | 2.73 | 5.07 | 8.08 | 13.57 | 59.79 | 87.8% |
+| Real history | Observation only | 0.47422 | 2.49 | 4.65 | 7.87 | 12.97 | 49.16 | 85.3% |
+| Summary | Observation only | 0.47432 | 2.48 | 4.66 | 7.84 | 13.01 | 50.00 | 85.3% |
+
+Ending cross-car messages at the observation boundary reduced the energy score by
+10.1% with real history and 6.2% with the summary. Each comparison improved in
+all three paired seeds and in each race averaged over seeds. With observation-only
+messages, real history had a 0.022% lower mean score than the summary. It won in
+Bahrain and Britain and lost in Italy, and the paired seeds split two to one.
+These three validation races give no consistent evidence of an incremental benefit
+from the detailed follower history.
+
+At the first native step, real history gave a larger median-position error than the
+summary in both timing conditions (0.741 vs 0.663 m with rollout messages, 0.630 vs
+0.622 m with observation-only messages). A difference is already present before the
+first generated follower message. The timing experiment changes both training and
+inference, so it cannot attribute the full improvement to prediction errors propagating
+from the follower during rollout. At 8 s, observation-only messages improved median
+accuracy and narrowed the forecast intervals for both inputs. Empirical coverage was
+85.3% for each input at that horizon for the nominal 80% interval.
+
+The [four diagnostic files](artifacts/experiments/gnn_message_timing_2024) contain
+per-seed scores, per-race energy scores, horizon diagnostics and checkpoint hashes.
+To reproduce, use the §7d cohort and its 24-epoch `directed` and `directed_summary`
+checkpoints. Fit `prefix_real` and `prefix_summary` with the same seeds, epochs and
+batch size. For each of the four conditions, run the following with the directory
+containing that condition's weights and original per-window scores.
+
+```bash
+python -m scripts.gnn_horizons --cohort cohort --run-dir "$run_dir" \
+    --condition "$condition" --output "diagnostics/$condition.json" --device cuda
+```
+
 ## 8. Reproduce
 
 ```bash

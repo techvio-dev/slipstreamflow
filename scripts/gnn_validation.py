@@ -21,6 +21,7 @@ from src.models.train_nn import Prep, train
 
 
 CONDITIONS = ("real", "summary", "directed", "ghost", "ghost_at_rival", "rival_at_ghost", "directed_summary")
+PREFIX_CONDITIONS = ("prefix_real", "prefix_summary")
 
 
 def prepare(a):
@@ -67,11 +68,11 @@ def input_view(d, condition):
     # Every arm has the same two future targets, joint likelihood and summary context.
     # Only the external prefix or the message-passing direction changes.
     pre = d["pre"]
-    if condition in ("real", "directed"):
+    if condition in ("real", "directed", "prefix_real"):
         return make_view(d, "F2L")
     external = pre.copy()
     rival = external[:, 1]
-    if condition in ("summary", "directed_summary"):
+    if condition in ("summary", "directed_summary", "prefix_summary"):
         # Reconstruct a constant-closing-speed history from only the two t0 summaries.
         ego = pre[:, 0]
         t = (np.arange(pre.shape[2]) - (pre.shape[2] - 1)) * DT
@@ -89,6 +90,23 @@ def input_view(d, condition):
     return make_view(dict(d, pre_riv=external), "F2L")
 
 
+def make_model(d_ctx, condition):
+    return STGNNSSM(d_ctx, d=48, n_layers=2, d_state=24,
+                    bidirectional=condition not in ("directed", "directed_summary", *PREFIX_CONDITIONS),
+                    rollout_messages=condition not in PREFIX_CONDITIONS)
+
+
+def validation_samples(model, va, prep, dev):
+    model.eval()
+    sd = torch.as_tensor(prep.inc_sd, dtype=torch.float32, device=dev)
+    mu = torch.as_tensor(prep.inc_mu, dtype=torch.float32, device=dev)
+    for start in range(0, len(va), 128):
+        idx = np.arange(start, min(start + 128, len(va)))
+        torch.manual_seed(61000 + start)
+        y = model.sample(prep.batch(va, idx, True, dev), 20, sd, mu, temp=1.0).cpu().numpy()
+        yield idx, y
+
+
 def fit(a):
     name = f"{a.condition}_s{a.seed}"
     tr = input_view(ds.load(a.cohort / "train"), a.condition)
@@ -98,20 +116,13 @@ def fit(a):
         raise ValueError("training cohort must contain at least one full batch")
     dev = torch.device(a.device)
     torch.manual_seed(a.seed)
-    model = STGNNSSM(tr.ctx.shape[1], d=48, n_layers=2, d_state=24,
-                     bidirectional=a.condition not in ("directed", "directed_summary"))
+    model = make_model(tr.ctx.shape[1], a.condition)
     result = train(model, lambda m, b: m.forward_teacher(b), prep, tr, True, dev,
                    epochs=a.epochs, bs=a.batch_size, seed=a.seed, lr=0.001, clip=1.0)
     if result["skipped_steps"]:
         raise FloatingPointError(f"{name} skipped {result['skipped_steps']} updates")
-    model.eval()
-    sd = torch.as_tensor(prep.inc_sd, dtype=torch.float32, device=dev)
-    mu = torch.as_tensor(prep.inc_mu, dtype=torch.float32, device=dev)
     scores = []
-    for start in range(0, len(va), 128):
-        idx = np.arange(start, min(start + 128, len(va)))
-        torch.manual_seed(61000 + start)
-        y = model.sample(prep.batch(va, idx, True, dev), 20, sd, mu, temp=1.0).cpu().numpy()
+    for idx, y in validation_samples(model, va, prep, dev):
         scores.append(energy_score(y, va.y_ego[idx], scale=prep.y_scale))
     es = np.concatenate(scores)
     if not np.isfinite(es).all():
@@ -146,7 +157,7 @@ if __name__ == "__main__":
     f = sub.add_parser("fit")
     f.add_argument("--cohort", type=Path, required=True)
     f.add_argument("--output", type=Path, required=True)
-    f.add_argument("--condition", choices=CONDITIONS, required=True)
+    f.add_argument("--condition", choices=CONDITIONS + PREFIX_CONDITIONS, required=True)
     f.add_argument("--seed", type=int, required=True)
     f.add_argument("--epochs", type=int, default=6)
     f.add_argument("--batch-size", type=int, default=256)
