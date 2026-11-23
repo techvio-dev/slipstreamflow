@@ -58,9 +58,10 @@ class KinXGB:
         if len(ug) < 2:
             oof = R - self._decode(self.reg.predict(X))
         else:
-            perm = rng.permutation(ug)
-            f = {g: i % 2 for i, g in enumerate(perm)}
+            f = dict(zip(ug, rng.integers(0, 2, len(ug))))      # same draw as the committed runs
             fold = np.array([f[g] for g in V.groups])
+            if fold.min() == fold.max():                        # degenerate draw (tiny inputs only)
+                fold = np.searchsorted(ug, V.groups) % 2
             oof = np.zeros_like(R)
             for k in (0, 1):
                 m = self._reg().fit(X[fold != k], Z[fold != k])

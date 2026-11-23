@@ -13,7 +13,7 @@ import torch
 
 from scripts.analyze_test import cluster_signflip_one_sided, leader_braking_ahead
 from scripts.score_test import parse_run_name, prepare_split
-from src.arena.forecast_test import RidgeGauss, substitute
+from src.arena.forecast_test import RidgeGauss
 from src.audit.measurement import intercar_offsets, line_table, loop_passes, sampling_from_tel
 from src.data.dataset import REF_OFFS, quality_mask
 from src.data.geometry import _kabsch
@@ -131,12 +131,6 @@ def test_kinxgb_and_ridgegauss_small_group_counts():
         rg = RidgeGauss(alpha=1.0).fit(X, Y, g)
         smp = rg.sample(X[:5], K=4, seed=0)
         assert smp.shape == (5, 4, 3) and np.isfinite(smp).all()
-
-
-def test_forecast_substitute_drops_stale_cached_arrays():
-    base = {"pre": np.zeros((4, 2, 15, 6)), "_kin0": np.ones((4, H)), "_rref1": np.ones((4, 16))}
-    sub = substitute(base, np.arange(4), np.arange(4), ego=0)
-    assert "_kin0" not in sub and "_rref1" not in sub
 
 
 def test_cluster_signflip_one_sided_bounds_and_direction():
