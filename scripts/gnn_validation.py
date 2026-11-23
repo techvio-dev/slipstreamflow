@@ -11,10 +11,11 @@ from pathlib import Path
 import numpy as np
 import torch
 
+from scripts.gnn_aux_cohort import relative_history
 from src.config import DT
 from src.data import dataset as ds
 from src.eval.metrics import energy_score
-from src.models.common import make_view
+from src.models.common import H, make_view
 from src.models.registry import thin_by_battle
 from src.models.st_gnn_ssm import STGNNSSM
 from src.models.train_nn import Prep, train
@@ -22,6 +23,7 @@ from src.models.train_nn import Prep, train
 
 CONDITIONS = ("real", "summary", "directed", "ghost", "ghost_at_rival", "rival_at_ghost", "directed_summary")
 PREFIX_CONDITIONS = ("prefix_real", "prefix_summary")
+AUX_CONDITIONS = ("aux_real", "aux_placebo", "aux_ghost", "aux_summary")
 
 
 def prepare(a):
@@ -68,6 +70,19 @@ def input_view(d, condition):
     # Every arm has the same two future targets, joint likelihood and summary context.
     # Only the external prefix or the message-passing direction changes.
     pre = d["pre"]
+    if condition in AUX_CONDITIONS:
+        view = input_view(d, "prefix_summary")
+        if condition == "aux_summary":
+            aux = np.zeros_like(view.riv_seq)
+        elif condition == "aux_placebo":
+            aux = d["aux_placebo"]
+        else:
+            car = d["ghost"] if condition == "aux_ghost" else pre[:, 1]
+            aux = relative_history(car, pre[:, 0])
+        # Both predicted nodes keep their real identities. The extra history is
+        # fixed at the forecast origin and has no future state or loss of its own.
+        view.ctx = np.concatenate([view.ctx[:, :-H], aux.reshape(len(view), -1), view.ctx[:, -H:]], axis=1)
+        return view
     if condition in ("real", "directed", "prefix_real"):
         return make_view(d, "F2L")
     external = pre.copy()
@@ -92,8 +107,8 @@ def input_view(d, condition):
 
 def make_model(d_ctx, condition):
     return STGNNSSM(d_ctx, d=48, n_layers=2, d_state=24,
-                    bidirectional=condition not in ("directed", "directed_summary", *PREFIX_CONDITIONS),
-                    rollout_messages=condition not in PREFIX_CONDITIONS)
+                    bidirectional=condition not in ("directed", "directed_summary", *PREFIX_CONDITIONS, *AUX_CONDITIONS),
+                    rollout_messages=condition not in PREFIX_CONDITIONS + AUX_CONDITIONS)
 
 
 def validation_samples(model, va, prep, dev):
@@ -157,7 +172,7 @@ if __name__ == "__main__":
     f = sub.add_parser("fit")
     f.add_argument("--cohort", type=Path, required=True)
     f.add_argument("--output", type=Path, required=True)
-    f.add_argument("--condition", choices=CONDITIONS + PREFIX_CONDITIONS, required=True)
+    f.add_argument("--condition", choices=CONDITIONS + PREFIX_CONDITIONS + AUX_CONDITIONS, required=True)
     f.add_argument("--seed", type=int, required=True)
     f.add_argument("--epochs", type=int, default=6)
     f.add_argument("--batch-size", type=int, default=256)

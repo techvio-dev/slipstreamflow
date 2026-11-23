@@ -79,3 +79,51 @@ def test_horizon_errors_use_interpolated_positions_in_metres():
     samples = np.repeat(truth[:, None, :] + 2, 20, axis=1)
     metrics = horizon_metrics(samples, truth)
     np.testing.assert_allclose(metrics, np.tile([2, 0, 0, 2], (1, len(SECONDS), 1)), atol=1e-6)
+
+
+def test_read_only_histories_keep_geometry_targets_and_kinematic_baseline():
+    from scripts.gnn_aux_cohort import relative_history
+    from scripts.gnn_validation import AUX_CONDITIONS, make_model
+    from src.models.common import H
+
+    d = fake_dataset(8)
+    d["ghost"] = d["pre"][:, 1].copy()
+    d["ghost"][:, :, 0] += 140
+    real = relative_history(d["pre"][:, 1], d["pre"][:, 0])
+    d["aux_placebo"] = real[::-1].copy()
+    ref = input_view(d, "prefix_summary")
+    for name, expected in zip(AUX_CONDITIONS, (real, real[::-1],
+                              relative_history(d["ghost"], d["pre"][:, 0]), np.zeros_like(real))):
+        view = input_view(d, name)
+        for key in ("ego_seq", "ego_prog", "riv_seq", "y_riv", "y_ego", "gap_f"):
+            np.testing.assert_array_equal(getattr(view, key), getattr(ref, key))
+        width = real.shape[1] * real.shape[2]
+        np.testing.assert_array_equal(view.ctx[:, :-H-width], ref.ctx[:, :-H])
+        np.testing.assert_array_equal(view.ctx[:, -H-width:-H], expected.reshape(len(real), -1))
+        np.testing.assert_array_equal(view.ctx[:, -H:], ref.ctx[:, -H:])
+        model = make_model(view.ctx.shape[1], name)
+        assert model.use_rival and not model.bidirectional and not model.rollout_messages
+
+
+def test_auxiliary_donors_follow_original_race_rows_and_skip_unmatched(tmp_path):
+    from scripts.gnn_aux_cohort import augment, relative_history
+    from src.data import dataset as ds
+
+    d = fake_dataset(10)
+    meta = d["meta"].assign(race_id="2024_British", split="val", L=5800, s_phase=0.1,
+                            lap=25, ds0=20., closing0=1., leader_id="A", follower_id="B",
+                            battle_id=[f"battle{i}" for i in range(10)])
+    # Row 1 is the only usable donor for the other windows.
+    meta.loc[1, ["leader_id", "follower_id"]] = ["C", "D"]
+    # Every other row shares the leader, and row 5 shares a driver with row 1 too.
+    meta.loc[5, "follower_id"] = "C"
+    d["meta"] = meta
+    ds.save(d, tmp_path / "2024_British")
+    rows = [8, 3, 5]
+    source = {k: v[rows] for k, v in d.items() if k != "meta"}
+    source["meta"] = meta.iloc[rows].assign(race_row=rows)
+    out, audit = augment(source, tmp_path, "val")
+    assert out["meta"]["race_row"].tolist() == [8, 3]
+    assert out["meta"]["donor_race_row"].tolist() == [1, 1]
+    assert audit["2024_British"]["retained"] == 2
+    np.testing.assert_array_equal(out["aux_placebo"], relative_history(d["pre"][[1, 1], 1], d["pre"][[1, 1], 0]))

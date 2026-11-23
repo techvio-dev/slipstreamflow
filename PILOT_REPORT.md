@@ -535,6 +535,57 @@ python -m scripts.gnn_horizons --cohort cohort --run-dir "$run_dir" \
     --condition "$condition" --output "diagnostics/$condition.json" --device cuda
 ```
 
+### 7f. Independent ghost and matched-history controls
+
+We held the §7e observation-only directed graph fixed and varied one extra input to
+its context encoder. Both node targets were the real cars. The follower node's own
+prefix was reconstructed from the initial gap, closing speed and leader prefix in all
+four fits per seed. The extra input held 15 observed frames of relative progress,
+relative speed and four controls. It remained fixed throughout each forecast and had
+no future trajectory to supervise. We tested four sources.
+
+* the real follower, relative to the target leader.
+* a matched follower, relative to the donor's leader.
+* the same-lap ghost 4–15 s ahead, relative to the target leader.
+* zeros, leaving the common summary as the only follower information.
+
+For each §7d target window we looked for a donor among measurement-valid windows of
+the same race using the existing v2 matcher with one donor. It matches the leader's
+speed history, track phase, gap, closing speed and lap, excludes the target battle,
+and requires both donor drivers to differ from both target drivers. We used the same
+matched windows in all arms. Each seed uses the same network dimensions,
+initial weights, minibatch order and validation sampling draws across the four arms.
+The driver-disjoint match retained 44,295 of 44,308 training windows across 117 races
+and all 4,608 validation windows (1,536 per race). We verified the driver and battle
+exclusions by looking up every donor in the original per-race metadata. Matching
+can select a different point in the same race. In 2,022 validation windows the
+donor history ended later than the target forecast origin, so this arm is an offline
+negative control. Each target has one matched donor. These exploratory comparisons
+provide descriptive effect sizes on three races.
+
+| Extra observed history | Mean energy score ↓ | Bahrain | Britain | Italy | 8 s median-position MAE (m) |
+|---|---:|---:|---:|---:|---:|
+| Real follower | 0.47380 | 0.44179 | 0.44668 | 0.53293 | 13.03 |
+| Matched substitute | 0.47760 | 0.44251 | 0.45152 | 0.53877 | 13.31 |
+| Ghost | 0.46577 | 0.42897 | 0.43186 | 0.53649 | 12.93 |
+| Summary only | 0.46506 | 0.42598 | 0.43984 | 0.52935 | 12.77 |
+
+The real follower beat the matched substitute by 0.80% in the pooled mean, with the
+same ordering for all three seeds and all three race means. Comparing each against
+the summary explains this result: both extra inputs raised the mean score, by
+1.88% for the real follower and 2.70% for the substitute. The ghost finished 0.15%
+above the summary overall and won in Britain. The results give no evidence of an
+incremental forecast gain from detailed follower history under this conditioning
+scheme. Each fit completed 4,152 optimizer updates without skips. The
+[per-seed diagnostics](artifacts/experiments/gnn_aux_history_2024) include checkpoint
+hashes, trajectory scores and horizon-specific accuracy and coverage.
+
+Reproduce the cohort using `python -m scripts.gnn_aux_cohort --cohort cohort --train-races "$train_races" --val-races "$val_races" --output aux_cohort`.
+For each of `aux_real`, `aux_placebo`, `aux_ghost` and `aux_summary`, run
+`scripts.gnn_validation fit` as in §7e with the new cohort, 24 epochs, batch size
+256 and seeds 0–2. Run `scripts.gnn_horizons` on the resulting checkpoints to
+replay the per-window scores and compute the horizon diagnostics.
+
 ## 8. Reproduce
 
 ```bash

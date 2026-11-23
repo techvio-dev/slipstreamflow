@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from scripts.gnn_validation import PREFIX_CONDITIONS, input_view, make_model, validation_samples
+from scripts.gnn_validation import AUX_CONDITIONS, PREFIX_CONDITIONS, input_view, make_model, validation_samples
 from src.config import DT
 from src.data import dataset as ds
 from src.eval.metrics import energy_score
@@ -74,7 +74,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cohort", type=Path, required=True)
     parser.add_argument("--run-dir", type=Path, required=True)
-    parser.add_argument("--condition", choices=("directed", "directed_summary", *PREFIX_CONDITIONS), required=True)
+    parser.add_argument("--condition", choices=("directed", "directed_summary", *PREFIX_CONDITIONS, *AUX_CONDITIONS), required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--device", default="cpu")
     a = parser.parse_args()
