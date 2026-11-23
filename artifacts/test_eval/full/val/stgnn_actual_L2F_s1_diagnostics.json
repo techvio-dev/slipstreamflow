@@ -1,0 +1,21 @@
+{
+ "run": "stgnn_actual_L2F_s1",
+ "split": "val",
+ "windows": 112748,
+ "speed_w1_mps": 0.2659814208872835,
+ "speed_js_bits": 0.0012784496882747736,
+ "backward_step_share": 6.456877283854259e-05,
+ "diversity_median": 0.4095773843827919,
+ "nearest_train_samples": 0.12062377653180403,
+ "nearest_train_real": 0.11646356744766401,
+ "nearest_train_ratio": 1.0357211201349257,
+ "gap_w1_m": 0.8214476018206225,
+ "gap_js_bits": 0.00020630557784577356,
+ "braking_lag_w1_s": 0.09116535971822101,
+ "braking_both_share": {
+  "samples": 0.6764199808422322,
+  "real": 0.6790275658991733
+ },
+ "motif2_js_bits": 6.559190653459627e-05,
+ "motif3_js_bits": 0.00016950436277860968
+}

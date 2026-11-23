@@ -1,0 +1,17 @@
+{
+ "run": "flow_summary_F2L_s0",
+ "split": "val",
+ "windows": 112748,
+ "speed_w1_mps": 0.3409134031319817,
+ "speed_js_bits": 0.0009081013320178532,
+ "backward_step_share": 5.6793320798003806e-05,
+ "diversity_median": 0.283376429627921,
+ "nearest_train_samples": 0.11987586969899847,
+ "nearest_train_real": 0.12065099065153245,
+ "nearest_train_ratio": 0.9935755110807775,
+ "braking_onset_w1_s": 0.12330711497565061,
+ "braking_share": {
+  "samples": 0.724864299144996,
+  "real": 0.720110334551389
+ }
+}

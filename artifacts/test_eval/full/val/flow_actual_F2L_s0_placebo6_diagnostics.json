@@ -1,0 +1,21 @@
+{
+ "run": "flow_actual_F2L_s0_placebo6",
+ "split": "val",
+ "windows": 112581,
+ "speed_w1_mps": 0.21371871891084399,
+ "speed_js_bits": 0.0008296150491718978,
+ "backward_step_share": 4.007484981183918e-05,
+ "diversity_median": 0.3159662973409053,
+ "nearest_train_samples": 0.12369253080167314,
+ "nearest_train_real": 0.12065099065153245,
+ "nearest_train_ratio": 1.0252094088387997,
+ "gap_w1_m": 1.2322969010538043,
+ "gap_js_bits": 0.0004168011089654241,
+ "braking_lag_w1_s": 0.062159916767424536,
+ "braking_both_share": {
+  "samples": 0.7001181371634645,
+  "real": 0.6786491503894974
+ },
+ "motif2_js_bits": 0.002906824401773812,
+ "motif3_js_bits": 0.014346235958151442
+}
