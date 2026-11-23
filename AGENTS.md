@@ -14,3 +14,10 @@ Use the [submission roadmap](https://github.com/techvio-dev/slipstreamflow/issue
 - Train on 2018–2023 and use 2024 validation races for model selection and calibration. Keep the held-out Spanish GP check separate.
 - Keep the 2025 test locked until the team signs off on [PREREGISTRATION.md](PREREGISTRATION.md) and the lead commits the final plan in [#5](https://github.com/techvio-dev/slipstreamflow/issues/5). The lead coordinates the single scored test pass in [#14](https://github.com/techvio-dev/slipstreamflow/issues/14).
 - Record the data split, model checkpoint, seeds, and metric definition for new experiments. Distinguish pilot experiments from full-study results in [PILOT_REPORT.md](PILOT_REPORT.md).
+
+## Demo media
+
+- Keep broadcast onboard footage out of Git, including the 2020 Monza Hamilton–Pérez and Hamilton–Albon overlays. It is third-party and large. Share a link in the issue and commit only the scripts and aggregate forecast data needed to rebuild the overlay.
+- When an overlay pauses to show a forecast, freeze the footage and the telemetry panel on the same frame and resume them together. Before sharing, check that both streams have the same frame count, that the footage stays still during the pause, and that the on-screen pass lines up with the gap crossing zero.
+- Label pilot forecasts on screen with the training data, epoch count, and calibration status. Keep the sampled trajectories as drawn, including outliers.
+- The checked-in Monza replay (`artifacts/figures/monza_replay.html` with `monza_prefix.mp4` and `monza_reveal.mp4`) is the rendered lap 25 Bottas–Albon track map, not onboard footage. Track changes to it in [#19](https://github.com/techvio-dev/slipstreamflow/issues/19).
