@@ -80,14 +80,18 @@ uses 4,096 windows, 20 samples and 10 Euler steps.
 - **Corrupt windows.** Lap-wrap glitches gave residual targets of up to 5,260 m and NaN losses. Fix: a
   validity filter (0.8% of training windows) and a NaN-guarded training loop.
 - **Early stopping too early** under the one-cycle schedule: only allowed after 60% of the epochs.
-- **Clipping check** (3 seeds each): clipped 0.275 ± 0.005, unclipped 0.283 ± 0.006.
+- **Clipping check** (3 seeds each): clipped 0.275 ± 0.005, unclipped 0.283 ± 0.006 at training time. On
+  the issue #7 windows, clipping helps by about 2% everywhere (0.293 against 0.300). Its clearest effect
+  is stability: the seed spread on heavy-tailed windows falls from 0.019 to 0.002.
 
 ## Accuracy against inference cost (issue #7)
 
-Euler steps cost the same each, so time grows linearly with NFE. On 2024 validation (seed 0, 20
-samples per window, RTX 5000 Ada): NFE 1 gives energy score 0.355 at 0.64 ms per window, NFE 2 gives
-0.320 at 1.28 ms, and NFE 4 gives 0.299 at 2.56 ms. The full sweep, with the other two families, is in
-`artifacts/nfe_study/full/`.
+Each Euler step costs the same, so time grows linearly with NFE. On 29,208 validation windows (20
+samples each, RTX 5000 Ada, mean of 3 seeds): 0.358 at 1 step (0.65 ms per window), 0.324 at 2, 0.303
+at 4, 0.294 at 8, 0.291 at 16 and 0.290 at 32 (20.4 ms). Accuracy flattens after about 8 steps, so the
+10 used in training sit at the knee. ST-GNN-SSM scores 0.317 at 0.23 ms and Kin-XGBoost 0.385 at 0.09 ms:
+at equal cost the SSM is better, and SlipstreamFlow wins from 4 steps on. Results and plot:
+`artifacts/nfe_study/full/` (PR #36).
 
 ## Likely questions
 
@@ -109,5 +113,5 @@ samples per window, RTX 5000 Ada): NFE 1 gives energy score 0.355 at 0.64 ms per
 9. **How is a generative forecaster evaluated?** Proper scores (energy score, variogram score for the
    joint structure), log loss and Brier score for outcomes, and diagnostics of the generated sequences
    (distributions, braking timing, motifs, diversity against memorisation).
-10. **What is the cost of more steps?** Linear in NFE; accuracy improves quickly up to a few steps and
-    then flattens (see issue #7).
+10. **What is the cost of more steps?** Linear in NFE. Accuracy improves quickly up to about 8 steps
+    and then flattens: 0.294 at 8 steps against 0.290 at 32, for a quarter of the cost.
