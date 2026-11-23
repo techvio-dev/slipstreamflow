@@ -83,9 +83,10 @@ likelihood; learning rate 1e-3; full-study size: width 128, 3 layers, 64 states.
   and fixed it before any full-scale run.
 - **Ghost-car anomaly.** With the ghost car's history, ST-GNN-SSM gets 18% worse while the other models
   slightly improve. It is under investigation (issue #10).
-- **Duel-outcome probabilities from neural samples were worse than the base rate.** A large part was a
-  label bug: the time gap was approximated as distance divided by speed. PR #29 fixed it, raising
-  agreement with the stored labels from 66% to 93% on validation; the rest is issue #9.
+- **Duel-outcome probabilities from neural samples were worse than the base rate.** The cause was a
+  label bug: the time gap was approximated as distance divided by speed. PR #29 fixed it. Agreement
+  with the stored labels rose from 66% to 93%, and both neural models now beat the base rate on
+  validation (log loss 1.02–1.03 against 1.12; issue #9, closed).
 
 ## Likely questions
 

@@ -78,10 +78,12 @@ distance (memorisation check), and the share of steps in which a car moves backw
   identity for diversity.
 - **A comb-shaped PIT plot**, an artefact of discrete ranks: replaced by rank histograms.
 - **The scorer's scaler bug** (found in PR #30): at full scale the old scorer would have widened the
-  models' output spread by 24% (own car) and 47% (rival) and mis-scaled some inputs by up to 68%. That
-  would have corrupted the 2025 test; it was fixed before any test scoring.
+  models' output spread by 24% (own car) and 47% (rival) and mis-scaled some inputs by up to 68%. On
+  validation it gave SlipstreamFlow an energy score of 1.42 instead of 0.29. That would have corrupted
+  the 2025 test; it was fixed before any test scoring.
 - **The outcome-label bug** (PR #29): labels from samples approximated the time gap as distance over
-  speed. The fix raised agreement with the stored labels from 66% to 93% on validation.
+  speed. The fix raised agreement with the stored labels from 66% to 93% on validation, and both neural
+  models now beat the base rate (log loss 1.02–1.03 against 1.12).
 
 ## Likely questions
 
