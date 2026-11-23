@@ -46,8 +46,10 @@ def main():
             if key in z.files:
                 rec[f"{name}__{key}"] = z[key].astype(np.float32)
     m = meta.iloc[idx]
-    rec.update(window_idx=idx.astype(np.int32), race_id=m["race_id"].astype(str).to_numpy(),
-               battle_id=m["battle_id"].astype(str).to_numpy(), label=m["label"].to_numpy().astype(np.int8))
+    # plain fixed-width strings, so the file loads with numpy's default allow_pickle=False
+    rec.update(window_idx=idx.astype(np.int32), race_id=np.asarray(m["race_id"].astype(str).tolist(), dtype=str),
+               battle_id=np.asarray(m["battle_id"].astype(str).tolist(), dtype=str),
+               label=m["label"].to_numpy().astype(np.int8))
     out = pathlib.Path(a.out)
     np.savez_compressed(out, **rec)
     print(f"wrote {out} ({out.stat().st_size / 1e6:.0f} MB): {len(idx):,} windows x {len(CORE)} runs")
