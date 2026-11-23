@@ -126,10 +126,8 @@ def main():
                 X = np.concatenate([ye / y_scale, (yr - ye) / 10.0], -1)
                 Y = np.concatenate([Vte.y_ego[idx] / y_scale, (Vte.y_riv[idx] - Vte.y_ego[idx]) / 10.0], -1)
                 vs.append(variogram_score(X, Y, p=0.5, weights=Wv))
-                from scripts.run_stage4_smoke_train import labels_from_joint
-                gap0 = Vte.riv_seq[idx, -1, 0] * (-1 if direction == "F2L" else 1)
-                vfe = Vte.ego_seq[idx, -1, 0] if direction == "L2F" else Vte.ego_seq[idx, -1, 0] + Vte.riv_seq[idx, -1, 1]
-                labs = labels_from_joint(ye, yr, gap0, vfe, ego_is_leader=direction == "F2L")
+                from scripts.run_stage4_smoke_train import labels_from_windows
+                labs = labels_from_windows(ye, yr, Dte, idx, direction)
                 probs.append(probs_from_samples(labs, 4, prior=base))
             elif fam == "kinxgb":
                 probs.append(model.predict_proba(Vte.subset(idx)))
