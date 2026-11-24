@@ -735,6 +735,54 @@ python -m scripts.summarize_gnn_arena pilot artifacts/experiments/gnn_arena_pilo
 For CAMD, use `--train-episodes 6400 --test-episodes 2600 --batch 768 --device cuda`
 on each run and set the output paths to a separate directory before summarizing.
 
+### 7i. Independent-driver arena checks for SlipstreamFlow and Kin-XGBoost
+
+The Regime A check for #11 uses the same calibrated simulator and episode counts
+as the large-sample GNN check. Each replication draws 6,400 training episodes and
+2,600 separate evaluation episodes, retaining windows with previous-lap context.
+The models are fit twice on each simulation, with actual follower history and
+with summary inputs. Energy Score is computed on 20 samples of the leader’s
+8-second trajectory with a scale fitted on the simulated training set. The
+one-sided test flips entire evaluation episodes (10,000 draws, alpha 0.05).
+A positive gain is summary Energy Score minus actual Energy Score, as in the
+draft preregistration. We report the 95th percentile in both score units and
+relative to the summary score.
+
+The Flow fits use the full-study architecture, four FP32 epochs, batches of 256,
+learning rate 1e-4 and gradient clipping at 1. They sample at temperature 1 with
+10 integration steps. Kin-XGBoost fits the trajectory model on CPU with the
+full-study tree budget, one tree per output, and an out-of-fold residual bank
+grouped by episode. These fixed-budget experiments measure the summary contrast
+on simulated trajectories. The refit-placebo criterion requires its own check.
+
+CAMD arrays 528166 and 528174 completed all 20 replications per family.
+The arrays matched the GNN Regime A replications by simulation seeds,
+calibration hash, eligible train and evaluation counts, and episode counts.
+Each replication retained 129,466–138,954 training windows and 50,961–56,381
+evaluation windows.
+
+| Family | Significant gains | Exact 95% interval | Mean relative gain | 95th percentile, absolute ES gain | 95th percentile, relative gain |
+|---|---:|---:|---:|---:|---:|
+| SlipstreamFlow | 13/20 | 40.8–84.6% | +0.77% | +0.01797 | +3.79% |
+| Kin-XGBoost | 0/20 | 0–16.8% | −0.40% | −0.00107 | −0.26% |
+
+The SlipstreamFlow score comparison flagged a gain in a majority of independent-driver
+scenes. If used as an interaction detector on its own, it would frequently trigger
+in the absence of interaction. The 20 Kin-XGBoost replications leave an upper
+95% confidence limit above 10%. The thresholds are estimates from the simulated
+settings, including the fixed training budget and the training-derived score
+scale. See the [Flow](artifacts/experiments/flow_arena_camd.json)
+and [Kin-XGBoost](artifacts/experiments/kinxgb_arena_camd.json) run summaries.
+
+```bash
+python -m scripts.model_arena --family flow --device cuda --rep 0 --output full/flow-0.json
+python -m scripts.model_arena --family kinxgb --device cpu --threads 10 --eval-batch 256 \
+    --rep 0 --output full/kinxgb-0.json
+# Repeat each command for replications 0–19, changing the output filename to match.
+python -m scripts.summarize_model_arena full report-flow.json --family flow
+python -m scripts.summarize_model_arena full report-kinxgb.json --family kinxgb
+```
+
 ## 8. Reproduce
 
 ```bash
