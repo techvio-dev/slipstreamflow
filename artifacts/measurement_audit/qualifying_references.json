@@ -1,0 +1,125 @@
+[
+  {
+    "race_id": "2018_Japanese",
+    "reference_m": 5795.614266258558,
+    "laps_by_time": [
+      {
+        "driver": "HAM",
+        "lap": 8,
+        "lap_s": 87.76,
+        "trace_m": 5163.597202930239,
+        "endpoint_gap_m": 639.7517096499234
+      },
+      {
+        "driver": "BOT",
+        "lap": 5,
+        "lap_s": 87.987,
+        "trace_m": 5730.270819561569,
+        "endpoint_gap_m": 70.92545382301054
+      },
+      {
+        "driver": "VET",
+        "lap": 6,
+        "lap_s": 88.279,
+        "trace_m": 5672.207202882533,
+        "endpoint_gap_m": 128.94355354185026
+      },
+      {
+        "driver": "RAI",
+        "lap": 6,
+        "lap_s": 88.595,
+        "trace_m": 5791.909070909209,
+        "endpoint_gap_m": 9.013878188659968
+      },
+      {
+        "driver": "VER",
+        "lap": 5,
+        "lap_s": 88.849,
+        "trace_m": 5718.911363948222,
+        "endpoint_gap_m": 81.91294159044712
+      }
+    ]
+  },
+  {
+    "race_id": "2018_UnitedStates",
+    "reference_m": 5493.440380333955,
+    "laps_by_time": [
+      {
+        "driver": "HAM",
+        "lap": 18,
+        "lap_s": 92.237,
+        "trace_m": 4851.8117194219385,
+        "endpoint_gap_m": 650.9060224026199
+      },
+      {
+        "driver": "VET",
+        "lap": 16,
+        "lap_s": 92.298,
+        "trace_m": 5327.073467892593,
+        "endpoint_gap_m": 175.82880878854863
+      },
+      {
+        "driver": "RAI",
+        "lap": 13,
+        "lap_s": 92.307,
+        "trace_m": 5456.365336701303,
+        "endpoint_gap_m": 46.78311661272686
+      },
+      {
+        "driver": "BOT",
+        "lap": 16,
+        "lap_s": 92.616,
+        "trace_m": 5470.861666894092,
+        "endpoint_gap_m": 31.802515623767867
+      },
+      {
+        "driver": "RIC",
+        "lap": 10,
+        "lap_s": 93.494,
+        "trace_m": 5485.979236849795,
+        "endpoint_gap_m": 16.980577139779438
+      }
+    ]
+  },
+  {
+    "race_id": "2022_SaudiArabian",
+    "reference_m": 4117.4973020923735,
+    "laps_by_time": [
+      {
+        "driver": "SAI",
+        "lap": 12,
+        "lap_s": 73.67,
+        "trace_m": 3358.354792435741,
+        "endpoint_gap_m": 766.6073049482375
+      },
+      {
+        "driver": "PER",
+        "lap": 18,
+        "lap_s": 88.2,
+        "trace_m": 6085.6418194197495,
+        "endpoint_gap_m": 19.897989848223364
+      },
+      {
+        "driver": "LEC",
+        "lap": 20,
+        "lap_s": 88.225,
+        "trace_m": 6008.44238394385,
+        "endpoint_gap_m": 97.62443341704987
+      },
+      {
+        "driver": "VER",
+        "lap": 21,
+        "lap_s": 88.461,
+        "trace_m": 6075.720892582867,
+        "endpoint_gap_m": 29.63798238747031
+      },
+      {
+        "driver": "OCO",
+        "lap": 16,
+        "lap_s": 89.068,
+        "trace_m": 6061.823402839898,
+        "endpoint_gap_m": 44.38389347499833
+      }
+    ]
+  }
+]
