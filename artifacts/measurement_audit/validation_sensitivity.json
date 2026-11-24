@@ -1,0 +1,38 @@
+{
+  "season": 2024,
+  "direction": "follower_to_leader",
+  "source_sha256": "a5a9f0ddd9e4863a0d1c8c36893514513110c98fb8742993043a6e8233f0b565",
+  "rows": [
+    "original",
+    "exclude_frozen"
+  ],
+  "counts": {
+    "raw": 448003,
+    "quality_pass": 447158,
+    "quality_frozen": 1263,
+    "quality_ot": 10143,
+    "quality_ot_frozen": 748,
+    "scored": 112748,
+    "excluded": 327,
+    "scored_overtakes": 2610,
+    "excluded_overtakes": 193
+  },
+  "flow_race_weighted_summary_minus_actual_fair_ES": [
+    0.005854234581987316,
+    0.005879986134938269
+  ],
+  "overtake_AP": {
+    "flow_actual": [
+      0.5175868162229823,
+      0.5498105646965379
+    ],
+    "stgnn_actual": [
+      0.4630578051013761,
+      0.490198148963974
+    ],
+    "kinxgb_actual": [
+      0.5804622753390193,
+      0.612400452609743
+    ]
+  }
+}
