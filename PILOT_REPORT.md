@@ -640,6 +640,50 @@ python -m scripts.gnn_season_validation summarize --cohort season_cohort \
     --scores-dir season_scores --output season.json
 ```
 
+### 7h. Simulated check of the GNN history comparison
+
+We used the 2023 Bahrain speed envelope and noise settings from Stage 3. Regime A
+has independent drivers. In regime B the leader reduces its target speed in a
+braking zone when the follower is within 0.6 s and still closing or losing less
+than 1 m/s. The three coupling values (1, 2 and 4) reduce the target speed by
+2.5%, 5% and 10% while the condition holds. This intervention uses the current
+state. Even when it changes behaviour, the initial gap and closing speed can
+already explain some of the effect.
+
+We refitted the §7f observation-only GNNs with summary and actual follower history
+on identical simulated windows and paired model seeds. Gear, DRS and curvature
+were set to zero in both arms because the simulator does not supply them.
+Each replication generated 320 training and 140 evaluation episodes using separate
+random streams (1000 plus replication and 5000 plus replication). It retained
+windows with previous-lap context, trained for four epochs with batches of 256,
+and scored 20 samples per window. The primary score was fair energy score on the
+leader's 8-second future with a training-fitted scale. We tested for improvement
+using a one-sided sign-flip test at 0.05 with 10,000 draws, flipping whole episodes.
+This measures how often the predictive comparison would flag a gain even when the
+simulator has no behavioural response.
+
+Across the 20 CPU pilot replications without a response, 14 reported a significant
+improvement (70%, exact 95% interval 46–88%). The mean apparent improvement was
+4.28%. With a response enabled, 3/6, 5/6 and 4/6 reported a significant
+improvement for coupling 1, 2 and 4, respectively. None of the response
+replications also exceeded the no-response 95th-percentile gain. Each pilot
+replication used 4,732–7,481 training windows and 1,983–3,349 evaluation windows.
+These results cover the GNN summary contrast in the simulator. The other model
+families and the complete refit-placebo decision rule require separate checks.
+See [pilot results](artifacts/experiments/gnn_arena_pilot.json).
+
+```bash
+for rep in $(seq 0 19); do
+    python -m scripts.gnn_arena --gamma 0 --rep "$rep" --output "pilot/g0-r$rep.json"
+done
+for gamma in 1 2 4; do
+    for rep in $(seq 0 5); do
+        python -m scripts.gnn_arena --gamma "$gamma" --rep "$rep" --output "pilot/g$gamma-r$rep.json"
+    done
+done
+python -m scripts.summarize_gnn_arena pilot artifacts/experiments/gnn_arena_pilot.json
+```
+
 ## 8. Reproduce
 
 ```bash
