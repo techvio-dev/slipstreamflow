@@ -134,11 +134,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("predictions", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument("--summary-only", action="store_true", help="omit per-run, per-race metric tables")
     args = parser.parse_args()
     with args.predictions.open("rb") as fh:
         digest = hashlib.file_digest(fh, "sha256").hexdigest()
     with np.load(args.predictions, allow_pickle=False) as data:
         report = calibrate(data)
+    if args.summary_only:
+        for run in report["runs"].values():
+            run.pop("interval_by_race")
+            run.pop("outcome_by_race", None)
     report["source_sha256"] = digest
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, allow_nan=False) + "\n")
