@@ -664,6 +664,77 @@ python -m scripts.gnn_season_validation summarize --cohort season_cohort \
     --scores-dir season_scores --output season.json
 ```
 
+### 7h. Simulated check of the GNN history comparison
+
+We used the 2023 Bahrain speed envelope and noise settings from Stage 3. Regime A
+has independent drivers. In regime B the leader reduces its target speed in a
+braking zone when the follower is within 0.6 s and still closing or losing less
+than 1 m/s. The three coupling values (1, 2 and 4) reduce the target speed by
+2.5%, 5% and 10% while the condition holds. This intervention uses the current
+state. Even when it changes behaviour, the initial gap and closing speed can
+already explain some of the effect.
+
+We refitted the §7f observation-only GNNs with summary and actual follower history
+on identical simulated windows and paired model seeds. Gear, DRS and curvature
+were set to zero in both arms because the simulator does not supply them.
+Each replication generated 320 training and 140 evaluation episodes using separate
+random streams (1000 plus replication and 5000 plus replication). It retained
+windows with previous-lap context, trained for four epochs with batches of 256,
+and scored 20 samples per window. The primary score was fair energy score on the
+leader's 8-second future with a training-fitted scale. We tested for improvement
+using a one-sided sign-flip test at 0.05 with 10,000 draws, flipping whole episodes.
+This measures how often the predictive comparison would flag a gain even when the
+simulator has no behavioural response.
+
+Across the 20 CPU pilot replications without a response, 14 reported a significant
+improvement (70%, exact 95% interval 46–88%). The mean apparent improvement was
+4.28%. With a response enabled, 3/6, 5/6 and 4/6 reported a significant
+improvement for coupling 1, 2 and 4, respectively. None of the response
+replications also exceeded the no-response 95th-percentile gain. Each pilot
+replication used 4,732–7,481 training windows and 1,983–3,349 evaluation windows.
+These results cover the GNN summary contrast in the simulator. The other model
+families and the complete refit-placebo decision rule require separate checks.
+See [pilot results](artifacts/experiments/gnn_arena_pilot.json).
+
+For the CAMD replication, we kept the same simulation and ran each setting with
+6,400 training episodes and 2,600 independent evaluation episodes. We retained
+the four-epoch schedule and used batch size 768. The CPU pilot and GPU replication
+reuse the replication seeds, so their rejection counts are reported separately.
+
+| Simulated response | Significant gain | Mean ES improvement | Significant and above the null floor |
+|---|---:|---:|---:|
+| None | 20/20 | 5.63% | 1/20 |
+| Weak (coupling 1) | 6/6 | 5.05% | 0/6 |
+| Medium (coupling 2) | 6/6 | 4.49% | 0/6 |
+| Strong (coupling 4) | 6/6 | 4.37% | 0/6 |
+
+The null group used 129,466–138,954 training windows and 50,961–56,381 held-out
+windows per replication. The false-alarm rate for interpreting a significant
+gain as a behavioural response was 20/20 (exact 95% interval 83–100%). The
+empirical 95th percentile of the no-response relative gain was 7.14%. All 18
+response runs were significant, but none exceeded that reference. The reference
+is estimated from 20 runs and its separation performance is descriptive. The
+impact of changing coupling on the qualifying window population limits the
+interpretation of differences in mean gain across strengths. This checks the
+specific GNN summary contrast, while the full refit-placebo analysis and other
+families remain separate work under #11.
+See [CAMD results](artifacts/experiments/gnn_arena_camd.json) (Slurm array 527387).
+
+```bash
+for rep in $(seq 0 19); do
+    python -m scripts.gnn_arena --gamma 0 --rep "$rep" --output "pilot/g0-r$rep.json"
+done
+for gamma in 1 2 4; do
+    for rep in $(seq 0 5); do
+        python -m scripts.gnn_arena --gamma "$gamma" --rep "$rep" --output "pilot/g$gamma-r$rep.json"
+    done
+done
+python -m scripts.summarize_gnn_arena pilot artifacts/experiments/gnn_arena_pilot.json
+```
+
+For CAMD, use `--train-episodes 6400 --test-episodes 2600 --batch 768 --device cuda`
+on each run and set the output paths to a separate directory before summarizing.
+
 ## 8. Reproduce
 
 ```bash
