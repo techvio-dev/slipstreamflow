@@ -7,7 +7,8 @@ from pathlib import Path
 import numpy as np
 from scipy.special import logsumexp
 
-# Expected coverage of linear 0.10/0.90 quantiles estimated from 20 samples.
+# Study benchmark for 0.10/0.90 quantiles from 20 draws, using linear rank interpolation.
+# Actual population coverage can depend on the predictive distribution.
 COVERAGE = 19 * (0.9 - 0.1) / 21
 TEMPERATURES = np.geomspace(0.25, 4, 81)
 
@@ -39,8 +40,10 @@ def probability_metrics(log_p, labels, temperature):
     row = np.arange(len(labels))
     true_log = normalized[row, labels]
     prob = np.exp(normalized)
+    overtake = 1  # OVERTAKE_COMPLETED in src.data.encounters.CLASSES
     return {"log_loss": float(-true_log.mean()),
-            "brier": float(np.mean((prob ** 2).sum(axis=1) - 2 * prob[row, labels] + 1))}
+            "brier": float(np.mean((prob ** 2).sum(axis=1) - 2 * prob[row, labels] + 1)),
+            "overtake_brier": float(np.mean((prob[:, overtake] - (labels == overtake)) ** 2))}
 
 
 def calibrate(data):
