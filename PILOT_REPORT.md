@@ -123,6 +123,30 @@ These numbers are projected naively to 2018–2023 / 2024 / 2025:
 Caveat: the pilot circuits are overtaking-friendly. A lap-table proxy calibration for all 173
 races was downloading when the cluster session broke (`scripts/ingest_laps_all.py`).
 
+### 2a. Measurement coverage and split counts on the 2018–2024 rebuild
+
+We repeated the timing-loop checks at Abu Dhabi in each season from 2018 through 2022 and at Monaco in 2024. Fused gap error (MAD-σ) was 43 ms in both early seasons, just above the pilot range of 29–42 ms. It was 27–31 ms in the three later Abu Dhabi races. Causal gap error was more sensitive, at 65–66 ms in 2018–2019 versus 34–35 ms in 2020–2022. The early races still support longitudinal gap measurement at a few hundredths of a second, with lower precision in the causal inputs. The early seasons have fewer raw position fixes (about 45% versus 51–53% from 2020). This sample cannot isolate the effect of sampling density. Monaco had the largest fused error (57 ms) and only five loop-confirmed passes, three with one clean crossing. [Gap and crossing statistics](artifacts/measurement_audit/gap_audit.json)
+
+![Gap error for the fused, causal and position-only estimators and the fraction of loop-confirmed passes with one clean crossing at six races](artifacts/measurement_audit/gap_coverage.png)
+
+The independent rebuild used the frozen pipeline and pinned season archives. Of 149 scheduled races, 147 produced windows. The 2018 Australian GP lacked usable positions and the 2018 Bahrain GP lacked race telemetry. The locked-test row copies only the committed race and window totals. [Archive revisions](artifacts/measurement_audit/rebuild_summary.json) · [Committed build](artifacts/full/dataset_build_full.json)
+
+| Split | Population | Races | Windows | Battles | Overtake battles | Clean passes covered | Frozen windows (overtake-labelled) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Train | Before mask | 117 | 1,842,028 | 18,586 | 9,404 | 2,837 | — |
+| Train | Passing | 116 | 1,827,076 | 12,772 | 6,382 | 2,829 | 4,612 (3,801) |
+| Validation | Before mask | 24 | 448,003 | 2,536 | 1,391 | 641 | — |
+| Validation | Passing | 24 | 447,158 | 2,520 | 1,379 | 636 | 1,263 (748) |
+| Spanish GP holdout | Before mask | 6 | 79,693 | 638 | 301 | 159 | — |
+| Spanish GP holdout | Passing | 6 | 79,584 | 604 | 301 | 159 | 12 (2) |
+| Test (locked) | Committed | 24 | 461,074 | — | — | — | — |
+
+A battle counts once if any window survives in that population. An overtake battle has at least one such window labelled overtake. A covered clean pass is a distinct loop-confirmed reversal with one hysteresis crossing in the original follower–leader pair’s 8 s future. Train loses one entire race, the 2018 United States GP. [Per-race counts](artifacts/measurement_audit/per_race.csv) · [Split totals](artifacts/measurement_audit/per_split.csv)
+
+After the mask, 5,887 windows had a car whose speed integral exceeded 80 m while recorded progress was below 20% of that distance. Among the 112,748 scored 2024 windows, 327 met the rule, including 193 of 2,610 labelled overtakes. Excluding them moved the follower→leader race-weighted SlipstreamFlow fair Energy Score contrast (summary minus actual history) from +0.00585 to +0.00588. Overtake average precision against stored labels rose 2.71–3.22 percentage points across the three actual-history families. [Sensitivity results](artifacts/measurement_audit/validation_sensitivity.json)
+
+With cached sessions and per-race tensors, run `python -m scripts.audit_window_quality 2020_Austrian --dataset full` for a race’s counts. Reproduce the figure’s measurements with `python -m scripts.audit_measurement_coverage 2018_AbuDhabi 2019_AbuDhabi 2020_AbuDhabi 2021_AbuDhabi 2022_AbuDhabi 2024_Monaco`.
+
 ## 3. Stage 2: dataset, splits, leakage test and placebo (`run_stage2_placebo_check.py`, `run_stage2b_placebo_v2.py`)
 
 * **Splits:** chronological by race (2023 / 2024 / 2025), grouped by `(race_id, battle_id)`.

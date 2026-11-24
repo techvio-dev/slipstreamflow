@@ -1,0 +1,5 @@
+split,races_raw,windows_raw,battles_raw,overtake_windows_raw,overtake_battles_raw,races_passing,windows_passing,battles_passing,overtake_windows_passing,overtake_battles_passing,frozen,frozen_overtakes,rejected,loop_passes,clean_passes,clean_passes_in_raw,clean_passes_in_passing
+train,117,1842028,18586,51854,9404,116,1827076,12772,46568,6382,4612,3801,14952,3798,2941,2837,2829
+val,24,448003,2536,10278,1391,24,447158,2520,10143,1379,1263,748,845,754,660,641,636
+holdout,6,79693,638,1872,301,6,79584,604,1872,301,12,2,109,166,162,159,159
+test (committed only),24,461074,,,,,,,,,,,,,,,
