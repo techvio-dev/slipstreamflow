@@ -52,7 +52,7 @@ class Prep:
 
 def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs: int = 3, bs: int = 512,
           lr: float = 1e-3, clip: float | None = 1.0, max_steps: int | None = None, seed: int = 0,
-          amp: bool = False, log=print, log_every: int = 50, on_epoch_end=None) -> dict:
+          amp: bool = False, log=print, log_every: int = 50, on_epoch_end=None, on_step_end=None) -> dict:
     import torch
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
@@ -100,6 +100,8 @@ def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs
             step += 1
             if step % log_every == 0 or step == 1:
                 hist.append({"step": step, "loss": last_loss, "grad_norm": float(gn), "t": time.time() - t0})
+            if on_step_end is not None:
+                on_step_end(step, model, sched.get_last_lr()[0])
             if step >= total:
                 break
         log(f"epoch {ep} loss {last_loss:.4f} steps {step} {seen / max(time.time() - t0, 1e-9):.0f} win/s")

@@ -89,3 +89,27 @@ def test_kin_xgb():
         assert s.shape == (10, 7, H) and np.isfinite(s).all()
         p = m.predict_proba(V.subset(np.arange(10)))
         assert p.shape == (10, 4) and np.allclose(p.sum(1), 1, atol=1e-5)
+
+
+def test_flow117_conditioning_checkpoint_roundtrip():
+    view = make_view(fake_dataset(32))
+    prep = Prep(view)
+    for bounded in (False, True):
+        model = SlipstreamFlow(view.ctx.shape[1], d=16, layers=1, enc_layers=1, n_out=1,
+                               bounded_conditioning=bounded)
+        batch = prep.batch(view, np.arange(8), True, torch.device("cpu"))
+        batch["x1"] = batch["x1"][..., :1]
+        opt = torch.optim.AdamW(model.parameters(), lr=2e-4)
+        for _ in range(3):
+            opt.zero_grad()
+            model.loss(batch).backward()
+            assert all(torch.isfinite(p.grad).all() for p in model.parameters() if p.grad is not None)
+            opt.step()
+        # Historical metadata omits the conditioning option.
+        kwargs = {"bounded_conditioning": True} if bounded else {}
+        restored = SlipstreamFlow(view.ctx.shape[1], d=16, layers=1, enc_layers=1, n_out=1, **kwargs)
+        restored.load_state_dict(model.state_dict(), strict=True)
+        torch.manual_seed(113)
+        expected = model.eval().sample(batch, 2, nfe=3)
+        torch.manual_seed(113)
+        torch.testing.assert_close(restored.eval().sample(batch, 2, nfe=3), expected)
