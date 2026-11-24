@@ -672,6 +672,30 @@ These results cover the GNN summary contrast in the simulator. The other model
 families and the complete refit-placebo decision rule require separate checks.
 See [pilot results](artifacts/experiments/gnn_arena_pilot.json).
 
+For the CAMD replication, we kept the same simulation and ran each setting with
+6,400 training episodes and 2,600 independent evaluation episodes. We retained
+the four-epoch schedule and used batch size 768. The CPU pilot and GPU replication
+reuse the replication seeds, so their rejection counts are reported separately.
+
+| Simulated response | Significant gain | Mean ES improvement | Significant and above the null floor |
+|---|---:|---:|---:|
+| None | 20/20 | 5.63% | 1/20 |
+| Weak (coupling 1) | 6/6 | 5.05% | 0/6 |
+| Medium (coupling 2) | 6/6 | 4.49% | 0/6 |
+| Strong (coupling 4) | 6/6 | 4.37% | 0/6 |
+
+The null group used 129,466–138,954 training windows and 50,961–56,381 held-out
+windows per replication. The false-alarm rate for interpreting a significant
+gain as a behavioural response was 20/20 (exact 95% interval 83–100%). The
+empirical 95th percentile of the no-response relative gain was 7.14%. All 18
+response runs were significant, but none exceeded that reference. The reference
+is estimated from 20 runs and its separation performance is descriptive. The
+impact of changing coupling on the qualifying window population limits the
+interpretation of differences in mean gain across strengths. This checks the
+specific GNN summary contrast, while the full refit-placebo analysis and other
+families remain separate work under #11.
+See [CAMD results](artifacts/experiments/gnn_arena_camd.json) (Slurm array 527387).
+
 ```bash
 for rep in $(seq 0 19); do
     python -m scripts.gnn_arena --gamma 0 --rep "$rep" --output "pilot/g0-r$rep.json"
@@ -683,6 +707,9 @@ for gamma in 1 2 4; do
 done
 python -m scripts.summarize_gnn_arena pilot artifacts/experiments/gnn_arena_pilot.json
 ```
+
+For CAMD, use `--train-episodes 6400 --test-episodes 2600 --batch 768 --device cuda`
+on each run and set the output paths to a separate directory before summarizing.
 
 ## 8. Reproduce
 
