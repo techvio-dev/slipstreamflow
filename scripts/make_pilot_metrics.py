@@ -29,7 +29,15 @@ def main():
     s1 = _load(art / "stage1_audit" / "stage1_summary.json")
     if s1:
         R = s1["races"]
-        med = lambda xs: float(np.median([x for x in xs if x is not None]))  # noqa: E731
+
+        def med(xs):
+            vals = [x for x in xs if x is not None and np.isfinite(x)]
+            return float(np.median(vals)) if vals else None
+
+        def mean(xs):
+            vals = [x for x in xs if x is not None and np.isfinite(x)]
+            return float(np.mean(vals)) if vals else None
+
         out["stage1"] = {
             "races": [r["race_id"] for r in R],
             "sampling_hz_median": med([r["sampling"]["pos"]["hz_median"] for r in R]),
@@ -39,13 +47,13 @@ def main():
             "gap_sigma_s_fastf1_d2a_median": med([r["gap"]["fastf1_DistanceToDriverAhead"]["resid_s"]["mad_sigma"] for r in R]),
             "gap_sigma_m_fused_median": med([r["gap"]["fused"]["resid_m"]["mad_sigma"] for r in R]),
             "loop_passes_total": int(sum(r["reversal"]["passes"] for r in R)),
-            "clean_crossing_frac_mean": float(np.mean([r["reversal"]["clean_frac"] for r in R])),
+            "clean_crossing_frac_mean": mean([r["reversal"]["clean_frac"] for r in R]),
             "side_by_side_lateral_sep_m_median": med([r["lateral_side_by_side_sep_m"]["median"] for r in R]),
             "lateral_usable_any": any(r["lateral"].get("lateral_usable", False) for r in R),
             "openf1_interval_agreement_s_median": med([r["openf1"]["intervals_vs_pos_tau"]["median_abs_diff_s_at_best"]
                                                        for r in R if "intervals_vs_pos_tau" in r.get("openf1", {})]),
-            "openf1_overtake_match_frac_mean": float(np.mean([r["openf1"]["overtake_match"]["frac_loop_matched"]
-                                                              for r in R if "overtake_match" in r.get("openf1", {})])),
+            "openf1_overtake_match_frac_mean": mean([r["openf1"]["overtake_match"]["frac_loop_matched"]
+                                                     for r in R if "overtake_match" in r.get("openf1", {})]),
             "per_race": {r["race_id"]: r["encounters"] for r in R},
             "projection": s1.get("projection"),
         }

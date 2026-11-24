@@ -39,8 +39,11 @@ def load_run(data: str, name: str, d_ctx: int, device):
     return m.to(device).eval(), T, meta
 
 
-def sample_run(fam, model, T, V, idx, prep, use_rival, device, K=20, seed=0):
-    """(ego (N,K,H), rival (N,K,H) or None) progress samples in metres."""
+def sample_run(fam, model, T, V, idx, prep, use_rival, device, K=20, seed=0, nfe=10):
+    """(ego (N,K,H), rival (N,K,H) or None) progress samples in metres.
+
+    nfe: flow-matching integration steps (SlipstreamFlow only; every trained run used 10).
+    """
     if fam == "kinxgb":
         return model.sample(V.subset(idx), K=K, seed=seed), None
     import torch
@@ -51,7 +54,7 @@ def sample_run(fam, model, T, V, idx, prep, use_rival, device, K=20, seed=0):
             y = model.sample(b, K, torch.tensor(prep.inc_sd, dtype=torch.float32, device=device),
                              torch.tensor(prep.inc_mu, dtype=torch.float32, device=device), temp=T)
         else:
-            x = model.sample(b, K, nfe=10, temp=T)
+            x = model.sample(b, K, nfe=nfe, temp=T)
             kin = b["ctx"][:, -H:] * 100.0
             rm = torch.tensor(prep.res_mu, dtype=torch.float32, device=device)
             rs = torch.tensor(prep.res_sd, dtype=torch.float32, device=device)
