@@ -34,17 +34,19 @@ def strata(V: View, edges: np.ndarray) -> np.ndarray:
 
 class KinXGB:
     def __init__(self, use_rival: bool, n_pca: int = 8, device: str = "cuda", seed: int = 0,
-                 n_estimators: int = 400, max_depth: int = 6, lr: float = 0.05):
+                 n_estimators: int = 400, max_depth: int = 6, lr: float = 0.05,
+                 multi_strategy: str | None = None):
         self.use_rival, self.n_pca, self.seed = use_rival, n_pca, seed
+        self.multi_strategy = multi_strategy
         self.kw = dict(n_estimators=n_estimators, max_depth=max_depth, learning_rate=lr, subsample=0.8,
                        colsample_bytree=0.8, tree_method="hist", device=device, random_state=seed)
 
     def _reg(self):
         # vector-leaf trees are CPU-only in some XGBoost builds; one tree per output works on CUDA
         strat = "multi_output_tree" if self.kw.get("device", "cpu") == "cpu" else "one_output_per_tree"
-        return xgb.XGBRegressor(multi_strategy=strat, **self.kw)
+        return xgb.XGBRegressor(multi_strategy=getattr(self, "multi_strategy", None) or strat, **self.kw)
 
-    def fit(self, V: View):
+    def fit(self, V: View, *, fit_classifier: bool = True):
         X = features(V, self.use_rival)
         kin = V.ctx[:, -H:]
         R = V.y_ego - kin
@@ -70,8 +72,9 @@ class KinXGB:
         st = strata(V, self.speed_edges)
         self.bank = {s: oof[st == s] for s in np.unique(st)}
         self.bank_all = oof
-        lab = V.label >= 0
-        self.clf = xgb.XGBClassifier(objective="multi:softprob", num_class=4, **self.kw).fit(X[lab], V.label[lab])
+        if fit_classifier:
+            lab = V.label >= 0
+            self.clf = xgb.XGBClassifier(objective="multi:softprob", num_class=4, **self.kw).fit(X[lab], V.label[lab])
         return self
 
     def _decode(self, Z):
