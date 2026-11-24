@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>SlipstreamFlow · Monza replay</title>
+  <style>
+    :root { color-scheme: dark; --surface: #151f2d; --border: #334258; --ink: #f0f5fb; --muted: #b6c5d7; --mint: #7af4c2; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0b121d; color: var(--ink); font: 1rem/1.5 system-ui, sans-serif; }
+    main { width: min(1100px, 100%); margin: auto; padding: clamp(18px, 4vw, 40px); display: grid; gap: 22px; }
+    h1, h2, p { margin: 0; }
+    h1 { font-size: clamp(1.8rem, 5.2vw, 3.3rem); line-height: 1.12; }
+    h2 { font-size: 1.15rem; }
+    header, .panel, .controls { display: grid; gap: 10px; }
+    .event { color: var(--mint); font-weight: 700; letter-spacing: .02em; }
+    .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .panel { min-width: 0; padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+    .muted, #camera-status { color: var(--muted); }
+    a { color: var(--mint); }
+    video, img { display: block; width: 100%; border-radius: 6px; }
+    video { background: #070e18; aspect-ratio: 16 / 10; object-fit: contain; }
+    #forecast { max-width: 420px; margin-inline: auto; }
+    #reveal { aspect-ratio: 640 / 520; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button, input { font: inherit; max-width: 100%; }
+    button { cursor: pointer; border: 1px solid var(--border); border-radius: 6px; background: #223047; color: var(--ink); padding: 7px 12px; }
+    button[disabled] { opacity: .55; cursor: default; }
+    #replay-button { background: var(--mint); color: #09121d; font-weight: 750; }
+    #replay-status { min-height: 3em; }
+    :focus-visible { outline: 2px solid var(--mint); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    @media (max-width: 650px) { .cols { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <p class="event">SlipstreamFlow · Monza 2024</p>
+      <h1>Can Albon pass Bottas?</h1>
+      <p class="muted">Watch the approach, pause at the forecast, then reveal the result.</p>
+    </header>
+    <div class="cols">
+      <section class="panel" aria-labelledby="camera-heading">
+        <h2 id="camera-heading">Albon #23 · onboard</h2>
+        <p>Open the 2024 Italian Grand Prix in the <a href="https://f1tv.formula1.com/search?filter_Meeting_Location=monza&amp;filter_Series=Formula+1&amp;filter_genres=Race&amp;filter_objectSubtype=Replay&amp;orderBy=title&amp;pageID=1358_559&amp;sortOrder=desc&amp;title=Italy+-+From+The+Archive" target="_blank" rel="noopener noreferrer">F1 TV archive</a>. Select Albon’s camera and cue the approach to Turn 1 at the start of lap 25.</p>
+        <div class="controls">
+          <label for="camera-file">Use a local onboard clip for synchronized playback</label>
+          <input id="camera-file" type="file" accept="video/*">
+          <video id="camera" controls playsinline preload="metadata" aria-label="Local onboard footage" hidden></video>
+          <div class="actions">
+            <button id="mark-cue" type="button" disabled>Mark current frame as forecast point</button>
+            <button id="remove-camera" type="button" hidden>Remove video</button>
+          </div>
+          <p id="camera-status" role="status">F1 TV can play beside this page. Local footage is opened on this device.</p>
+        </div>
+      </section>
+      <section class="panel" aria-labelledby="replay-heading">
+        <h2 id="replay-heading">Telemetry replay</h2>
+        <div class="actions">
+          <button id="replay-button" type="button">Play approach</button>
+          <button id="reset-replay" type="button" hidden>Reset</button>
+        </div>
+        <p id="replay-status" role="status" class="muted">Observe the two cars for four seconds.</p>
+        <video id="approach" src="img/monza_prefix.mp4" muted playsinline preload="auto" aria-label="Observed approach"></video>
+        <img id="forecast" src="img/monza_forecast.png" alt="Signed gap with 20 SlipstreamFlow forecasts. The future observations remain hidden." hidden>
+        <video id="reveal" src="img/monza_reveal.mp4" muted playsinline preload="metadata" aria-label="Track-map replay of the actual outcome" hidden></video>
+      </section>
+    </div>
+    <p class="muted"><a href="pilot_demos.html#overtake">Back to the pilot demo</a> · <a href="https://www.alexalbon.com/live-from-monza">Albon’s race log</a></p>
+  </main>
+  <script>
+    const byId = id => document.getElementById(id);
+    const camera = byId('camera');
+    const approach = byId('approach');
+    const reveal = byId('reveal');
+    const forecast = byId('forecast');
+    const file = byId('camera-file');
+    const mark = byId('mark-cue');
+    const remove = byId('remove-camera');
+    const play = byId('replay-button');
+    const reset = byId('reset-replay');
+    const cameraStatus = byId('camera-status');
+    const replayStatus = byId('replay-status');
+    const prefixSeconds = 4;
+    const futureSeconds = 8;
+
+    let localUrl = null;
+    let cue = null;
+    let stage = 'ready';
+    let playing = false;
+    let playbackRequest = 0;
+
+    function updateControls() {
+      const labels = {ready: 'Play approach', approach: 'Resume approach', forecast: 'Reveal result',
+                      reveal: 'Resume reveal', done: 'Replay duel'};
+      play.textContent = playing ? 'Pause' : labels[stage];
+      reset.hidden = stage === 'ready';
+      file.disabled = playing;
+      remove.disabled = playing;
+      mark.disabled = playing || !Number.isFinite(camera.duration);
+      camera.controls = !playing || cue === null;
+    }
+
+    function pause() {
+      playbackRequest++;
+      playing = false;
+      approach.pause();
+      reveal.pause();
+      camera.pause();
+      updateControls();
+    }
+
+    function resetReplay() {
+      pause();
+      stage = 'ready';
+      approach.currentTime = 0;
+      reveal.currentTime = 0;
+      approach.hidden = false;
+      reveal.hidden = true;
+      forecast.hidden = true;
+      if (cue !== null) camera.currentTime = cue - prefixSeconds;
+      replayStatus.textContent = 'Observe the two cars for four seconds.';
+      updateControls();
+    }
+
+    function startPlayback(telemetry, stageOffset) {
+      const request = ++playbackRequest;
+      playing = true;
+      updateControls();
+      telemetry.play().catch(() => {
+        if (request !== playbackRequest) return;
+        pause();
+        replayStatus.textContent = 'Playback could not start. Press play to try again.';
+      });
+      if (cue !== null) {
+        camera.currentTime = cue + stageOffset + telemetry.currentTime;
+        camera.play().catch(() => {
+          if (request !== playbackRequest) return;
+          pause();
+          cameraStatus.textContent = 'The onboard clip could not play. Try opening it in the local player first.';
+        });
+      }
+    }
+
+    play.addEventListener('click', () => {
+      if (playing) {
+        pause();
+        return;
+      }
+      if (stage === 'done') resetReplay();
+      if (stage === 'forecast' || stage === 'reveal') {
+        stage = 'reveal';
+        reveal.hidden = false;
+        replayStatus.textContent = 'The gap chart shows all 20 forecasts while the map replays the recorded positions.';
+        startPlayback(reveal, 0);
+      } else {
+        stage = 'approach';
+        replayStatus.textContent = 'Albon closes the gap before Turn 1.';
+        startPlayback(approach, -prefixSeconds);
+      }
+    });
+
+    approach.addEventListener('ended', () => {
+      if (stage !== 'approach') return;
+      pause();
+      stage = 'forecast';
+      if (cue !== null) camera.currentTime = cue;
+      approach.hidden = true;
+      forecast.hidden = false;
+      replayStatus.textContent = 'Battle alert. Albon is 0.07 s behind. Green lines show the next eight seconds in 20 SlipstreamFlow samples.';
+      updateControls();
+    });
+
+    reveal.addEventListener('ended', () => {
+      if (stage !== 'reveal') return;
+      pause();
+      stage = 'done';
+      replayStatus.textContent = 'Albon passes Bottas at Turn 1 on lap 25.';
+      updateControls();
+    });
+
+    reset.addEventListener('click', resetReplay);
+
+    function clearCamera() {
+      cue = null;
+      camera.pause();
+      camera.removeAttribute('src');
+      camera.load();
+      if (localUrl) URL.revokeObjectURL(localUrl);
+      localUrl = null;
+      camera.hidden = true;
+      remove.hidden = true;
+      mark.disabled = true;
+    }
+
+    file.addEventListener('change', () => {
+      const clip = file.files[0];
+      clearCamera();
+      if (!clip) return;
+      localUrl = URL.createObjectURL(clip);
+      camera.src = localUrl;
+      camera.hidden = false;
+      remove.hidden = false;
+      cameraStatus.textContent = 'Seek to the forecast point just before the braking zone, then mark the frame.';
+    });
+
+    camera.addEventListener('loadedmetadata', updateControls);
+    camera.addEventListener('error', () => {
+      if (localUrl) cameraStatus.textContent = 'This video could not be opened. Try an MP4 that plays on this device.';
+    });
+
+    mark.addEventListener('click', () => {
+      const time = camera.currentTime;
+      camera.pause();
+      if (!Number.isFinite(camera.duration) || time < prefixSeconds || camera.duration - time < futureSeconds) {
+        cameraStatus.textContent = 'Leave at least four seconds before the marked frame and eight seconds after it.';
+        return;
+      }
+      cue = time;
+      resetReplay();
+      cameraStatus.textContent = `Forecast point set at ${time.toFixed(2)} s in this clip. The videos will play together.`;
+    });
+
+    remove.addEventListener('click', () => {
+      clearCamera();
+      file.value = '';
+      cameraStatus.textContent = 'Local video removed. You can still use the separate F1 TV player.';
+    });
+
+    for (const video of [approach, reveal]) {
+      video.addEventListener('timeupdate', () => {
+        const active = (stage === 'approach' && video === approach) || (stage === 'reveal' && video === reveal);
+        if (!active || !playing || cue === null) return;
+        const wanted = cue + video.currentTime - (video === approach ? prefixSeconds : 0);
+        if (Math.abs(camera.currentTime - wanted) > 0.3) camera.currentTime = wanted;
+      });
+    }
+  </script>
+</body>
+</html>

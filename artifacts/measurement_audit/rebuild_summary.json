@@ -1,0 +1,40 @@
+{
+  "pipeline_commit": "4464d79c3135962a3cf358f96bca24bf38ddb783",
+  "tif1": "0.11.3",
+  "season_archives": {
+    "2018": "915ed600e73917298f525e16449fa38b717b2ee8",
+    "2019": "2f15172253538898f55f2cff98ef57d403f3ecd6",
+    "2020": "f83629390b84b637ed3d173350c3bc3b95f53724",
+    "2021": "5815eb898310d63a9054dbb98cc27c54355fac06",
+    "2022": "df396d091c4a40a3a6b733631da3497f8c91d89f",
+    "2023": "737c84d3ae14b9883a671ca248d015b69cf1cb58",
+    "2024": "d1543a71370d9b617b627319f8ad80b2f85dfd5e"
+  },
+  "archive_repository_pattern": "TracingInsights/{year}",
+  "source": "Independent season archive rebuild. tif1 read the extracted race and qualifying files. Optional Ergast results enrichment was disabled.",
+  "scheduled_races": 149,
+  "built_races": 147,
+  "source_failures": {
+    "2018_Australian": "Missing positions",
+    "2018_Bahrain": "No race telemetry returned"
+  },
+  "races_matching_committed_build_counts": 147,
+  "mohamed_comparison": {
+    "population": "146 races excluding 2020_Austrian",
+    "windows": 2352936,
+    "passing": 2338604,
+    "frozen": 5887,
+    "frozen_overtakes": 4551,
+    "affected_races": 57,
+    "rejected": 14332,
+    "rejected_causes": {
+      "bad_reference_race": 7325,
+      "speed_only_105_to_120": 3437,
+      "jump_near_pit": 1596,
+      "jump_after_red_flag": 46,
+      "jump_elsewhere": 764,
+      "unexplained": 1164
+    },
+    "published_comparison": "https://github.com/techvio-dev/slipstreamflow/issues/20#issuecomment-7131369622"
+  }
+}

@@ -123,6 +123,30 @@ These numbers are projected naively to 2018–2023 / 2024 / 2025:
 Caveat: the pilot circuits are overtaking-friendly. A lap-table proxy calibration for all 173
 races was downloading when the cluster session broke (`scripts/ingest_laps_all.py`).
 
+### 2a. Measurement coverage and split counts on the 2018–2024 rebuild
+
+We repeated the timing-loop checks at Abu Dhabi in each season from 2018 through 2022 and at Monaco in 2024. Fused gap error (MAD-σ) was 43 ms in both early seasons, just above the pilot range of 29–42 ms. It was 27–31 ms in the three later Abu Dhabi races. Causal gap error was more sensitive, at 65–66 ms in 2018–2019 versus 34–35 ms in 2020–2022. The early races still support longitudinal gap measurement at a few hundredths of a second, with lower precision in the causal inputs. The early seasons have fewer raw position fixes (about 45% versus 51–53% from 2020). This sample cannot isolate the effect of sampling density. Monaco had the largest fused error (57 ms) and only five loop-confirmed passes, three with one clean crossing. [Gap and crossing statistics](artifacts/measurement_audit/gap_audit.json)
+
+![Gap error for the fused, causal and position-only estimators and the fraction of loop-confirmed passes with one clean crossing at six races](artifacts/measurement_audit/gap_coverage.png)
+
+The independent rebuild used the frozen pipeline and pinned season archives. Of 149 scheduled races, 147 produced windows. The 2018 Australian GP lacked usable positions and the 2018 Bahrain GP lacked race telemetry. The locked-test row copies only the committed race and window totals. [Archive revisions](artifacts/measurement_audit/rebuild_summary.json) · [Committed build](artifacts/full/dataset_build_full.json)
+
+| Split | Population | Races | Windows | Battles | Overtake battles | Clean passes covered | Frozen windows (overtake-labelled) |
+|---|---|---:|---:|---:|---:|---:|---:|
+| Train | Before mask | 117 | 1,842,028 | 18,586 | 9,404 | 2,837 | — |
+| Train | Passing | 116 | 1,827,076 | 12,772 | 6,382 | 2,829 | 4,612 (3,801) |
+| Validation | Before mask | 24 | 448,003 | 2,536 | 1,391 | 641 | — |
+| Validation | Passing | 24 | 447,158 | 2,520 | 1,379 | 636 | 1,263 (748) |
+| Spanish GP holdout | Before mask | 6 | 79,693 | 638 | 301 | 159 | — |
+| Spanish GP holdout | Passing | 6 | 79,584 | 604 | 301 | 159 | 12 (2) |
+| Test (locked) | Committed | 24 | 461,074 | — | — | — | — |
+
+A battle counts once if any window survives in that population. An overtake battle has at least one such window labelled overtake. A covered clean pass is a distinct loop-confirmed reversal with one hysteresis crossing in the original follower–leader pair’s 8 s future. Train loses one entire race, the 2018 United States GP. [Per-race counts](artifacts/measurement_audit/per_race.csv) · [Split totals](artifacts/measurement_audit/per_split.csv)
+
+After the mask, 5,887 windows had a car whose speed integral exceeded 80 m while recorded progress was below 20% of that distance. Among the 112,748 scored 2024 windows, 327 met the rule, including 193 of 2,610 labelled overtakes. Excluding them moved the follower→leader race-weighted SlipstreamFlow fair Energy Score contrast (summary minus actual history) from +0.00585 to +0.00588. Overtake average precision against stored labels rose 2.71–3.22 percentage points across the three actual-history families. [Sensitivity results](artifacts/measurement_audit/validation_sensitivity.json)
+
+With cached sessions and per-race tensors, run `python -m scripts.audit_window_quality 2020_Austrian --dataset full` for a race’s counts. Reproduce the figure’s measurements with `python -m scripts.audit_measurement_coverage 2018_AbuDhabi 2019_AbuDhabi 2020_AbuDhabi 2021_AbuDhabi 2022_AbuDhabi 2024_Monaco`.
+
 ## 3. Stage 2: dataset, splits, leakage test and placebo (`run_stage2_placebo_check.py`, `run_stage2b_placebo_v2.py`)
 
 * **Splits:** chronological by race (2023 / 2024 / 2025), grouped by `(race_id, battle_id)`.
@@ -355,6 +379,84 @@ The 12 v0 runs are archived as `runs/full_v0_dirty`, and the 78-run grid was rel
 
 **Locked-test machinery.** `scripts/score_test.py` and `scripts/analyze_test.py` were validated
 end to end on pilot validation data, never on test.
+
+**Final validation results (2024; 3 seeds; fair energy score, lower = better).**
+Two v1 problems were found and fixed first; the 50 affected runs are archived as
+`runs/full_v1_superseded`:
+* SlipstreamFlow's bf16 gradients exploded at scale (norm up to 1e18). Fixed with QK-norm
+  attention, fp32 and lr 1e-4; gradient norms now have median 0.7 and max 33.
+* Placebo and ghost substitutions had also overwritten the conditioning set. The initial gap,
+  closing speed and track anchoring now always come from the actual pair.
+
+| family | F→L rival | F→L summary | L→F rival | L→F summary | spread/skill |
+|---|---|---|---|---|---|
+| SlipstreamFlow | **0.275** | 0.285 | **0.254** | 0.260 | 1.0–1.1 |
+| ST-GNN-SSM | 0.295 | 0.281 | 0.271 | 0.268 | 1.2–1.5 |
+| Kin-XGBoost | 0.364 | 0.364 | 0.346 | 0.347 | 1.6 |
+
+* **Refit placebo (F→L, seed 0, 10 donor refits).** The actual rival ranks 4th of 11
+  (SlipstreamFlow), 6th of 11 (SSM) and 6th of 11 (Kin-XGBoost). Placebo substitutes alone
+  beat summary-only for SlipstreamFlow by about 2.5%.
+* **Ghost car (ghost subset).** The ghost's history helps SlipstreamFlow (+2.1%) and
+  Kin-XGBoost (+1.8%) at least as much as the rival's (−0.9% and −0.5%).
+* **Reading.** The validation "rival gain" is mostly shared context, not interaction.
+  Duel-outcome prediction still benefits from rival history (Kin-XGBoost log loss 0.937 vs
+  0.955; base rate 1.106).
+* **Clipping (Takáč).** Clipped SlipstreamFlow 0.275 ± 0.005 against unclipped 0.283 ± 0.006
+  (3 seeds each).
+* **Locked test.** Pending team confirmation of `PREREGISTRATION.md`.
+
+### 7c. Validation re-scored with the fixed scorer (2024, 23 Nov 2026)
+
+All 78 runs were re-scored on 2024 validation with `scripts.score_test --split val --diagnostics
+--quantiles`, after the scorer fixes in PR #29 (outcome labels) and PR #30 (scalers). The protocol
+was the pre-registered test protocol: every 4th window inside each battle, 112,748 windows, 24
+races. The 2025 test was not touched. Results: `artifacts/test_eval/full/val_summary.md` and
+`artifacts/test_eval/full/analysis_val.json`.
+
+| model, follower → leader (mean of 3 seeds) | energy score | 80% interval coverage* | outcome log loss | speed W1 (m/s) | braking-lag W1 (s) | diversity | novelty ratio |
+|---|---|---|---|---|---|---|---|
+| SlipstreamFlow, rival | 0.279 | 0.59 | 1.030 | 0.22 | 0.09 | 0.31 | 1.02 |
+| SlipstreamFlow, summary only | 0.285 | 0.55 | – | 0.27 | – | 0.29 | 1.00 |
+| ST-GNN-SSM, rival | 0.298 | 0.72 | 1.021 | 0.20 | 0.17 | 0.49 | 1.06 |
+| ST-GNN-SSM, summary only | 0.285 | 0.72 | – | 0.21 | – | 0.45 | 1.05 |
+| Kin-XGBoost, rival | 0.369 | 0.72 | 0.934 | 0.26 | – | 0.69 | 1.31 |
+| Kin-XGBoost, summary only | 0.368 | 0.72 | 0.954 | 0.26 | – | 0.69 | 1.31 |
+
+\* With 20 samples and interpolated 10% and 90% quantiles, a perfectly calibrated model covers about
+72%, not 80%. Base-rate log loss on these windows: 1.123.
+
+* **Absolute scores** run 4–7% above the training-time validation scores, because thinning keeps the
+  first window of every battle and so over-represents short encounters. Comparisons between models
+  are unaffected.
+* **Duel outcomes (#9).** After the PR #29 label fix, both neural models beat the base rate (log loss
+  1.02–1.03 vs 1.12). Kin-XGBoost's direct classifier is best (0.93).
+* **Calibration (#8).** Kin-XGBoost and ST-GNN-SSM (follower → leader) reach the calibrated 72%;
+  SlipstreamFlow's 8 s intervals are too narrow (55–59%).
+* **Generated sequences (#6).**
+  * Marginal speeds are realistic: Wasserstein distance 0.2–0.3 m/s.
+  * SlipstreamFlow times braking best relative to the rival: 0.07–0.09 s.
+  * No sign of memorisation: the neural models' samples are about as far from training futures as
+    real held-out futures are (novelty ratio 1.00–1.06).
+  * Kin-XGBoost's resampled errors are the most diverse and the least realistic (ratio 1.31).
+* **The pre-registered analysis, run on validation** (exploratory, because validation also chose the
+  model):
+  * **Primary contrast**, SlipstreamFlow follower → leader: +2.3% (95% CI −0.1% to +5.5%, one-sided
+    p = 0.058, 24 race clusters). With battles as clusters it would be p = 0.00005, which shows why
+    race clustering matters.
+  * **Refit placebo:** the actual rival beats its 10 matched substitutes for SlipstreamFlow (+2.1%,
+    p = 0.012), and for ST-GNN-SSM (+1.3%, p = 0.10); Kin-XGBoost shows nothing (−0.2%).
+  * **Ghost car** (seed 0, 94,684 windows): it helps SlipstreamFlow more than the rival does (+2.8% vs
+    +1.3%), so the rule still reads this as shared context. ST-GNN-SSM's ghost anomaly persists
+    (−18.8%, #10).
+  * **Signatures:** the gain concentrates where a braking zone is ahead (+3.9% vs +1.1%). The two
+    directions are similar (follower → leader +2.3%, leader → follower +2.0%).
+  * **Secondary contrasts** (Holm): SlipstreamFlow leader → follower +2.0% (p = 0.02); Kin-XGBoost
+    leader → follower +1.1% (p < 0.001); ST-GNN-SSM is worse with the rival in both directions.
+* **Reading.** With all windows there is a first sign of rival-specific information for
+  SlipstreamFlow: beyond matched substitutes, and concentrated in braking zones. But a
+  non-interacting car ahead still helps more, and the primary contrast is just short of
+  significance. The locked 2025 test decides.
 
 ## 8. Reproduce
 

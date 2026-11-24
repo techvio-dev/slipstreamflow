@@ -22,22 +22,20 @@ from src.eval.metrics import (brier_score, energy_score, multiclass_log_loss, pr
 from src.models.common import H, make_view
 
 
-def evaluate(smp, joint, probs, V, Vtr, prep, direction) -> dict:
-    from scripts.run_stage4_smoke_train import labels_from_joint
+def evaluate(smp, joint, probs, V, Vtr, prep, direction, data, indices) -> dict:
+    from scripts.run_stage4_smoke_train import labels_from_windows
     es = energy_score(smp, V.y_ego, scale=prep.y_scale)
     out = {"energy_score_fair": float(es.mean()), "energy_score_se": float(es.std() / np.sqrt(len(es))),
            "mae_median_8s_m": float(np.median(np.abs(np.median(smp[..., -1], 1) - V.y_ego[:, -1]))),
            "spread_skill_8s": float(np.median(smp[..., -1].std(1)) /
                                     max(np.median(np.abs(smp[..., -1].mean(1) - V.y_ego[:, -1])), 1e-6))}
     base = np.bincount(Vtr.label[Vtr.label >= 0], minlength=4) / max((Vtr.label >= 0).sum(), 1)
-    gap0 = V.riv_seq[:, -1, 0] * (-1 if direction == "F2L" else 1)
     if joint is not None:
         X = np.concatenate([joint[..., 0] / prep.y_scale, (joint[..., 1] - joint[..., 0]) / 10.0], -1)
         Y = np.concatenate([V.y_ego / prep.y_scale, (V.y_riv - V.y_ego) / 10.0], -1)
         out["variogram_joint_fair"] = float(variogram_score(X, Y, p=0.5, weights=variogram_weights(H, 2, max_lag=10)).mean())
-        vfe = V.ego_seq[:, -1, 0] if direction == "L2F" else V.ego_seq[:, -1, 0] + V.riv_seq[:, -1, 1]
-        probs = probs_from_samples(labels_from_joint(joint[..., 0], joint[..., 1], gap0, vfe,
-                                                     ego_is_leader=direction == "F2L"), 4, prior=base)
+        labels = labels_from_windows(joint[..., 0], joint[..., 1], data, indices, direction)
+        probs = probs_from_samples(labels, 4, prior=base)
     if probs is not None:
         ok = V.label >= 0
         out["log_loss_4c"] = multiclass_log_loss(probs[ok], V.label[ok])
@@ -54,17 +52,19 @@ def restrict(D: dict, m: np.ndarray) -> dict:
 
 def with_ghost(D: dict, rival_idx: int) -> dict:
     """Negative control: the rival's 4 s history is replaced by the same-lap car 4-15 s ahead
-    (drives the same corners, cannot interact with the ego). Targets stay real."""
+    (drives the same corners, cannot interact with the ego). Initial geometry stays real."""
     D = dict(D)
-    pre = D["pre"].copy()
-    pre[:, rival_idx] = D["ghost"]
-    D["pre"] = pre
+    sub = D["pre"].copy()
+    sub[:, rival_idx] = D["ghost"]
+    D["pre_riv"] = sub
     return D
 
 
-def with_placebo(D: dict, data: str, split: str, rival_idx: int, k: int) -> dict:
-    """Refit-placebo (CRT): rival history := k-th conditional-permutation donor (ego-history
-    matched, transplanted relative to the ego). Donors are cached per split and role."""
+def with_placebo(D: dict, data: str, split: str, rival_idx: int, k: int, q: np.ndarray | None = None) -> dict:
+    """Refit-placebo (CRT): rival HISTORY := k-th conditional-permutation donor (ego-history
+    matched, transplanted relative to the ego); the conditioning set stays the actual pair's.
+    Donors are cached per split/role and index the FULL split, so call this before filtering;
+    windows that are invalid themselves or whose donor is invalid are dropped (q = validity)."""
     from src.stats.placebo import match_substitutes_v2
     cache = CACHE / "dataset" / data / f"donors_{split}_rival{rival_idx}.npy"
     meta, pre = D["meta"], D["pre"]
@@ -75,14 +75,17 @@ def with_placebo(D: dict, data: str, split: str, rival_idx: int, k: int) -> dict
         np.save(cache, idx)
     donor = idx[:, k]
     ok = donor >= 0
+    dsafe = np.where(ok, donor, 0)
+    if q is not None:
+        ok &= q & q[dsafe]
     ego = 1 - rival_idx
     new = pre.copy()
-    d = pre[np.where(ok, donor, 0)]
+    d = pre[dsafe]
     new[:, rival_idx, :, 0] = pre[:, ego, :, 0] + (d[:, rival_idx, :, 0] - d[:, ego, :, 0])
     new[:, rival_idx, :, 1] = pre[:, ego, :, 1] + (d[:, rival_idx, :, 1] - d[:, ego, :, 1])
     new[:, rival_idx, :, 2:] = d[:, rival_idx, :, 2:]
     D = dict(D)
-    D["pre"] = new
+    D["pre_riv"] = new
     return restrict(D, ok)
 
 
@@ -118,28 +121,18 @@ def main():
     Dva = DS.load(CACHE / "dataset" / a.data / "val")
     qtr, qva = DS.quality_mask(Dtr), DS.quality_mask(Dva)
     qual = {"train_excluded": int((~qtr).sum()), "val_excluded": int((~qva).sum())}
+    if a.ghost and a.placebo >= 0:
+        raise ValueError("--ghost and --placebo both substitute rival history and cannot be combined")
+    rival_idx = 1 if a.direction == "F2L" else 0
     if a.placebo >= 0:   # donor caches index the FULL split: substitute first, filter after
-        pass
+        Dtr = with_placebo(Dtr, a.data, "train", rival_idx, a.placebo, q=qtr)
+        Dva = with_placebo(Dva, a.data, "val", rival_idx, a.placebo, q=qva)
     else:
         Dtr, Dva = restrict(Dtr, qtr), restrict(Dva, qva)
     if a.subset == "ghost" or a.ghost:
         Dtr, Dva = restrict(Dtr, Dtr["meta"]["has_ghost"].to_numpy()), restrict(Dva, Dva["meta"]["has_ghost"].to_numpy())
-    rival_idx = 1 if a.direction == "F2L" else 0
     if a.ghost:
         Dtr, Dva = with_ghost(Dtr, rival_idx), with_ghost(Dva, rival_idx)
-    if a.placebo >= 0:
-        for nm, q in (("train", qtr), ("val", qva)):
-            Dx = Dtr if nm == "train" else Dva
-            Dx = dict(Dx)
-            Dx["meta"] = Dx["meta"].copy()
-            Dx["meta"]["_q"] = q
-            Dx = with_placebo(Dx, a.data, nm, rival_idx, a.placebo)
-            # drop windows that are invalid themselves OR whose donor is invalid
-            Dx = restrict(Dx, Dx["meta"]["_q"].to_numpy() & DS.quality_mask(Dx))
-            if nm == "train":
-                Dtr = Dx
-            else:
-                Dva = Dx
     Vtr, Vva = make_view(Dtr, a.direction), make_view(Dva, a.direction)
     rng = np.random.default_rng(1234)
     sel = np.sort(rng.choice(len(Vva), min(a.n_val_eval, len(Vva)), replace=False))
@@ -159,7 +152,7 @@ def main():
         with open(ck_dir / f"{name}.pkl", "wb") as fh:
             pickle.dump(m, fh)
         smp = m.sample(Vsel, K=a.K, seed=a.seed)
-        rec["val"] = evaluate(smp, None, m.predict_proba(Vsel), Vsel, Vtr, prep, a.direction)
+        rec["val"] = evaluate(smp, None, m.predict_proba(Vsel), Vsel, Vtr, prep, a.direction, Dva, sel)
     else:
         import torch
         from src.models.train_nn import timed_sampling, train
@@ -180,7 +173,7 @@ def main():
             from src.models.slipstream_flow import SlipstreamFlow
             model = SlipstreamFlow(d_ctx=d_ctx, d=192, layers=6, enc_layers=3, use_rival=use_rival,
                                    n_out=2 if use_rival else 1)
-            lossf, lr, amp = (lambda mm, b: mm.loss(b)), 2e-4, True
+            lossf, lr, amp = (lambda mm, b: mm.loss(b)), 1e-4, False   # fp32: bf16 diverged at scale
             res_mu = torch.tensor(prep.res_mu, dtype=torch.float32, device=dev)
             res_sd = torch.tensor(prep.res_sd, dtype=torch.float32, device=dev)
 
@@ -227,13 +220,14 @@ def main():
             sm, _ = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
             sm = sm[..., 0] if sm.ndim == 4 else sm
             temps[T] = float(energy_score(sm, Vsel.y_ego, scale=prep.y_scale).mean())
-        state["temp"] = min(temps, key=temps.get)
+        finite_temps = {T: v for T, v in temps.items() if np.isfinite(v)}
+        state["temp"] = min(finite_temps, key=finite_temps.get) if finite_temps else 1.0
         rec["temperature"] = {"selected": state["temp"], "val_es_by_temp": temps}
         smp, timing = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
         rec["sampling"] = timing
         joint = smp if smp.ndim == 4 else None
         smp = smp[..., 0] if smp.ndim == 4 else smp
-        rec["val"] = evaluate(smp, joint, None, Vsel, Vtr, prep, a.direction)
+        rec["val"] = evaluate(smp, joint, None, Vsel, Vtr, prep, a.direction, Dva, sel)
     rec["wall_s"] = round(time.time() - t_all, 1)
     (out_dir / f"{name}.json").write_text(json.dumps(rec, indent=1, default=float))
     print(json.dumps({"run": name, "val": rec["val"], "wall_s": rec["wall_s"]}, default=float))

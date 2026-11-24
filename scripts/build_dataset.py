@@ -64,11 +64,13 @@ if __name__ == "__main__":
                  if e.split == sp and (root / "races" / e.race_id / "tensors.npz").exists()]
         if parts:
             DS.save(DS.concat(parts), root / sp)
+    df_rows = pd.DataFrame(rows)
+    wbs = (df_rows.groupby("split")["windows"].sum().to_dict()
+           if ("split" in df_rows.columns and "windows" in df_rows.columns) else {})
     summ = {"events": a.events, "n_races": len(evs), "errors": [r for r in rows if "error" in r],
-            "windows_by_split": pd.DataFrame(rows).groupby("split")["windows"].sum().to_dict(),
+            "windows_by_split": wbs,
             "wall_s": round(time.time() - t, 1)}
     out = ART / ("full" if a.events == "full" else "stage2_placebo")
     out.mkdir(parents=True, exist_ok=True)
     (out / f"dataset_build_{a.events}.json").write_text(json.dumps({**summ, "rows": rows}, indent=1, default=str))
     print(json.dumps(summ, default=str))
-    np.random.seed(0)

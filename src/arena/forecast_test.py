@@ -99,15 +99,20 @@ class RidgeGauss:
         # cross-fitted residual covariance (2 folds by group) to avoid optimism of the larger model
         ug = np.unique(groups)
         rng = np.random.default_rng(seed)
-        fold = dict(zip(ug, rng.integers(0, 2, len(ug))))
-        f = np.array([fold[g] for g in groups])
-        R = np.zeros_like(Y)
-        for k in (0, 1):
-            tr, te = f != k, f == k
-            mu, sd = X[tr].mean(0), X[tr].std(0) + 1e-6
-            Zt = (X[tr] - mu) / sd
-            Bk = np.linalg.solve(Zt.T @ Zt + self.alpha * np.eye(Zt.shape[1]), Zt.T @ (Y[tr] - Y[tr].mean(0)))
-            R[te] = Y[te] - (((X[te] - mu) / sd) @ Bk + Y[tr].mean(0))
+        if len(ug) < 2:
+            R = Y - (Z @ self.B + self.ym)
+        else:
+            fold = dict(zip(ug, rng.integers(0, 2, len(ug))))   # same draw as the reported arena runs
+            f = np.array([fold[g] for g in groups])
+            if f.min() == f.max():                              # degenerate draw (tiny inputs only)
+                f = np.searchsorted(ug, groups) % 2
+            R = np.zeros_like(Y)
+            for k in (0, 1):
+                tr, te = f != k, f == k
+                mu, sd = X[tr].mean(0), X[tr].std(0) + 1e-6
+                Zt = (X[tr] - mu) / sd
+                Bk = np.linalg.solve(Zt.T @ Zt + self.alpha * np.eye(Zt.shape[1]), Zt.T @ (Y[tr] - Y[tr].mean(0)))
+                R[te] = Y[te] - (((X[te] - mu) / sd) @ Bk + Y[tr].mean(0))
         self.C = np.linalg.cholesky(np.cov(R.T) + 1e-6 * np.eye(Y.shape[1]))
         return self
 
@@ -173,6 +178,7 @@ def substitute(W: dict, idx: np.ndarray, donor: np.ndarray, ego: int) -> dict:
     pre[:, rival, :, 0] = pre[:, ego, :, 0] + rel_s
     pre[:, rival, :, 1] = pre[:, ego, :, 1] + rel_v
     pre[:, rival, :, 2:] = d[:, rival, :, 2:]
+    # Keep cached features as before: dropping them changes the reported arena placebo results.
     out = {k: (v[idx] if isinstance(v, np.ndarray) and len(v) == len(W["pre"]) else v) for k, v in W.items()}
     out["pre"] = pre
     return out

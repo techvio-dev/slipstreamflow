@@ -1,0 +1,17 @@
+{
+ "run": "kinxgb_summary_F2L_s0",
+ "split": "val",
+ "windows": 112748,
+ "speed_w1_mps": 0.2573569875251033,
+ "speed_js_bits": 0.0018493503341991582,
+ "backward_step_share": 0.00037217215974267095,
+ "diversity_median": 0.6921294706344023,
+ "nearest_train_samples": 0.15739914187308787,
+ "nearest_train_real": 0.12065099065153245,
+ "nearest_train_ratio": 1.3045822584888047,
+ "braking_onset_w1_s": 0.062175259427644146,
+ "braking_share": {
+  "samples": 0.7643860644978181,
+  "real": 0.720110334551389
+ }
+}

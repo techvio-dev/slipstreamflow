@@ -45,37 +45,57 @@ def openf1_raw_audit(api: OpenF1, ev, sess: dict, G: dict, max_drivers: int = 20
         td = tel[tel["Driver"] == drv].sort_values("SessionTime").drop_duplicates("SessionTime")
         td = td[raw_car_mask(td)]
         tt = td["SessionTime"].to_numpy()
-        j = np.clip(np.searchsorted(tt, tcar), 1, len(tt) - 1)
-        jn = np.where(np.abs(tt[j] - tcar) < np.abs(tt[j - 1] - tcar), j, j - 1)
+        if len(tt) == 0:
+            continue
+        if len(tt) == 1:
+            jn = np.zeros(len(tcar), dtype=int)
+        else:
+            j = np.clip(np.searchsorted(tt, tcar), 1, len(tt) - 1)
+            jn = np.where(np.abs(tt[j] - tcar) < np.abs(tt[j - 1] - tcar), j, j - 1)
         dt = tcar - tt[jn]
         clock.append(dt)
         exact = np.abs(dt) < 2e-3
         spd.append(car["speed"].to_numpy()[exact] - td["Speed"].to_numpy()[jn][exact])
-    dl, dc = np.concatenate(dts_loc), np.concatenate(dts_car)
-    clock, spd = np.concatenate(clock), np.concatenate(spd)
+    dl = np.concatenate(dts_loc) if dts_loc else np.array([], float)
+    dc = np.concatenate(dts_car) if dts_car else np.array([], float)
+    clock = np.concatenate(clock) if clock else np.array([], float)
+    spd = np.concatenate(spd) if spd else np.array([], float)
 
     def sync(times):
-        ks = list(times)
+        ks = [k for k, v in times.items() if len(v) > 0]
+        if len(ks) < 2:
+            return {}
         rng = np.random.default_rng(0)
         o = []
         for _ in range(60):
             a, b = rng.choice(len(ks), 2, replace=False)
             ta, tb = times[ks[a]], times[ks[b]]
-            j = np.clip(np.searchsorted(tb, ta), 1, len(tb) - 1)
-            o.append(np.minimum(np.abs(tb[j] - ta), np.abs(tb[j - 1] - ta)))
-        o = np.concatenate(o)
+            if len(tb) == 1:
+                o.append(np.abs(tb[0] - ta))
+            else:
+                j = np.clip(np.searchsorted(tb, ta), 1, len(tb) - 1)
+                o.append(np.minimum(np.abs(tb[j] - ta), np.abs(tb[j - 1] - ta)))
+        o = np.concatenate(o) if o else np.array([], float)
         o = o[o < 1]
+        if len(o) == 0:
+            return {}
         return {"frac_sync_lt_1ms": float(np.mean(o < 1e-3)), "median_ms": 1e3 * float(np.median(o)),
                 "p90_ms": 1e3 * float(np.quantile(o, 0.9))}
 
+    def _dt_stats(d):
+        if len(d) == 0:
+            return {}
+        med = float(np.median(d))
+        return {"median_s": med, "hz": float(1 / med) if med > 0 else float("nan"),
+                "p95_s": float(np.quantile(d, 0.95)), "frac_gt_1s": float(np.mean(d > 1))}
+
     res = {"session_key": sk,
-           "location_dt": {"median_s": float(np.median(dl)), "hz": float(1 / np.median(dl)),
-                           "p95_s": float(np.quantile(dl, 0.95)), "frac_gt_1s": float(np.mean(dl > 1))},
-           "car_dt": {"median_s": float(np.median(dc)), "hz": float(1 / np.median(dc)),
-                      "p95_s": float(np.quantile(dc, 0.95)), "frac_gt_1s": float(np.mean(dc > 1))},
+           "location_dt": _dt_stats(dl),
+           "car_dt": _dt_stats(dc),
            "intercar_location_offsets": sync(loc_t), "intercar_car_offsets": sync(car_t),
-           "openf1_vs_tif1_clock": {"frac_exact_ts_match": float(np.mean(np.abs(clock) < 2e-3)),
-                                    "median_abs_ms": 1e3 * float(np.median(np.abs(clock)))},
+           "openf1_vs_tif1_clock": ({"frac_exact_ts_match": float(np.mean(np.abs(clock) < 2e-3)),
+                                     "median_abs_ms": 1e3 * float(np.median(np.abs(clock)))}
+                                    if len(clock) else {}),
            "openf1_vs_tif1_speed_at_exact_ts": robust(spd)}
     # ----- official intervals vs our position-derived time gap
     iv = openf1_table(api, sk, "intervals")
@@ -85,7 +105,6 @@ def openf1_raw_audit(api: OpenF1, ev, sess: dict, G: dict, max_drivers: int = 20
     di = {d: i for i, d in enumerate(G["drivers"])}
     S, t = G["S"], G["t"]
     order = np.argsort(-np.nan_to_num(S, nan=-1e15), axis=0)
-    best = None
     lags = np.arange(-6.0, 6.01, 0.25)
     pairs = []
     for r in iv.itertuples():

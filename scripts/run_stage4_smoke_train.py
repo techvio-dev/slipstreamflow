@@ -19,6 +19,7 @@ import numpy as np
 
 from src.config import ART, CACHE, DT
 from src.data import dataset as DS
+from src.data.encounters import DELTA_TAU, SUSTAIN
 from src.eval.metrics import (brier_score, energy_score, multiclass_log_loss, probs_from_samples,
                               variogram_score, variogram_weights)
 from src.models.common import H, make_view
@@ -27,19 +28,68 @@ OUT = ART / "stage4_smoke"
 OUT.mkdir(parents=True, exist_ok=True)
 
 
-def labels_from_joint(ego, riv, gap0_lf, v_f_end, ego_is_leader=True, delta=0.10, sustain=4):
-    """4-class outcome per sample from sampled leader/follower progress (approximate tau)."""
+def labels_from_joint(ego, riv, gap0_lf, v_f_end, ego_is_leader=True,
+                      delta=DELTA_TAU, sustain=SUSTAIN, *, leader_prefix=None, tau0_s=None):
+    """4-class outcome from leader/follower progress, sampled or deterministic.
+
+    ``ego`` and ``riv`` may be either one true future trajectory per window with shape
+    ``(N, H)`` or sampled trajectories with shape ``(N, K, H)``.  The returned labels then
+    have shape ``(N,)`` or ``(N, K)`` respectively.  Progress is measured from t0, while
+    ``gap0_lf`` is the positive leader-minus-follower gap at t0.
+    """
     lead, fol = (ego, riv) if ego_is_leader else (riv, ego)
-    g = gap0_lf[:, None, None] + lead - fol                      # (N, K, H) leader - follower
-    tau0 = gap0_lf / np.maximum(v_f_end, 1.0)
-    vF = np.maximum(np.diff(fol, axis=-1)[..., -4:].mean(-1) / DT, 1.0)
-    tau_end = g[..., -1] / vF
-    lab = np.zeros(g.shape[:2], int)
-    lab[(tau_end <= tau0[:, None] - delta)] = 2
-    lab[(tau_end >= tau0[:, None] + delta)] = 3
+    lead, fol = np.asarray(lead), np.asarray(fol)
+    if lead.shape != fol.shape or lead.ndim not in (2, 3):
+        raise ValueError("ego and riv must both have shape (N, H) or (N, K, H)")
+    gap0_lf = np.asarray(gap0_lf)
+    v_f_end = np.asarray(v_f_end)
+    if gap0_lf.shape != (len(lead),) or v_f_end.shape != (len(lead),):
+        raise ValueError("gap0_lf and v_f_end must have shape (N,)")
+    if not 1 <= sustain <= lead.shape[-1]:
+        raise ValueError("sustain must be between 1 and H")
+    sample_broadcast = (len(lead),) + (1,) * (lead.ndim - 1)
+    g = gap0_lf.reshape(sample_broadcast) + lead - fol          # leader - follower
+    if leader_prefix is None and tau0_s is None:
+        # Compatibility for historical pilot callers that only have anchor summaries.
+        tau0 = (gap0_lf / np.maximum(v_f_end, 1.0)).reshape(sample_broadcast[:-1])
+        v_f = np.maximum(np.diff(fol, axis=-1, prepend=0)[..., -4:].mean(-1) / DT, 1.0)
+        tau_end = g[..., -1] / v_f
+    else:
+        prefix, tau0 = np.asarray(leader_prefix), np.asarray(tau0_s)
+        if prefix.ndim != 2 or len(prefix) != len(lead) or prefix.shape[1] < 1 or tau0.shape != (len(lead),):
+            raise ValueError("leader_prefix must be (N, P) and tau0_s must be (N,)")
+        prefix = prefix - prefix[:, -1:]
+        prefix = prefix.reshape(sample_broadcast[:-1] + (prefix.shape[1],))
+        path = np.maximum.accumulate(np.concatenate([
+            np.broadcast_to(prefix, lead.shape[:-1] + (prefix.shape[-1],)), lead
+        ], axis=-1), axis=-1)
+        target = fol[..., -1] - gap0_lf.reshape(sample_broadcast[:-1])
+        # Invert the leader's position, as the encounter labels do. A query outside the
+        # supplied history clips to its endpoints. Passes are classified by signed gap below.
+        reached = path >= target[..., None]
+        hi = np.where(reached.any(axis=-1), reached.argmax(axis=-1), path.shape[-1] - 1)
+        lo = np.maximum(hi - 1, 0)
+        low = np.take_along_axis(path, lo[..., None], axis=-1)[..., 0]
+        high = np.take_along_axis(path, hi[..., None], axis=-1)[..., 0]
+        fraction = np.divide(target - low, high - low, out=np.zeros_like(target, dtype=float), where=high > low)
+        tau_end = (path.shape[-1] - 1 - lo - np.clip(fraction, 0, 1)) * DT
+        tau0 = tau0.reshape(sample_broadcast[:-1])
+    lab = np.zeros(g.shape[:-1], int)
+    lab[(tau_end <= tau0 - delta)] = 2
+    lab[(tau_end >= tau0 + delta)] = 3
     lab[g[..., -1] <= 0] = 2
     lab[(g[..., -sustain:] < 0).all(-1)] = 1
     return lab
+
+
+
+def labels_from_windows(ego, rival, data, indices, direction):
+    """Use actual causal anchor geometry even when model inputs use a substitute rival."""
+    pre = data["pre"][indices]
+    gap = pre[:, 0, -1, 0] - pre[:, 1, -1, 0]
+    tau0 = data["meta"]["tau0"].to_numpy()[indices]
+    return labels_from_joint(ego, rival, gap, pre[:, 1, -1, 1], ego_is_leader=direction == "F2L",
+                             leader_prefix=pre[:, 0, :, 0], tau0_s=tau0)
 
 
 def main():
@@ -141,7 +191,6 @@ def main():
     sp = smp[..., -1].std(1)
     err = np.abs(smp[..., -1].mean(1) - Vev.y_ego[:, -1])
     rec["eval"]["spread_skill_8s"] = float(np.median(sp) / max(np.median(err), 1e-6))
-    gap0 = (Vev.riv_seq[:, -1, 0] * (-1 if a.direction == "F2L" else 1))   # leader - follower at t0
     if joint is not None:
         gsamp = joint[..., 1] - joint[..., 0]                              # rival - ego progress
         gtrue = Vev.y_riv - Vev.y_ego
@@ -149,8 +198,7 @@ def main():
         X = np.concatenate([joint[..., 0] / prep.y_scale, gsamp / 10.0], -1)
         Y = np.concatenate([Vev.y_ego / prep.y_scale, gtrue / 10.0], -1)
         rec["eval"]["variogram_joint_fair"] = float(variogram_score(X, Y, p=0.5, weights=Wv).mean())
-        vfe = Vev.ego_seq[:, -1, 0] if a.direction == "L2F" else Vev.ego_seq[:, -1, 0] + Vev.riv_seq[:, -1, 1]
-        labs = labels_from_joint(joint[..., 0], joint[..., 1], gap0, vfe, ego_is_leader=a.direction == "F2L")
+        labs = labels_from_windows(joint[..., 0], joint[..., 1], Dva, ev, a.direction)
         base = np.bincount(Vtr.label[Vtr.label >= 0], minlength=4) / max((Vtr.label >= 0).sum(), 1)
         probs = probs_from_samples(labs, 4, prior=base, alpha=1.0)
     if probs is not None:

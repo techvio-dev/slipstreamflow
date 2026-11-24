@@ -23,14 +23,34 @@ def timestep_embedding(t: torch.Tensor, dim: int) -> torch.Tensor:
     return torch.cat([torch.cos(a), torch.sin(a)], -1)
 
 
+class QKNormAttention(nn.Module):
+    """Multi-head attention with LayerNorm on queries and keys (QK-norm): bounds the attention
+    logits, the standard fix for logit blow-up / exploding gradients in diffusion transformers."""
+
+    def __init__(self, d: int, heads: int):
+        super().__init__()
+        self.h, self.dh = heads, d // heads
+        self.q, self.k, self.v, self.o = (nn.Linear(d, d) for _ in range(4))
+        self.qn, self.kn = nn.LayerNorm(self.dh), nn.LayerNorm(self.dh)
+
+    def forward(self, x, mem):
+        B, T, _ = x.shape
+        S = mem.shape[1]
+        q = self.qn(self.q(x).view(B, T, self.h, self.dh)).transpose(1, 2)
+        k = self.kn(self.k(mem).view(B, S, self.h, self.dh)).transpose(1, 2)
+        v = self.v(mem).view(B, S, self.h, self.dh).transpose(1, 2)
+        y = nn.functional.scaled_dot_product_attention(q, k, v)
+        return self.o(y.transpose(1, 2).reshape(B, T, -1))
+
+
 class DiTBlock(nn.Module):
     def __init__(self, d: int, heads: int = 4, bounded_conditioning: bool = False):
         super().__init__()
         self.bounded_conditioning = bounded_conditioning
         self.n1 = nn.LayerNorm(d, elementwise_affine=False)
-        self.att = nn.MultiheadAttention(d, heads, batch_first=True)
+        self.att = QKNormAttention(d, heads)
         self.n2 = nn.LayerNorm(d, elementwise_affine=False)
-        self.xatt = nn.MultiheadAttention(d, heads, batch_first=True)
+        self.xatt = QKNormAttention(d, heads)
         self.n3 = nn.LayerNorm(d, elementwise_affine=False)
         self.mlp = nn.Sequential(nn.Linear(d, 4 * d), nn.GELU(), nn.Linear(4 * d, d))
         self.ada = nn.Linear(d, 9 * d)
@@ -43,9 +63,9 @@ class DiTBlock(nn.Module):
             modulation = modulation.tanh()
         s1, b1, g1, s2, b2, g2, s3, b3, g3 = modulation[:, None].chunk(9, -1)
         h = self.n1(x) * (1 + s1) + b1
-        x = x + g1 * self.att(h, h, h, need_weights=False)[0]
+        x = x + g1 * self.att(h, h)
         h = self.n2(x) * (1 + s2) + b2
-        x = x + g2 * self.xatt(h, mem, mem, need_weights=False)[0]
+        x = x + g2 * self.xatt(h, mem)
         h = self.n3(x) * (1 + s3) + b3
         return x + g3 * self.mlp(h)
 

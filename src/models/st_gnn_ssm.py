@@ -148,11 +148,11 @@ class STGNNSSM(nn.Module):
             oe = self.head(ye)
             mu_e, sd_e, rho_e = oe[:, 0] + kin_inc[:, k], temp * oe[:, 1].clamp(-5, 3).exp(), torch.tanh(oe[:, 2])
             zs = torch.randn_like(mu_e)
-            inc_e = mu_e + sd_e * (rho_e * zs + torch.sqrt(1 - rho_e ** 2) * torch.randn_like(mu_e))
+            inc_e = mu_e + sd_e * (rho_e * zs + torch.sqrt((1 - rho_e ** 2).clamp(min=0.0)) * torch.randn_like(mu_e))
             if self.use_rival:
                 orr = self.head(yr)
                 mu_r, sd_r, rho_r = orr[:, 0] + kin_inc[:, k], temp * orr[:, 1].clamp(-5, 3).exp(), torch.tanh(orr[:, 2])
-                inc_r = mu_r + sd_r * (rho_r * zs + torch.sqrt(1 - rho_r ** 2) * torch.randn_like(mu_r))
+                inc_r = mu_r + sd_r * (rho_r * zs + torch.sqrt((1 - rho_r ** 2).clamp(min=0.0)) * torch.randn_like(mu_r))
             m_e = inc_e * inc_sd[k] + inc_mu[k]
             pos = pos + m_e
             out.append(pos)

@@ -1,0 +1,17 @@
+{
+ "run": "stgnn_summary_F2L_s2",
+ "split": "val",
+ "windows": 112748,
+ "speed_w1_mps": 0.19179233447365135,
+ "speed_js_bits": 0.0008078843676576283,
+ "backward_step_share": 0.00012461418384361586,
+ "diversity_median": 0.4545324832622248,
+ "nearest_train_samples": 0.12648561465610408,
+ "nearest_train_real": 0.12065099065153245,
+ "nearest_train_ratio": 1.0483595200757476,
+ "braking_onset_w1_s": 0.04971222897665935,
+ "braking_share": {
+  "samples": 0.725702451484727,
+  "real": 0.720110334551389
+ }
+}

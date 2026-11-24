@@ -55,12 +55,17 @@ class KinXGB:
         # out-of-fold residual trajectories (2 folds by battle) for the block sampler
         ug = np.unique(V.groups)
         rng = np.random.default_rng(self.seed)
-        f = dict(zip(ug, rng.integers(0, 2, len(ug))))
-        fold = np.array([f[g] for g in V.groups])
-        oof = np.zeros_like(R)
-        for k in (0, 1):
-            m = self._reg().fit(X[fold != k], Z[fold != k])
-            oof[fold == k] = R[fold == k] - self._decode(m.predict(X[fold == k]))
+        if len(ug) < 2:
+            oof = R - self._decode(self.reg.predict(X))
+        else:
+            f = dict(zip(ug, rng.integers(0, 2, len(ug))))      # same draw as the committed runs
+            fold = np.array([f[g] for g in V.groups])
+            if fold.min() == fold.max():                        # degenerate draw (tiny inputs only)
+                fold = np.searchsorted(ug, V.groups) % 2
+            oof = np.zeros_like(R)
+            for k in (0, 1):
+                m = self._reg().fit(X[fold != k], Z[fold != k])
+                oof[fold == k] = R[fold == k] - self._decode(m.predict(X[fold == k]))
         self.speed_edges = np.quantile(V.ego_seq[:, -1, 0], [0.2, 0.4, 0.6, 0.8])
         st = strata(V, self.speed_edges)
         self.bank = {s: oof[st == s] for s in np.unique(st)}

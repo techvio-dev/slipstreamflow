@@ -1,43 +1,178 @@
 # SlipstreamFlow: do Formula 1 rivals predict each other?
 
-This repository holds the reproducible code for the AI2210 project. It contains no raw data; every
-session is fetched at runtime and cached under `data_cache/`.
+Given 4 seconds of a close encounter between two Formula 1 cars, does the rival's recent history
+improve a probabilistic forecast of a car's own next 8 seconds? We test this beyond what circuit
+position, the initial gap and the closing speed already explain, and we check whether the test
+can tell real interaction apart from two cars reacting to the same corner.
 
-* **Data sources:**
-  * **tif1** (TracingInsights CDN), which serves the files FastF1 generates, for 2018 onward.
-    Since October 2026, FastF1's own download path needs an F1 TV login.
-  * **OpenF1** for 2023 onward.
-  * **TUMFTM** racetrack-database, used for the lateral audit.
-* **Pilot results:** `PILOT_REPORT.md`. Recommended changes: `amendments.md`.
-  Design critique: `docs/pilot_design_notes.md`.
-* **Constraint:** every model is trained from scratch. No pretrained weights, embeddings or
-  learned-model APIs are used.
+This is the AI2210 (Deep Learning & Neural Networks) project of team *Formula-minus-one*. The
+full plan is in [`proposal.txt`](proposal.txt).
 
-## Layout
+## Where things stand
+
+*As of 22 November 2026. The roadmap in [#26](https://github.com/techvio-dev/slipstreamflow/issues/26)
+has the current status.*
+
+- **Data.** 171 of the 173 races from 2018 to 2025 are in the dataset; two could not be used.
+- **Training.** All 78 full-study runs are finished: three model families, two directions,
+  three seeds, plus placebo and ghost-car controls.
+- **Validation (2024).** Fair energy score over 8 s, lower is better, mean of 3 seeds:
+
+  | Family | Follower → leader, with rival | Follower → leader, summary only |
+  |---|---|---|
+  | **SlipstreamFlow** (flow matching) | **0.275** | 0.285 |
+  | ST-GNN-SSM | 0.295 | 0.281 |
+  | Kin-XGBoost | 0.364 | 0.364 |
+
+- **What it means so far.** SlipstreamFlow is the best family. Most of its apparent "rival
+  gain" disappears against controls: matched placebo rivals help about as much, and a
+  non-interacting car further ahead helps at least as much. That points to shared track
+  context rather than interaction. Duel-outcome prediction still benefits from rival history.
+- **2025 test.** Locked until the team signs off on [`PREREGISTRATION.md`](PREREGISTRATION.md).
+
+The details are in [`PILOT_REPORT.md`](PILOT_REPORT.md) §7b.
+
+## Quick start
+
+You need Python 3.11, [`uv`](https://docs.astral.sh/uv/) and `make`. From the repository root:
+
+```bash
+make setup-hpc   # create .venv-hpc from the pinned lock
+make test        # run the unit tests
+make pilot-one   # fetch the 2023 Bahrain GP and build a one-race dataset
 ```
-src/data/    sources (tif1/OpenF1/TUMFTM), geometry, causal progress estimation, race grids,
-             prefix-only encounters, model tensors
-src/audit/   Step-0 measurement audit (timing-loop gap accuracy, resolvability, lateral, OpenF1)
-src/stats/   matched-opponent placebo (conditional permutation) + C2ST
-src/arena/   F1-CorridorArena (regimes A/B/C), calibration, directional forecasting tests
-src/eval/    frozen evaluator (fair energy score, variogram, log loss/Brier, diagnostics, inference)
-src/models/  Kin-XGBoost, ST-GNN-SSM (pure-PyTorch multiscale SSM), SlipstreamFlow (flow matching DiT)
-scripts/     stage runners (pilot), full-study ingestion/dataset/training/launch, cluster resume
-tests/       unit tests (python -m pytest -q tests/)
+
+`make pilot-one` caches its dataset under `data_cache/dataset/pilot_one/`. Both checks run on a
+CPU. Neither reads the locked test split or replaces a full-study dataset.
+
+Without `uv`, install `requirements.txt` into any Python 3.11 virtual environment and pass its
+interpreter:
+
+```bash
+make test pilot-one PYTHON=/path/to/venv/bin/python
+```
+
+## Data
+
+The repository contains no raw data. Every session is fetched at runtime and cached under
+`data_cache/`, or under `F1_CACHE` if you set it.
+
+| Source | Used for | Seasons |
+|---|---|---|
+| tif1 (TracingInsights CDN, serving FastF1's files) | Telemetry, timing, positions | 2018 onward |
+| OpenF1 | Cross-checks | 2023 onward |
+| TUMFTM racetrack-database | Lateral audit | — |
+
+FastF1's own download path needs an F1 TV login since October 2026, so we use tif1 instead.
+FastF1 is not needed for any check here.
+
+| Split | Seasons | Windows |
+|---|---|---|
+| Train | 2018–2023 | 1,842,028 |
+| Validation | 2024 | 448,003 |
+| Held-out circuit | Spanish GP, 2018–2023 | 79,693 |
+| Test (locked) | 2025 | 461,074 |
+
+**Constraint:** every model is trained from scratch. No pretrained weights, embeddings or
+learned-model APIs are used.
+
+## Repository layout
+
+```
+src/data/       sources (tif1, OpenF1, TUMFTM), geometry, causal progress estimation,
+                race grids, prefix-only encounters, model tensors
+src/audit/      Step-0 measurement audit: timing-loop gap accuracy, resolvability, lateral, OpenF1
+src/stats/      matched-opponent placebo (conditional permutation) and C2ST
+src/arena/      F1-CorridorArena simulator (regimes A/B/C), calibration, directional tests
+src/eval/       frozen evaluator: fair energy score, variogram, log loss and Brier, inference
+src/models/     Kin-XGBoost, ST-GNN-SSM (pure-PyTorch multiscale SSM), SlipstreamFlow (flow-matching DiT)
+scripts/        pilot stage runners, full-study ingestion, dataset, training, launch and scoring
+tests/          unit tests
+artifacts/      aggregate results (pilot metrics, full-study run summaries) and demo figures
+docs/           design notes and advisor reviews
 ```
 
 ## Environment
-Python 3.11. Install the packages in `requirements.txt`, then torch from the CUDA 12.8 wheel
-index (`pip install torch --index-url https://download.pytorch.org/whl/cu128`).
+
+`make setup-hpc` creates `.venv-hpc`. Its lock targets Python 3.11 on Linux x86-64 and pins
+PyTorch `2.11.0+cu128`, the build used by the GPU pilot.
+
+If the team provides a shared `dataset/full`, link or copy it into your own cache so that
+checkpoints and other writes stay private.
+
+To refresh the lock after changing dependencies:
+
+```bash
+uv pip compile --python-version 3.11 --python-platform x86_64-manylinux_2_28 \
+  --no-annotate requirements-hpc.in -o requirements-hpc.lock
+```
+
+The grid launcher below targets the NVIDIA cluster. Compare performance only within the same
+hardware and software environment.
 
 ## Reproduce the pilot
-See `PILOT_REPORT.md §8`.
 
-## Full study
+The pilot used 10 races from four circuits. Its stage-by-stage commands are in
+[`PILOT_REPORT.md`](PILOT_REPORT.md) §8.
+
+## Run the full study
+
+Follow the team's test-set and cluster access rules. The commands assume the repository and
+the dataset cache are visible to the training nodes. Skip ingestion and dataset building if the
+prepared `dataset/full` is already in your cache.
+
 ```bash
-python -m scripts.ingest_full --workers 3
-python -m scripts.build_dataset --events full --workers 32
-python -m scripts.launch_runs --data full --hours 3
+.venv-hpc/bin/python -m scripts.ingest_full --workers 3
+.venv-hpc/bin/python -m scripts.build_dataset --events full --workers 32
+.venv-hpc/bin/python -m scripts.precompute_donors --data full
+F1_PYTHON="$PWD/.venv-hpc/bin/python" .venv-hpc/bin/python -m scripts.launch_runs --data full --hours 3
 ```
-The launcher uses direct ssh to the idle GPUs on gpu-01 and gpu-02, plus one `ws-ia` workstation
-GPU through SLURM.
+
+The launcher uses direct ssh to the idle GPUs on gpu-01 and gpu-02, plus one `ws-ia`
+workstation GPU through Slurm. Checkpoints go to `data_cache/checkpoints/full/` and run
+summaries to `artifacts/runs/full/`.
+
+To score, pass the selected checkpoint names to `scripts.score_test`, then run
+`scripts.analyze_test` on the same split. Use `--split val` while developing.
+**Run `--split test` only after the lead unlocks 2025** under
+[`PREREGISTRATION.md`](PREREGISTRATION.md).
+
+## Demos
+
+![Pilot forecast of the lap 25 Bottas–Albon overtake at the 2024 Italian GP](artifacts/figures/img/demo_overtake.gif)
+
+*Lap 25 of the 2024 Italian GP: the 4 s approach, then SlipstreamFlow's sampled forecasts
+against what actually happened. Track-map clips:
+[4 s approach](artifacts/figures/img/monza_prefix.mp4) ·
+[8 s reveal](artifacts/figures/img/monza_reveal.mp4).*
+
+- [`artifacts/figures/monza_replay.html`](artifacts/figures/monza_replay.html): the 2024
+  Italian GP lap 25 duel between Bottas and Albon. It shows the 4 s approach, the 20 sampled
+  forecasts, and the 8 s that actually happened.
+- [`artifacts/figures/pilot_demos.html`](artifacts/figures/pilot_demos.html): pilot forecasts
+  for an overtake, a held attack and quiet following.
+
+Rebuild the figures with `python -m scripts.make_demo_figures`.
+
+**Demo site (campus network only):** <https://f1.mbzuai.wavew.sbs> hosts these two pages and
+the Monza 2020 onboard replays, where SlipstreamFlow forecasts Hamilton's passes on Pérez
+(lap 49) and Albon (lap 40) live. The onboard clips are F1 TV footage, so they stay on the site
+and are not committed to this repository.
+
+## Documents
+
+| File | Contents |
+|---|---|
+| [`proposal.txt`](proposal.txt) | Original project proposal |
+| [`PILOT_REPORT.md`](PILOT_REPORT.md) | Feasibility pilot and full-study validation results |
+| [`PREREGISTRATION.md`](PREREGISTRATION.md) | Analysis plan for the locked 2025 test (draft) |
+| [`amendments.md`](amendments.md) | Changes to the proposal recommended by the pilot |
+| [`docs/pilot_design_notes.md`](docs/pilot_design_notes.md) | Design critique of the pilot |
+
+## Contributing
+
+Work is tracked in GitHub issues under the roadmap
+[#26](https://github.com/techvio-dev/slipstreamflow/issues/26). Look for the existing issue
+before opening a new one, branch from the latest `origin/main`, and keep each pull request to
+one issue. Run `make test` before opening it. Keep raw telemetry, caches, credentials and
+model weights out of Git.
