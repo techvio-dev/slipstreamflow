@@ -156,6 +156,7 @@ def main():
     else:
         import torch
         from src.models.train_nn import timed_sampling, train
+        torch.manual_seed(a.seed)
         dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
         d_ctx = Vtr.ctx.shape[1]
         state = {"best": np.inf, "bad": 0, "curve": [], "t0": time.time(), "temp": 1.0}

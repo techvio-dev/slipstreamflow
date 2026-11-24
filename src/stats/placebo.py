@@ -157,7 +157,8 @@ def pair_repr(pre: np.ndarray, rival: int = 1) -> np.ndarray:
 
 
 def match_substitutes_v2(meta: pd.DataFrame, pre: np.ndarray, L_by_race: dict, M: int = 20,
-                         rival: int = 1, v_tol: float = 3.0) -> tuple[np.ndarray, np.ndarray]:
+                         rival: int = 1, v_tol: float = 3.0,
+                         disjoint_drivers: bool = False) -> tuple[np.ndarray, np.ndarray]:
     ego = 1 - rival
     phase_m = meta["s_phase"].to_numpy() * meta["race_id"].map(L_by_race).to_numpy()
     vhist = pre[:, ego, :, 1] / v_tol                       # full ego speed history
@@ -173,6 +174,8 @@ def match_substitutes_v2(meta: pd.DataFrame, pre: np.ndarray, L_by_race: dict, M
     riv_id = (meta["leader_id"] if rival == 0 else meta["follower_id"]).to_numpy()
     for c in np.unique(circ):
         ii = np.flatnonzero(circ == c)
+        if len(ii) < 2:
+            continue
         Lc = L_by_race[race[ii[0]]] / TOL["phase_m"]
         ph = phase_m[ii] / TOL["phase_m"]
         F = np.c_[np.cos(2 * np.pi * ph / Lc) * Lc / (2 * np.pi), np.sin(2 * np.pi * ph / Lc) * Lc / (2 * np.pi), Z0[ii]]
@@ -183,6 +186,9 @@ def match_substitutes_v2(meta: pd.DataFrame, pre: np.ndarray, L_by_race: dict, M
             cand = ii[qq[a]]
             d = dd[a] + (race[cand] != race[tgt]) * 1.0
             ok = (battle[cand] != battle[tgt]) & (riv_id[cand] != ego_id[tgt]) & (cand != tgt)
+            if disjoint_drivers:
+                ok &= ((ego_id[cand] != ego_id[tgt]) & (ego_id[cand] != riv_id[tgt])
+                       & (riv_id[cand] != riv_id[tgt]))
             cand, d = cand[ok], d[ok]
             o = np.argsort(d)[:M]
             idx[tgt, :len(o)] = cand[o]
