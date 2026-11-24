@@ -33,21 +33,29 @@ class EdgeAttention(nn.Module):
         self.o = nn.Linear(d, d)
         self.norm = nn.LayerNorm(d)
 
-    def forward(self, h_i, h_j, e_ji):
+    def forward(self, h_i, h_j=None, e_ji=None, neighbor_mask=None):
         x = self.norm(h_i)
+        if h_j is None:
+            return h_i + self.o(self.v(x))
         y = self.norm(h_j)
         q = self.q(x)
         k_self, v_self = self.k(x), self.v(x)
         k_nb, v_nb = self.k(y) + self.e_k(e_ji), self.v(y) + self.e_v(e_ji)
-        s = torch.stack([(q * k_self).sum(-1), (q * k_nb).sum(-1)], -1) / math.sqrt(q.shape[-1])
+        neighbor_score = (q * k_nb).sum(-1)
+        if neighbor_mask is not None:
+            neighbor_score = neighbor_score.masked_fill(~neighbor_mask, -torch.inf)
+        s = torch.stack([(q * k_self).sum(-1), neighbor_score], -1) / math.sqrt(q.shape[-1])
         a = torch.softmax(s, -1)
         return h_i + self.o(a[..., :1] * v_self + a[..., 1:] * v_nb)
 
 
 class STGNNSSM(nn.Module):
-    def __init__(self, d_ctx: int, d: int = 128, n_layers: int = 3, d_state: int = 64, use_rival: bool = True):
+    def __init__(self, d_ctx: int, d: int = 128, n_layers: int = 3, d_state: int = 64,
+                 use_rival: bool = True, bidirectional: bool = True, rollout_messages: bool = True):
         super().__init__()
         self.use_rival = use_rival
+        self.bidirectional = bidirectional
+        self.rollout_messages = rollout_messages
         d_in = 6 + 3          # node: v, thr, brk, gear, drs, prog | future: inc_prev, kin_inc, k/H
         self.inp = nn.Linear(d_in, d)
         self.node_type = nn.Embedding(2, d)
@@ -68,6 +76,10 @@ class STGNNSSM(nn.Module):
 
     def _layer_stack(self, xe, xr, e_re, e_er, states, step: bool):
         new_states = []
+        neighbor_mask = None
+        if not self.rollout_messages and not step:
+            # The final observed token predicts step one. Only subsequent tokens are masked.
+            neighbor_mask = torch.arange(xe.shape[1], device=xe.device) < P_STEPS
         for li, (blk, gat) in enumerate(zip(self.blocks, self.gat)):
             he, hr = (states[li] if states is not None else (None, None))
             if step:
@@ -79,7 +91,11 @@ class STGNNSSM(nn.Module):
                 if self.use_rival:
                     xr, hr = blk(xr, hr)
             if self.use_rival:
-                xe, xr = gat(xe, xr, e_re), gat(xr, xe, e_er)
+                if step and not self.rollout_messages:
+                    xe, xr = gat(xe), gat(xr)
+                else:
+                    rival_next = gat(xr, xe, e_er, neighbor_mask) if self.bidirectional else gat(xr)
+                    xe, xr = gat(xe, xr, e_re, neighbor_mask), rival_next
             new_states.append((he, hr))
         return xe, xr, new_states
 

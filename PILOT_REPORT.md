@@ -458,7 +458,284 @@ races. The 2025 test was not touched. Results: `artifacts/test_eval/full/val_sum
   non-interacting car ahead still helps more, and the primary contrast is just short of
   significance. The locked 2025 test decides.
 
-### Independent-driver arena checks for SlipstreamFlow and Kin-XGBoost
+### 7d. Exploratory GNN topology and ghost-position experiments
+
+We sampled 44,308 ghost-eligible training windows across 117 races from 2018–2023, with
+at most 384 per race, from the rebuilt telemetry cache. The validation cohort comprised
+1,536 windows each from the 2024 Bahrain, British and Italian GPs, sampled after thinning
+every fourth window within each battle. All conditions used the same windows, initial
+weights within seed, minibatch order and joint target for the two real cars.
+
+The baseline used bidirectional messages and the real follower prefix. The directed model
+removed the leader-to-follower message while retaining the follower's self-update. The
+summary control constructed the follower prefix from the initial gap and closing speed.
+For the ghost controls, we crossed two factors: whose motion and controls filled the
+follower prefix, and whose position anchored its last frame. Translating the entire
+position trace preserved the car's motion and controls. This gives four combinations,
+including the real-follower baseline.
+
+Each model had two layers, width 48 and state size 24. Independent fits used 6 or 24
+epochs with seeds 0, 1 and 2. Validation used the fair energy score of the leader's
+8-second trajectory with 20 samples, temperature 1 and train-fitted horizon scales.
+After seeing the early directed-graph results, we added the summary-prefix condition
+to the directed graph at both budgets and all three seeds. This completed the comparison
+of graph direction and follower history.
+The official 24-race validation study is reported separately in §7c.
+
+| Input and graph | 6 epochs | 24 epochs |
+|---|---:|---:|
+| Bidirectional, real follower | 0.821 | 0.575 |
+| Bidirectional, summary | 0.834 | 0.563 |
+| Directed, real follower | 0.681 | 0.527 |
+| Directed, summary | 0.689 | 0.506 |
+| Bidirectional, ghost | 0.964 | 0.644 |
+| Ghost motion at follower position | 0.923 | 0.670 |
+| Follower motion at ghost position | 0.812 | 0.542 |
+
+With real follower history, removing the reverse edge reduced the mean 24-epoch score
+by 8.3%. The directed summary model had the lowest mean score. Within that graph,
+adding the real follower history raised the mean score by 4.2% at 24 epochs. The score
+rose for each seed and for each race after averaging seeds. At six epochs it fell on average.
+Moving ghost motion to the follower's position lowered the six-epoch mean but raised
+the 24-epoch mean by 3.9%. Changing position alone gave no consistent recovery.
+These paired comparisons describe the three validation races under the stated budgets.
+
+The [score table](artifacts/experiments/gnn_validation_2024.json) includes per-seed
+and per-race means. Use `python -m scripts.gnn_validation prepare` on the per-race
+tensors, then `python -m scripts.gnn_validation fit` for each condition, seed and
+budget. Use a separate output directory for each budget. To regenerate the table,
+run `python -m scripts.summarize_gnn_validation --cohort cohort --run-dirs short long --score-table --output gnn_validation_2024.json`.
+
+### 7e. When the directed GNN receives the follower's history
+
+We re-scored the six 24-epoch directed checkpoints from §7d and fit six counterparts
+on the same cohort, crossing observed input (real history or summary) with message
+timing. The new models exchange messages through the last observed token. At every future
+token each car retains its own attention update and SSM state. The two real-car
+targets, correlated innovations, joint training loss, initial weights within seed,
+optimizer schedule, windows and sampling seeds are shared across timing conditions.
+Each fit uses 4,152 updates.
+
+Horizon error is the mean absolute error in metres of the 20-sample median of leader
+progress. Coverage and width use the interpolated 10th and 90th percentiles. Forecast
+samples and observed progress are linearly interpolated to exact elapsed times before
+computing quantiles. We also checked the first native prediction (4/15 s), which comes
+before any future message. Marginal fair CRPS is in metres. The trajectory energy
+score uses the same train-fitted scaling as §7d. All results below average three seeds.
+
+| Follower input | When the follower sends messages | Trajectory energy score ↓ | 1 s MAE (m) | 2 s | 4 s | 8 s | 8 s interval width (m) | 8 s coverage |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| Real history | Observation and rollout | 0.52730 | 2.98 | 5.47 | 8.57 | 14.14 | 59.66 | 86.2% |
+| Summary | Observation and rollout | 0.50587 | 2.73 | 5.07 | 8.08 | 13.57 | 59.79 | 87.8% |
+| Real history | Observation only | 0.47422 | 2.49 | 4.65 | 7.87 | 12.97 | 49.16 | 85.3% |
+| Summary | Observation only | 0.47432 | 2.48 | 4.66 | 7.84 | 13.01 | 50.00 | 85.3% |
+
+Ending cross-car messages at the observation boundary reduced the energy score by
+10.1% with real history and 6.2% with the summary. Each comparison improved in
+all three paired seeds and in each race averaged over seeds. With observation-only
+messages, real history had a 0.022% lower mean score than the summary. It won in
+Bahrain and Britain and lost in Italy, and the paired seeds split two to one.
+These three validation races give no consistent evidence of an incremental benefit
+from the detailed follower history.
+
+At the first native step, real history gave a larger median-position error than the
+summary in both timing conditions (0.741 vs 0.663 m with rollout messages, 0.630 vs
+0.622 m with observation-only messages). A difference is already present before the
+first generated follower message. The timing experiment changes both training and
+inference, so it cannot attribute the full improvement to prediction errors propagating
+from the follower during rollout. At 8 s, observation-only messages improved median
+accuracy and narrowed the forecast intervals for both inputs. Empirical coverage was
+85.3% for each input at that horizon for the nominal 80% interval.
+
+The [four diagnostic files](artifacts/experiments/gnn_message_timing_2024) contain
+per-seed scores, per-race energy scores, horizon diagnostics and checkpoint hashes.
+To reproduce, use the §7d cohort and its 24-epoch `directed` and `directed_summary`
+checkpoints. Fit `prefix_real` and `prefix_summary` with the same seeds, epochs and
+batch size. For each of the four conditions, run the following with the directory
+containing that condition's weights and original per-window scores.
+
+```bash
+python -m scripts.gnn_horizons --cohort cohort --run-dir "$run_dir" \
+    --condition "$condition" --output "diagnostics/$condition.json" --device cuda
+```
+
+### 7f. Independent ghost and matched-history controls
+
+We held the §7e observation-only directed graph fixed and varied one extra input to
+its context encoder. Both node targets were the real cars. The follower node's own
+prefix was reconstructed from the initial gap, closing speed and leader prefix in all
+four fits per seed. The extra input held 15 observed frames of relative progress,
+relative speed and four controls. It remained fixed throughout each forecast and had
+no future trajectory to supervise. We tested four sources.
+
+* the real follower, relative to the target leader.
+* a matched follower, relative to the donor's leader.
+* the same-lap ghost 4–15 s ahead, relative to the target leader.
+* zeros, leaving the common summary as the only follower information.
+
+For each §7d target window we looked for a donor among measurement-valid windows of
+the same race using the existing v2 matcher with one donor. It matches the leader's
+speed history, track phase, gap, closing speed and lap, excludes the target battle,
+and requires both donor drivers to differ from both target drivers. We used the same
+matched windows in all arms. Each seed uses the same network dimensions,
+initial weights, minibatch order and validation sampling draws across the four arms.
+The driver-disjoint match retained 44,295 of 44,308 training windows across 117 races
+and all 4,608 validation windows (1,536 per race). We verified the driver and battle
+exclusions by looking up every donor in the original per-race metadata. Matching
+can select a different point in the same race. In 2,022 validation windows the
+donor history ended later than the target forecast origin, so this arm is an offline
+negative control. Each target has one matched donor. These exploratory comparisons
+provide descriptive effect sizes on three races.
+
+| Extra observed history | Mean energy score ↓ | Bahrain | Britain | Italy | 8 s median-position MAE (m) |
+|---|---:|---:|---:|---:|---:|
+| Real follower | 0.47380 | 0.44179 | 0.44668 | 0.53293 | 13.03 |
+| Matched substitute | 0.47760 | 0.44251 | 0.45152 | 0.53877 | 13.31 |
+| Ghost | 0.46577 | 0.42897 | 0.43186 | 0.53649 | 12.93 |
+| Summary only | 0.46506 | 0.42598 | 0.43984 | 0.52935 | 12.77 |
+
+The real follower beat the matched substitute by 0.80% in the pooled mean, with the
+same ordering for all three seeds and all three race means. Comparing each against
+the summary explains this result: both extra inputs raised the mean score, by
+1.88% for the real follower and 2.70% for the substitute. The ghost finished 0.15%
+above the summary overall and won in Britain. The results give no evidence of an
+incremental forecast gain from detailed follower history under this conditioning
+scheme. Each fit completed 4,152 optimizer updates without skips. The
+[per-seed diagnostics](artifacts/experiments/gnn_aux_history_2024) include checkpoint
+hashes, trajectory scores and horizon-specific accuracy and coverage.
+
+Reproduce the cohort using `python -m scripts.gnn_aux_cohort --cohort cohort --train-races "$train_races" --val-races "$val_races" --output aux_cohort`.
+For each of `aux_real`, `aux_placebo`, `aux_ghost` and `aux_summary`, run
+`scripts.gnn_validation fit` as in §7e with the new cohort, 24 epochs, batch size
+256 and seeds 0–2. Run `scripts.gnn_horizons` on the resulting checkpoints to
+replay the per-window scores and compute the horizon diagnostics.
+
+### 7g. Frozen 2024 GNN validation extension
+
+Before scoring the remaining races we fixed the twelve §7f checkpoints and their
+training-fold transforms. The primary contrast is real follower minus summary-only
+fair energy score on the leader's 8-second trajectory (lower favors real). Matched
+substitute and ghost are secondary controls. Apply the same §7d selection per race
+(seed 817, at most 1,536 ghost-eligible windows after quality filtering and thinning),
+then the §7f driver-disjoint match; report retained counts including empty races.
+Use 20 samples at temperature 1. Average the three paired seeds within each race,
+then give each race equal weight. Report the number favoring real and a percentile
+95% interval on the paired mean difference, resampling races 10,000 times with
+seed 817. Relative differences use the mean summary score as denominator.
+Report the remaining 21 races separately, combine with the original three for the
+24-race description, and identify the Spanish GP separately as an unseen circuit.
+The 2025 test stays locked. This extension concerns these fixed GNNs only.
+
+All 21 rebuilt races matched the original full-study manifest's raw window counts
+(398,785 in total). All retained 1,536 matched windows after sampling. The extension
+thus added 32,256 windows, taking the season total to 36,864. We verified every new
+donor's driver and battle exclusions and checked all 12 weight-file hashes.
+
+| Validation races | Real follower | Matched substitute | Ghost | Summary only | Real minus summary (95% race bootstrap interval) |
+|---|---:|---:|---:|---:|---:|
+| Remaining 21 | 0.53652 | 0.53739 | 0.51870 | 0.52548 | +0.01103 [+0.00818, +0.01412] |
+| All 24, including the original three | 0.52868 | 0.52991 | 0.51209 | 0.51793 | +0.01075 [+0.00815, +0.01351] |
+| Spanish GP (included above) | 0.52532 | 0.52326 | 0.51098 | 0.51849 | +0.00683 |
+
+On the remaining races the real follower raised the mean score by 2.10% versus
+summary only. São Paulo was the sole race favoring real history. The ghost had
+the lowest mean score and beat the summary at 14 of the 21 new races. One plausible
+explanation is that a car already ahead carries information about the upcoming
+track or traffic; this comparison does not identify which signal the GNN uses.
+We retain the summary as the GNN baseline for testing follower-specific information.
+The [race and seed scores](artifacts/experiments/gnn_season_validation_2024.json)
+also record cohort sizes, matched-pair hashes and both bootstrap intervals.
+
+The new races were rebuilt from the race and qualifying telemetry at
+[TracingInsights/2024 revision d1543a7](https://github.com/TracingInsights/2024/tree/d1543a71370d9b617b627319f8ad80b2f85dfd5e),
+using the [offline tif1 reader](https://github.com/techvio-dev/slipstreamflow/blob/4559c3d80f2a0e9f7869398c7b97d67a9091a1bd/scripts/prepare_flow117.py)
+and the project's per-race tensor builder. To evaluate a prepared cache, use the
+original §7f training cohort and checkpoint directories:
+
+```bash
+python -m scripts.gnn_season_validation prepare --races "$val_races" \
+    --manifest artifacts/full/dataset_build_full.json --output season_cohort
+for arm in aux_real aux_placebo aux_ghost aux_summary; do
+    python -m scripts.gnn_season_validation score --condition "$arm" \
+        --frozen "$training_cohort" --fitted "$checkpoint_dir" --cohort season_cohort \
+        --device cuda --output "season_scores/$arm.json"
+done
+python -m scripts.gnn_season_validation summarize --cohort season_cohort \
+    --scores-dir season_scores --output season.json
+```
+
+### 7h. Simulated check of the GNN history comparison
+
+We used the 2023 Bahrain speed envelope and noise settings from Stage 3. Regime A
+has independent drivers. In regime B the leader reduces its target speed in a
+braking zone when the follower is within 0.6 s and still closing or losing less
+than 1 m/s. The three coupling values (1, 2 and 4) reduce the target speed by
+2.5%, 5% and 10% while the condition holds. This intervention uses the current
+state. Even when it changes behaviour, the initial gap and closing speed can
+already explain some of the effect.
+
+We refitted the §7f observation-only GNNs with summary and actual follower history
+on identical simulated windows and paired model seeds. Gear, DRS and curvature
+were set to zero in both arms because the simulator does not supply them.
+Each replication generated 320 training and 140 evaluation episodes using separate
+random streams (1000 plus replication and 5000 plus replication). It retained
+windows with previous-lap context, trained for four epochs with batches of 256,
+and scored 20 samples per window. The primary score was fair energy score on the
+leader's 8-second future with a training-fitted scale. We tested for improvement
+using a one-sided sign-flip test at 0.05 with 10,000 draws, flipping whole episodes.
+This measures how often the predictive comparison would flag a gain even when the
+simulator has no behavioural response.
+
+Across the 20 CPU pilot replications without a response, 14 reported a significant
+improvement (70%, exact 95% interval 46–88%). The mean apparent improvement was
+4.28%. With a response enabled, 3/6, 5/6 and 4/6 reported a significant
+improvement for coupling 1, 2 and 4, respectively. None of the response
+replications also exceeded the no-response 95th-percentile gain. Each pilot
+replication used 4,732–7,481 training windows and 1,983–3,349 evaluation windows.
+These results cover the GNN summary contrast in the simulator. The other model
+families and the complete refit-placebo decision rule require separate checks.
+See [pilot results](artifacts/experiments/gnn_arena_pilot.json).
+
+For the CAMD replication, we kept the same simulation and ran each setting with
+6,400 training episodes and 2,600 independent evaluation episodes. We retained
+the four-epoch schedule and used batch size 768. The CPU pilot and GPU replication
+reuse the replication seeds, so their rejection counts are reported separately.
+
+| Simulated response | Significant gain | Mean ES improvement | Significant and above the null floor |
+|---|---:|---:|---:|
+| None | 20/20 | 5.63% | 1/20 |
+| Weak (coupling 1) | 6/6 | 5.05% | 0/6 |
+| Medium (coupling 2) | 6/6 | 4.49% | 0/6 |
+| Strong (coupling 4) | 6/6 | 4.37% | 0/6 |
+
+The null group used 129,466–138,954 training windows and 50,961–56,381 held-out
+windows per replication. The false-alarm rate for interpreting a significant
+gain as a behavioural response was 20/20 (exact 95% interval 83–100%). The
+empirical 95th percentile of the no-response relative gain was 7.14%. All 18
+response runs were significant, but none exceeded that reference. The reference
+is estimated from 20 runs and its separation performance is descriptive. The
+impact of changing coupling on the qualifying window population limits the
+interpretation of differences in mean gain across strengths. This checks the
+specific GNN summary contrast, while the full refit-placebo analysis and other
+families remain separate work under #11.
+See [CAMD results](artifacts/experiments/gnn_arena_camd.json) (Slurm array 527387).
+
+```bash
+for rep in $(seq 0 19); do
+    python -m scripts.gnn_arena --gamma 0 --rep "$rep" --output "pilot/g0-r$rep.json"
+done
+for gamma in 1 2 4; do
+    for rep in $(seq 0 5); do
+        python -m scripts.gnn_arena --gamma "$gamma" --rep "$rep" --output "pilot/g$gamma-r$rep.json"
+    done
+done
+python -m scripts.summarize_gnn_arena pilot artifacts/experiments/gnn_arena_pilot.json
+```
+
+For CAMD, use `--train-episodes 6400 --test-episodes 2600 --batch 768 --device cuda`
+on each run and set the output paths to a separate directory before summarizing.
+
+### 7i. Independent-driver arena checks for SlipstreamFlow and Kin-XGBoost
 
 The Regime A check for #11 uses the same calibrated simulator and episode counts
 as the large-sample GNN check. Each replication draws 6,400 training episodes and
