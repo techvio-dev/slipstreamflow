@@ -67,7 +67,10 @@ def prepare_split(D: dict, qmask: np.ndarray, data: str, split: str, rival_idx: 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="full")
-    ap.add_argument("--split", default="test", choices=["test", "val", "holdout"])
+    ap.add_argument("--split", default="test", choices=["test", "val", "holdout", "transfer2026"])
+    ap.add_argument("--split_data", default=None,
+                    help="dataset name that holds --split (default: --data); the training split, run metadata "
+                         "and checkpoints always come from --data")
     ap.add_argument("--runs", required=True)
     ap.add_argument("--stride", type=int, default=4)
     ap.add_argument("--K", type=int, default=20)
@@ -81,7 +84,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     Dtr = DS.load(CACHE / "dataset" / a.data / "train")
     qtr = DS.quality_mask(Dtr)
-    Dfull = DS.load(CACHE / "dataset" / a.data / a.split)
+    Dfull = DS.load(CACHE / "dataset" / (a.split_data or a.data) / a.split)
     Dfull["meta"]["orig_row"] = np.arange(len(Dfull["meta"]))
     qok = DS.quality_mask(Dfull)                                   # same validity filter as training
     thin = set(np.intersect1d(thin_by_battle(Dfull["meta"], a.stride), np.flatnonzero(qok)).tolist())
