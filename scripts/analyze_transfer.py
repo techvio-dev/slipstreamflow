@@ -19,7 +19,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from scripts.analyze_test import contrast, load_scores, pair, seed_avg
+from scripts.analyze_test import contrast, load_scores, pair
 from src.config import ART, CACHE, DT, TRANSFER_SPLIT
 from src.data import dataset as DS
 
@@ -143,10 +143,21 @@ def main():
                                               "coverage80_ref": coverage80(Sref, key[0], y["rows"])}
         out[name] = blk
     res["analyses"] = out
-    # per-race energy score of the primary family (descriptive)
-    rws, es = seed_avg(S26, "flow", "actual", "F2L")
-    if rws is not None:
-        res["flow_actual_F2L_es_by_race"] = {r: float(es[race26[rws] == r].mean()) for r in np.unique(race26[rws])}
+    # exploratory (not in the plan): per-race scores and gains, robust to a few broken races
+    by_race = {}
+    for yr, B in ((TRANSFER_SPLIT, year_block(S26, D26, keep26)), (a.ref_split, year_block(Sref, Dref, np.ones(len(qref), bool)))):
+        for fam in FAMILIES:
+            x = B.get((fam, "F2L"))
+            if x is None:
+                continue
+            g = pd.DataFrame({"race": x["race"], "sum": x["sum"], "act": x["act"]}).groupby("race").mean()
+            gain = 100 * (g["sum"] - g["act"]) / g["sum"]
+            by_race[f"{yr}|{fam}"] = {"race_median_es": float(g["act"].median()), "window_median_es": float(np.median(x["act"])),
+                                      "race_median_gain_pct": float(gain.median()),
+                                      "races_positive_gain": int((gain > 0).sum()), "n_races": int(len(g)),
+                                      "per_race_es": {k: float(v) for k, v in g["act"].items()},
+                                      "per_race_gain_pct": {k: float(v) for k, v in gain.items()}}
+    res["exploratory_by_race"] = by_race
     p = root / f"transfer2026_summary{'_excl' if excl else ''}.json"
     p.write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps({"quality": res["quality"], "all": {k: out["all"][k] for k in ("T2_gain_change", "T3_es_ratio")}},

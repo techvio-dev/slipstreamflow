@@ -783,6 +783,95 @@ python -m scripts.summarize_model_arena full report-flow.json --family flow
 python -m scripts.summarize_model_arena full report-kinxgb.json --family kinxgb
 ```
 
+### 7j. 2026 transfer test (Track 2A, #22)
+
+Plan: [`PREREGISTRATION_2026.md`](PREREGISTRATION_2026.md), committed (`45d5c76`) before any 2026
+data was downloaded. The frozen checkpoints, scalers and temperatures were applied to 2026 with
+nothing refitted. 2025 is locked, so the reference year is 2024 validation, re-scored here with
+the released checkpoints. All 12 seed-mean validation energy scores match
+`artifacts/test_eval/full/val_summary.json` to five decimals.
+
+**Data.** 21 rounds were complete on 27 November 2026. 20 were built (348,970 windows); Monaco has
+no position data in the archive. 83,330 windows were scored (every 4th window per battle).
+
+| | 2024 validation | 2026 |
+|---|---:|---:|
+| Windows rejected by the validity filter | 0.19% | 5.83% |
+| Passing windows with a frozen future (#20 rule) | 0.28% | 0.71% |
+| Prefix samples with the DRS channel on | 9.2% | 0% |
+
+The DRS channel is zero for every 2026 window, so the planned zero-DRS sensitivity is the main
+result. Two races have broken position data: Bahrain (55% rejected, 1,827 frozen futures among the
+passing windows) and Hungarian (64% rejected). The plan keeps them in; results without them are
+marked exploratory.
+
+**T1. Rival-history contrast in 2026 (SlipstreamFlow, follower → leader).** Relative gain +9.14%
+(mean ES gain 0.0600, 95% race-clustered interval 0.0069 to 0.1596), one-sided sign-flip
+p = 0.0020 with 20 races. The gain transfers. This is not a claim of interaction: the placebo and
+arena conditions were not rerun, and §7h–7i show such gains also arise without interaction.
+
+**T2. Change against 2024.** +6.80 percentage points (2024: +2.34%), 95% interval −1.90 to +15.04.
+No change is detected. The pooled 2026 figure is pulled up by Japanese (+25.7% on a race with an
+energy score of 1.83). Exploratory per-race view: the gain is positive in 16 of 20 races in 2026
+with a median of +2.4%, against 15 of 24 and +0.8% in 2024.
+
+**T3. Accuracy loss.** Energy score with rival history, follower → leader, seed mean.
+
+| Family | 2024 | 2026 | Ratio (95% interval) | 80% coverage 2024 → 2026 | Ratio without Bahrain and Hungarian (exploratory) | Race-median ES 2024 → 2026 (exploratory) |
+|---|---:|---:|---:|---:|---:|---:|
+| SlipstreamFlow | 0.279 | 0.597 | 2.14 (1.32–3.34) | 59% → 49% | 1.80 | 0.246 → 0.374 |
+| ST-GNN-SSM | 0.298 | 0.570 | 1.91 (1.24–2.91) | 72% → 66% | 1.60 | 0.268 → 0.361 |
+| Kin-XGBoost | 0.369 | 0.736 | 2.00 (1.33–2.95) | 72% → 59% | 1.74 | 0.327 → 0.485 |
+
+Pooled scores about double, but a few races dominate: SlipstreamFlow scores 11.3 at Bahrain, 1.83
+at Japanese, 1.13 at Hungarian and 0.93 at Chinese, and 0.26–0.52 at the other 16. The typical race
+is about 1.4–1.5 times worse than in 2024. ST-GNN-SSM has the lowest pooled score in 2026; the
+plan's primary family stays SlipstreamFlow. Without frozen-future windows the ratios are 2.00, 1.77
+and 1.88. On the two circuits that are not in training (Barcelona and Madrid) the ratios are 1.31,
+1.10 and 1.11, from two races only.
+
+**Secondary.**
+
+| Contrast | 2024 gain | 2026 gain | 2026 two-sided p (Holm) |
+|---|---:|---:|---:|
+| SlipstreamFlow, leader → follower | +2.00% | −1.03% | 0.51 |
+| ST-GNN-SSM, follower → leader | −4.69% | −6.20% | 0.009 |
+| ST-GNN-SSM, leader → follower | −2.43% | −3.55% | 0.009 |
+| Kin-XGBoost, follower → leader | −0.14% | +0.16% | 1.00 |
+| Kin-XGBoost, leader → follower | +1.10% | +0.10% | 1.00 |
+
+- Direction asymmetry (SlipstreamFlow): +9.14% follower → leader against −1.03% leader → follower.
+  The leader → follower gain fell by 3.02 points against 2024 (interval −5.30 to −0.85).
+- Ghost car (seed 0, 61,319 windows with a ghost): SlipstreamFlow gains +3.56% from the rival and
+  loses 8.88% with the ghost car. In 2024 the ghost helped more than the rival (+2.82% against
+  +1.29%). ST-GNN-SSM: +0.58% rival, −8.65% ghost. Kin-XGBoost: −0.72% rival, +3.64% ghost.
+- SlipstreamFlow gain by situation: +14.7% with a braking zone within 200 m against +3.6% without;
+  +2.4%, +7.0% and +12.5% for initial gaps below 0.3 s, 0.3–0.6 s and 0.6–1.0 s.
+- Duel outcome: overtake labels are 5.4% of windows in 2026 against 2.3% in 2024. Four-class log
+  loss for Kin-XGBoost is 1.060 with rival history and 1.071 without; ST-GNN-SSM 1.163 and
+  SlipstreamFlow 1.220. The base-rate entropy of the 2026 labels is about 1.21.
+
+**Limits.** The season is unfinished and 20 races give wide intervals. The year change mixes the
+new overtaking aid with new cars, tyres, drivers, calendar and 2026 feed quality, so nothing here
+is attributed to the aid alone. 2024 was used for model selection, so the reference is slightly
+optimistic. The comparison with 2025 will be added after #14. The per-race, without-two-races and
+race-median figures were not in the plan.
+
+Results: [T1 and secondary](artifacts/test_eval/full/analysis_transfer2026.json),
+[cross-year](artifacts/test_eval/full/transfer2026_summary.json),
+[without Bahrain and Hungarian](artifacts/test_eval/full/transfer2026_summary_excl.json),
+[build record](artifacts/transfer2026/dataset_build_transfer2026.json).
+
+```bash
+python -m scripts.ingest_full --events transfer2026 --workers 3
+python -m scripts.build_dataset --events transfer2026 --workers 5
+ln -s "$F1_CACHE/dataset/transfer2026/transfer2026" "$F1_CACHE/dataset/full/transfer2026"
+python -m scripts.score_test --data full --split val --runs <36 core runs and 9 ghost runs> --quantiles
+python -m scripts.score_test --data full --split transfer2026 --runs <same runs> --quantiles
+python -m scripts.analyze_test --data full --split transfer2026
+python -m scripts.analyze_transfer [--exclude_races 2026_Bahrain,2026_Hungarian]
+```
+
 ## 8. Reproduce
 
 ```bash
