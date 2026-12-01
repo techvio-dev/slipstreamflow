@@ -137,6 +137,24 @@ To score, pass the selected checkpoint names to `scripts.score_test`, then run
 **Run `--split test` only after the lead unlocks 2025** under
 [`PREREGISTRATION.md`](PREREGISTRATION.md).
 
+The analyzer requires all 75 runs used by its contrasts: the 36 core runs (seeds 0–2),
+30 placebo refits (donors 0–9 per family), and 9 ghost/subghost runs. It rejects invalid
+scores, ambiguous row indices, and mismatched actual/summary seeds before reporting inference.
+This checks the inputs to the implemented contrasts; it does not replace the team's
+pre-registration sign-off or the separate generative and NFE diagnostics.
+For the separate `transfer2026` plan in [PR #45](https://github.com/techvio-dev/slipstreamflow/pull/45),
+the required set is 45 runs: the same core and ghost/subghost runs, without placebo refits.
+
+For an exploratory check on a subset of validation runs, use:
+
+```bash
+python -m scripts.analyze_test --data full --split val --allow-incomplete
+```
+
+This writes `artifacts/test_eval/full/analysis_val_exploratory.json`, including the missing-run
+list, without replacing the complete analysis. Partial paired contrasts still need matching
+seeds. The flag also supports `holdout`, but is unavailable for the locked `test` split.
+
 ## Demos
 
 ![Pilot forecast of the lap 25 Bottas–Albon overtake at the 2024 Italian GP](artifacts/figures/img/demo_overtake.gif)

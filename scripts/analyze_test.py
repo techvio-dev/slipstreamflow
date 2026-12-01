@@ -10,6 +10,7 @@
 6. signatures: gain by braking zone ahead, by initial time gap, direction asymmetry
 7. arena reference: Regime-A gain distribution of the same contrast (flexible forecaster)
 usage: python -m scripts.analyze_test --data full [--split test]
+Partial validation checks require --allow-incomplete and are labelled exploratory.
 """
 from __future__ import annotations
 
@@ -28,8 +29,62 @@ from src.eval.metrics import (base_rate, brier_score, cluster_signflip_pvalue, m
 from src.models.common import interp_rows
 
 
+FAMILIES = ("kinxgb", "stgnn", "flow")
+SEEDS = (0, 1, 2)
+
+
+def required_runs(split: str = "test") -> set[str]:
+    """Runs used by the frozen core, donor, and ghost contrasts (not NFE diagnostics)."""
+    core = {f"{f}_{v}_{d}_s{s}" for f in FAMILIES for v in ("actual", "summary")
+            for d in ("F2L", "L2F") for s in SEEDS}
+    donors = {f"{f}_actual_F2L_s0_placebo{k}" for f in FAMILIES for k in range(10)}
+    ghosts = {f"{f}_{v}_F2L_s0_{tag}" for f in FAMILIES
+              for v, tag in (("actual", "ghost"), ("actual", "subghost"), ("summary", "subghost"))}
+    # The separate 2026 transfer plan uses core and ghost runs, not donor refits.
+    return core | ghosts if split == "transfer2026" else core | donors | ghosts
+
+
+def validate_score_record(name: str, record: dict) -> None:
+    """Reject ambiguous row alignment and invalid values before statistical inference."""
+    if not {"idx", "es"} <= record.keys():
+        raise ValueError(f"{name}: scores require idx and es arrays")
+    idx = record["idx"]
+    if (idx.ndim != 1 or not np.issubdtype(idx.dtype, np.integer) or len(idx) == 0
+            or np.any(idx < 0) or np.any(idx[1:] <= idx[:-1])):
+        raise ValueError(f"{name}: idx must be a nonempty, strictly increasing nonnegative integer vector")
+    for field in ("es", "vs"):
+        if field in record:
+            values = record[field]
+            if (values.shape != idx.shape or values.dtype.kind not in "fiu"
+                    or not np.isfinite(values).all()):
+                raise ValueError(f"{name}: {field} must be a finite vector matching idx")
+    if "probs" in record:
+        probs = record["probs"]
+        if (probs.shape != (len(idx), 4) or probs.dtype.kind not in "fiu"
+                or not np.isfinite(probs).all() or np.any(probs < 0) or np.any(probs > 1)
+                or not np.allclose(probs.sum(axis=1), 1, rtol=0, atol=1e-5)):
+            raise ValueError(f"{name}: probs must contain four finite probabilities summing to one per row")
+
+
 def load_scores(root: Path) -> dict:
-    return {Path(p).stem: dict(np.load(p)) for p in glob.glob(str(root / "*.npz"))}
+    scores = {}
+    for path in sorted(root.glob("*.npz")):
+        with np.load(path, allow_pickle=False) as data:
+            record = dict(data)
+        validate_score_record(path.stem, record)
+        scores[path.stem] = record
+    if not scores:
+        raise ValueError(f"no scored runs found in {root}")
+    return scores
+
+
+def check_completeness(scores: dict, allow_incomplete: bool = False, split: str = "test") -> dict:
+    missing = sorted(required_runs(split) - scores.keys())
+    if missing and not allow_incomplete:
+        raise ValueError("missing required scored runs: " + ", ".join(missing)
+                         + ". Use --allow-incomplete only for exploratory validation/holdout checks.")
+    return {"complete": not missing, "missing_runs": missing,
+            "mode": "exploratory" if allow_incomplete else "complete_run_set"}
 
 
 def aligned(S: dict, keys: list[str]):
@@ -37,12 +92,19 @@ def aligned(S: dict, keys: list[str]):
     rows = S[keys[0]]["idx"]
     for k in keys[1:]:
         rows = np.intersect1d(rows, S[k]["idx"])
+    if len(rows) == 0:
+        raise ValueError(f"no common scored rows for {', '.join(keys)}")
     es = [S[k]["es"][np.searchsorted(S[k]["idx"], rows)] for k in keys]
     return rows, np.stack(es)
 
 
+def seed_keys(S: dict, fam, var, direction) -> dict:
+    prefix = f"{fam}_{var}_{direction}_s"
+    return {seed: f"{prefix}{seed}" for seed in SEEDS if f"{prefix}{seed}" in S}
+
+
 def seed_avg(S: dict, fam, var, direction):
-    keys = [k for k in S if k.startswith(f"{fam}_{var}_{direction}_s") and k.split("_s")[-1].isdigit()]
+    keys = list(seed_keys(S, fam, var, direction).values())
     if not keys:
         return None, None
     rows, es = aligned(S, sorted(keys))
@@ -50,33 +112,24 @@ def seed_avg(S: dict, fam, var, direction):
 
 
 def pair(S, fam, direction):
+    actual = seed_keys(S, fam, "actual", direction)
+    summary = seed_keys(S, fam, "summary", direction)
+    if actual.keys() != summary.keys():
+        raise ValueError(f"{fam}|{direction}: actual and summary seed sets differ: "
+                         f"{sorted(actual)} vs {sorted(summary)}")
     ia, ea = seed_avg(S, fam, "actual", direction)
     is_, esum = seed_avg(S, fam, "summary", direction)
     if ia is None or is_ is None:
         return None, None, None
     rows = np.intersect1d(ia, is_)
+    if len(rows) == 0:
+        raise ValueError(f"{fam}|{direction}: no common scored rows for actual and summary")
     return rows, esum[np.searchsorted(is_, rows)], ea[np.searchsorted(ia, rows)]
 
 
 def cluster_signflip_one_sided(a, b, clusters, n_perm=20000, seed=0) -> float:
-    """Exact Monte Carlo one-sided cluster sign-flip p-value for H1: mean(a - b) > 0."""
-    av, bv = np.asarray(a, float), np.asarray(b, float)
-    labels = np.asarray(clusters)
-    _, inv = np.unique(labels, return_inverse=True)
-    nc = int(inv.max() + 1) if inv.size else 0
-    if av.shape != bv.shape or av.ndim != 1 or len(av) != len(inv) or nc == 0:
-        raise ValueError("a, b, and clusters must be matching nonempty vectors")
-    sums = np.bincount(inv, weights=av - bv, minlength=nc)
-    total_n = float(len(av))
-    observed = float((av - bv).mean())
-    rng = np.random.default_rng(seed)
-    exceed = 0
-    for start in range(0, n_perm, 2048):
-        m = min(2048, n_perm - start)
-        signs = rng.choice(np.array([-1.0, 1.0]), size=(m, nc))
-        vals = (signs * sums).sum(axis=1) / total_n
-        exceed += int(np.count_nonzero(vals >= observed))
-    return float((exceed + 1) / (n_perm + 1))
+    """Monte Carlo one-sided cluster sign-flip p-value for H1: mean(a - b) > 0."""
+    return cluster_signflip_pvalue(a, b, clusters, n_perm=n_perm, seed=seed, alternative="greater")
 
 
 def leader_braking_ahead(D: dict, indices: np.ndarray, n_offsets: int = 8) -> np.ndarray:
@@ -113,24 +166,39 @@ def holm(pvals: dict) -> dict:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="full")
-    ap.add_argument("--split", default="test")
+    ap.add_argument("--split", default="test", choices=["test", "val", "holdout", "transfer2026"])
+    ap.add_argument("--allow-incomplete", action="store_true",
+                    help="label a partial validation/holdout analysis as exploratory")
     a = ap.parse_args()
+    if a.allow_incomplete and a.split not in ("val", "holdout"):
+        ap.error("--allow-incomplete is only available for val or holdout")
     root = ART / "test_eval" / a.data / a.split
     S = load_scores(root)
+    readiness = check_completeness(S, a.allow_incomplete, a.split)
     D = DS.load(CACHE / "dataset" / a.data / a.split)
     meta = D["meta"]
-    res = {"split": a.split, "runs_scored": sorted(S)}
+    for name, record in S.items():
+        if record["idx"][-1] >= len(meta):
+            raise ValueError(f"{name}: idx exceeds the {a.split} dataset row count ({len(meta)})")
+    res = {"split": a.split, "runs_scored": sorted(S), "readiness": readiness}
     # 1) model selection on validation
     val = {}
-    for p in glob.glob(str(ART / "runs" / a.data / "*_actual_F2L_s*.json")):
-        r = json.loads(Path(p).read_text())
-        if any(t in r["run"] for t in ("placebo", "ghost", "noclip", "subghost")):
-            continue
-        es_val = r["val"]["energy_score_fair"]
-        if np.isfinite(es_val):
-            val.setdefault(r["run"].split("_")[0], []).append(es_val)
-    sel = min(val, key=lambda f: np.mean(val[f])) if val else None
+    for fam in FAMILIES:
+        for seed in SEEDS:
+            name = f"{fam}_actual_F2L_s{seed}"
+            path = ART / "runs" / a.data / f"{name}.json"
+            if not path.exists() and a.allow_incomplete:
+                continue
+            r = json.loads(path.read_text())
+            es_val = r["val"]["energy_score_fair"]
+            if r["run"] != name or not np.isfinite(es_val):
+                raise ValueError(f"{path}: invalid validation run identity or energy score")
+            val.setdefault(fam, []).append(es_val)
+    if not val:
+        raise ValueError("no validation scores available for model selection")
+    sel = min(val, key=lambda f: np.mean(val[f]))
     res["model_selection_val"] = {f: float(np.mean(v)) for f, v in val.items()}
+    res["model_selection_seed_counts"] = {f: len(v) for f, v in val.items()}
     res["selected_family"] = sel
     # 2-3) contrasts
     contrasts, pvals = {}, {}
@@ -151,7 +219,8 @@ def main():
     # 4) refit-placebo CRT (seed 0 rival run vs donor refits)
     crt = {}
     for fam in ("kinxgb", "stgnn", "flow"):
-        pl = sorted(k for k in S if k.startswith(f"{fam}_actual_F2L_s0_placebo"))
+        pl = [f"{fam}_actual_F2L_s0_placebo{k}" for k in range(10)
+              if f"{fam}_actual_F2L_s0_placebo{k}" in S]
         if f"{fam}_actual_F2L_s0" not in S or not pl:
             continue
         rows, E = aligned(S, [f"{fam}_actual_F2L_s0"] + pl)
@@ -223,7 +292,8 @@ def main():
     br = base_rate(y_all[y_all >= 0], 4) if (y_all >= 0).any() else np.full(4, np.nan)
     res["outcomes"] = outc
     res["base_rate"] = br.tolist()
-    out = ART / "test_eval" / a.data / f"analysis_{a.split}.json"
+    suffix = "_exploratory" if a.allow_incomplete else ""
+    out = ART / "test_eval" / a.data / f"analysis_{a.split}{suffix}.json"
     out.write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps({k: res[k] for k in ("selected_family", "primary", "refit_placebo_crt") if k in res}, indent=1, default=float))
 
