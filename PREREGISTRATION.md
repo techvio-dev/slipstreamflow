@@ -93,11 +93,11 @@ probabilities, exclude and count label -1, use natural logarithms with probabili
 at `1e-6`, and sum squared error across four classes for Brier. Directional asymmetry uses
 each direction's train-fitted normalized ES, not metres or percentage gains.
 
-PR #46 currently exposes a legacy five-ES `secondary_holm` and a ten-test
-`secondary_holm_draft`. Only the ten-test definition above is proposed for confirmation.
-Before sign-off, make one combined ten-test output authoritative and remove ambiguity in
-confirmatory reporting. The candidate preflight checks the existing draft ten-test field;
-it does not make that field scientifically approved.
+PR #46's protocol-driven path makes the combined ten-test `secondary_holm` authoritative;
+`secondary_holm_draft` is an identical compatibility alias in that path. Legacy validation
+and transfer outputs retain their historical definitions and cannot be used interchangeably.
+The candidate preflight checks the ten-test result and its protocol-file hash. The final
+team sign-off, rather than a field name or a passing preflight, establishes approval.
 
 ## Descriptive and exploratory reports
 
@@ -177,10 +177,10 @@ forecasting-system proposal above.
 3. Complete the 2024-only 75-run rehearsal with quantiles, controls, joint scores where
    available and track metadata. Inspect donor/ghost attrition and core row identity.
    The existing 36-run release alone cannot satisfy this step.
-4. Populate and verify SHA-256 hashes for all 75 checkpoints, run metadata, train/validation
+4. Verify the populated SHA-256 hashes for all 75 checkpoints, run metadata, train/validation
    inputs, preprocessing/scales, donor caches, calibration artifact, scoring configuration
    and final code. Record provenance and hardware comparisons. The candidate manifest's
-   null fields are deliberately incomplete and must not be treated as signed evidence.
+   remaining null sign-off is deliberately incomplete and must not be treated as approval.
 5. The lead approves and commits the plan and manifest, recording the exact commit/tag in
    #5. Only then may the nominated #14 operator unlock the single 2025 scoring pass.
 6. Include promised quantile and diagnostic outputs in that pass; do not improvise another
