@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-02",
+  "timezone": "Asia/Dubai",
+  "source_commit": "26cf420273421e4797b3f33a785db33ab7858195",
+  "local_validation": {
+    "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 make test PYTHON=$PWD/.venv/bin/python",
+    "tests_passed": 206,
+    "warnings": 3,
+    "native_thread_limits_required": true,
+    "unrestricted_baseline_failure": "XGBoost native segmentation fault on macOS",
+    "independent_review": "No material correctness findings; 104 focused tests passed in the independent review"
+  },
+  "validation_release": {
+    "split": "val",
+    "season": 2024,
+    "windows": 112748,
+    "races": 24,
+    "core_runs": 36,
+    "source_sha256": "a5a9f0ddd9e4863a0d1c8c36893514513110c98fb8742993043a6e8233f0b565",
+    "previous_calibration_metrics_reproduced": 360,
+    "maximum_absolute_difference": 0.0,
+    "aggregate_result": "artifacts/experiments/evaluation_readiness_2024.json"
+  },
+  "camd_device_check": {
+    "job_id": 580238,
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed_seconds": 15,
+    "qos": "gtqos",
+    "account_gpu_limit": 64,
+    "allocated_gpus": 1,
+    "device": "AMD Instinct MI210",
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "matrix_check_passed": true,
+    "scope": "Existing ROCm environment and scheduler readiness only; not a test of the new evaluation branch"
+  },
+  "blocked_checks": [
+    {
+      "check": "Full evaluation branch verification on CAMD",
+      "reason": "GitHub clone returned HTTP 407 from the CAMD proxy; readable source synchronization did not complete",
+      "new_branch_executed_on_camd": false
+    }
+  ],
+  "test_2025_accessed": false,
+  "new_training_runs": 0,
+  "confirmatory_plan_signed": false
+}
