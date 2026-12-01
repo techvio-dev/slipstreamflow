@@ -202,16 +202,24 @@ def test_sampling_exception_restores_cpu_rng(monkeypatch, failure):
 
 @pytest.mark.skipif(not torch.cuda.is_available(), reason="CUDA required")
 @pytest.mark.parametrize("sampling_device", ["cpu", "cuda"])
-@pytest.mark.parametrize("failure", [False, True])
-def test_sampling_restores_all_cuda_generators(sampling_device, failure):
+@pytest.mark.parametrize("failure", [None, "batch", "sample"])
+def test_sampling_restores_all_cuda_generators(monkeypatch, sampling_device, failure):
     # Also catches manual_seed changing GPUs other than the sampling device.
     torch.manual_seed(42)
     cpu_before = torch.get_rng_state().clone()
     cuda_before = [state.clone() for state in torch.cuda.get_rng_state_all()]
     device = torch.device(sampling_device)
+    if failure == "batch":
+        original_batch = RandomPrep.batch
+
+        def broken_batch(*args, **kwargs):
+            original_batch(*args, **kwargs)
+            raise RuntimeError("injected sampling failure")
+
+        monkeypatch.setattr(RandomPrep, "batch", broken_batch)
     if failure:
         with pytest.raises(RuntimeError, match="injected sampling failure"):
-            draw_samples(device, failure=True)
+            draw_samples(device, failure=failure == "sample")
     else:
         first, _ = draw_samples(device)
         second, _ = draw_samples(device)
