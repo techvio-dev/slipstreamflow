@@ -61,13 +61,23 @@ forecasting-performance result cannot silently become an isolated history-effect
    population. Verify finite ES, available probabilities/VS and ordered quantiles. Report
    donor/ghost subset counts and attrition separately. A count or intersected row set alone
    cannot establish full provenance.
-4. Run the complete analyzer with frozen calibration. Inspect all ten secondary p-values,
+4. Run the complete analyzer with `--split val --protocol` and frozen calibration. Inspect all ten secondary p-values,
    controls, descriptive groups and calibration output. Preserve the distinct Arena protocols.
 5. Run the report preflight below. It checks JSON consistency; independently retain the
    underlying row-identity and provenance evidence from steps 1–3.
 
-From a checkout containing the candidate preflight, with paths set to the completed
-**validation** report and desired new output:
+From the integrated checkout with `F1_CACHE` and `F1_ARTIFACTS` set to the verified private
+cache and score output, generate the validation report without resampling predictions:
+
+```bash
+python -m scripts.analyze_test --data full --split val \
+  --protocol artifacts/freeze/proposed_protocol.json \
+  --calibration artifacts/experiments/validation_calibration_2024.json
+```
+
+This writes `test_eval/full/analysis_val_protocol.json` under `F1_ARTIFACTS`. If available,
+pass the separately verified Arena CSV with `--arena-full-schedule`; it remains exploratory.
+With `VALIDATION_ANALYSIS_JSON` pointing to that report and a new output path:
 
 ```bash
 python -m scripts.check_freeze_candidate \
@@ -82,19 +92,38 @@ a dataset audit or an authorization mechanism. It does not require weights or GP
 
 ## Before the lead signs
 
-- Fix the analyzer to assert the frozen primary identity and exact core row coverage;
-  use one authoritative ten-test Holm output. Reconcile legacy gap endpoints and any
-  adopted sensitivity. This is still outstanding implementation work, not something the
-  report preflight proves.
+- Use PR #46's protocol path for fixed primary identity, exact core coverage, one
+  authoritative ten-test Holm output and reconciled gap endpoints. Any adopted
+  frozen-future sensitivity still needs its own implementation and tests.
 - Review and integrate the chosen evaluation, reproducibility and protocol changes, then
   run `make test` on that exact combined commit. Record local and GPU coverage accurately.
-- Fill the candidate manifest's checkpoint, dataset/donor and integrated-code fields,
-  record preprocessing/scales and scoring configuration, and verify all supplied hashes.
-  Current run-metadata hashes and release digests are starting evidence, not a signed freeze.
+- Verify the candidate's populated checkpoint, dataset/donor and integrated-code hashes,
+  preprocessing/scales and scoring configuration. `integrated_code_sha` identifies the
+  tested `src/` and `scripts/` tree; later documentation/manifest-only commits may follow.
+  Recorded input identity is not a signed freeze.
 - Record team adoption and the lead's final commit/tag in #5. Keep the explicit 2025 lock
   until that occurs. #14 coordinates the single scoring pass and its promised diagnostics.
 - Produce the final report with a source artifact and code revision for every table/figure;
   report all planned results, deviations and unavailable descriptive outputs.
+
+## Signed analysis entry point
+
+The analysis code has a separate `--signed-protocol` path so its statistical definitions
+can be tested before final approval. It accepts only `--split test` and verifies a manifest
+with `status: signed_for_test`, explicit authorization, and `lead_signoff` containing
+`lead_name`, timezone-aware `approved_at`, and the actual #5 decision-comment URL. It also
+requires the matching completed scope declaration, all 75 checkpoint hashes, essential
+train/validation and donor hashes, and the tested integrated-code commit.
+
+Before reading test scores or telemetry it checks source and pretest input bytes. The
+configured cache may itself be a link, but signed inputs below it must be regular paths;
+per-file/subdirectory symlinks are rejected. The output is `analysis_test_signed.json`.
+Runtime test-file hashes are recorded separately from predeclared pretest hashes. Legacy
+`--split test` analysis without this manifest now fails before loading files.
+
+No signed manifest is supplied by this change. The current candidate remains unsigned and
+cannot be used for this entry point. Manifest approval is a declaration to verify against
+the actual team decision; this code neither authenticates the lead nor grants permission.
 
 ## If stronger attribution remains required
 
