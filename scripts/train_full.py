@@ -12,6 +12,8 @@ import argparse
 import json
 import shutil
 import time
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -184,51 +186,64 @@ def main():
                 y = kin[:, None, :, None] + x * res_sd[:, :x.shape[-1]] + res_mu[:, :x.shape[-1]]
                 return y if x.shape[-1] == 2 else y[..., 0]
 
-        def on_epoch_end(ep, mdl):
-            mdl.eval()
-            smp, _ = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
-            mdl.train()
+        with TemporaryDirectory(dir=ck_dir, prefix=f".{name}-") as staging:
+            staged_checkpoint = Path(staging) / "checkpoint.pt"
+            state["selection"] = None
+
+            def on_epoch_end(ep, mdl):
+                mdl.eval()
+                smp, _ = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
+                mdl.train()
+                smp = smp[..., 0] if smp.ndim == 4 else smp
+                es = float(energy_score(smp, Vsel.y_ego, scale=prep.y_scale).mean())
+                state["curve"].append({"epoch": ep, "val_es": es, "t": time.time() - state["t0"]})
+                print(f"  val_es {es:.4f} (best {state['best']:.4f})", flush=True)
+                min_ep = int(a.min_frac * a.max_epochs)
+                if ep >= min_ep // 2 and np.isfinite(es) and es < state["best"] - 1e-4:   # track best only once LR is decaying
+                    state["best"], state["bad"] = es, 0
+                    torch.save(mdl.state_dict(), staged_checkpoint)
+                    state["selection"] = {"mode": "best_validation", "epoch": ep, "val_es": es}
+                elif ep >= min_ep // 2:
+                    state["bad"] += 1
+                out_of_time = (time.time() - state["t0"]) > a.hours * 3600
+                if out_of_time and state["selection"] is None:
+                    torch.save(mdl.state_dict(), staged_checkpoint)
+                    state["selection"] = {"mode": "timeout_fallback", "epoch": ep, "val_es": None}
+                return (ep >= min_ep and state["bad"] >= a.patience) or out_of_time
+            steps = a.max_epochs * (len(Vtr) // a.bs)
+            r = train(model, lossf, prep, Vtr, use_rival, dev, epochs=a.max_epochs, bs=a.bs, lr=lr,
+                      clip=a.clip if a.clip > 0 else None, max_steps=steps, seed=a.seed, amp=amp,
+                      on_epoch_end=on_epoch_end, log=lambda *x: print(*x, flush=True))
+            rec["train"] = {k: r[k] for k in ("wall_s", "windows_per_s", "steps", "peak_mem_gb", "n_params")}
+            rec["val_curve"] = state["curve"]
+            rec["grad_norm_trace"] = [h["grad_norm"] for h in r["history"]]
+            if state["selection"] is None:     # no eligible finite improvement: keep the last state
+                torch.save(model.state_dict(), staged_checkpoint)
+                state["selection"] = {"mode": "last_state_fallback",
+                                      "epoch": state["curve"][-1]["epoch"] if state["curve"] else None,
+                                      "val_es": None}
+            rec["checkpoint_selection"] = state["selection"]
+            if state["selection"]["mode"] != "best_validation":
+                rec["warning"] = "no improving finite validation checkpoint; last state used"
+            model.load_state_dict(torch.load(staged_checkpoint, map_location=dev, weights_only=True))
+            model.eval()
+            # sampling temperature selected on VALIDATION only (samplers tend to be over-dispersed)
+            temps = {}
+            for T in (0.6, 0.8, 1.0):
+                state["temp"] = T
+                sm, _ = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
+                sm = sm[..., 0] if sm.ndim == 4 else sm
+                temps[T] = float(energy_score(sm, Vsel.y_ego, scale=prep.y_scale).mean())
+            finite_temps = {T: v for T, v in temps.items() if np.isfinite(v)}
+            state["temp"] = min(finite_temps, key=finite_temps.get) if finite_temps else 1.0
+            rec["temperature"] = {"selected": state["temp"], "val_es_by_temp": temps}
+            smp, timing = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
+            rec["sampling"] = timing
+            joint = smp if smp.ndim == 4 else None
             smp = smp[..., 0] if smp.ndim == 4 else smp
-            es = float(energy_score(smp, Vsel.y_ego, scale=prep.y_scale).mean())
-            state["curve"].append({"epoch": ep, "val_es": es, "t": time.time() - state["t0"]})
-            print(f"  val_es {es:.4f} (best {state['best']:.4f})", flush=True)
-            min_ep = int(a.min_frac * a.max_epochs)
-            if ep >= min_ep // 2 and es < state["best"] - 1e-4:   # track best only once LR is decaying
-                state["best"], state["bad"] = es, 0
-                torch.save(mdl.state_dict(), ck_dir / f"{name}.pt")
-            elif ep >= min_ep // 2:
-                state["bad"] += 1
-            out_of_time = (time.time() - state["t0"]) > a.hours * 3600
-            if out_of_time and not (ck_dir / f"{name}.pt").exists():
-                torch.save(mdl.state_dict(), ck_dir / f"{name}.pt")
-            return (ep >= min_ep and state["bad"] >= a.patience) or out_of_time
-        steps = a.max_epochs * (len(Vtr) // a.bs)
-        r = train(model, lossf, prep, Vtr, use_rival, dev, epochs=a.max_epochs, bs=a.bs, lr=lr,
-                  clip=a.clip if a.clip > 0 else None, max_steps=steps, seed=a.seed, amp=amp,
-                  on_epoch_end=on_epoch_end, log=lambda *x: print(*x, flush=True))
-        rec["train"] = {k: r[k] for k in ("wall_s", "windows_per_s", "steps", "peak_mem_gb", "n_params")}
-        rec["val_curve"] = state["curve"]
-        rec["grad_norm_trace"] = [h["grad_norm"] for h in r["history"]]
-        if not (ck_dir / f"{name}.pt").exists():     # no finite val score ever: keep the last state
-            torch.save(model.state_dict(), ck_dir / f"{name}.pt")
-            rec["warning"] = "no improving finite validation score; last state used"
-        model.load_state_dict(torch.load(ck_dir / f"{name}.pt", map_location=dev))
-        model.eval()
-        # sampling temperature selected on VALIDATION only (samplers tend to be over-dispersed)
-        temps = {}
-        for T in (0.6, 0.8, 1.0):
-            state["temp"] = T
-            sm, _ = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
-            sm = sm[..., 0] if sm.ndim == 4 else sm
-            temps[T] = float(energy_score(sm, Vsel.y_ego, scale=prep.y_scale).mean())
-        finite_temps = {T: v for T, v in temps.items() if np.isfinite(v)}
-        state["temp"] = min(finite_temps, key=finite_temps.get) if finite_temps else 1.0
-        rec["temperature"] = {"selected": state["temp"], "val_es_by_temp": temps}
-        smp, timing = timed_sampling(sample_fn, prep, Vsel, use_rival, dev, K=a.K, bs=256, max_windows=len(Vsel))
-        rec["sampling"] = timing
-        joint = smp if smp.ndim == 4 else None
-        smp = smp[..., 0] if smp.ndim == 4 else smp
-        rec["val"] = evaluate(smp, joint, None, Vsel, Vtr, prep, a.direction, Dva, sel)
+            rec["val"] = evaluate(smp, joint, None, Vsel, Vtr, prep, a.direction, Dva, sel)
+            # Publish only this invocation's evaluated weights; failures leave the old file intact.
+            staged_checkpoint.replace(ck_dir / f"{name}.pt")
     rec["wall_s"] = round(time.time() - t_all, 1)
     (out_dir / f"{name}.json").write_text(json.dumps(rec, indent=1, default=float))
     print(json.dumps({"run": name, "val": rec["val"], "wall_s": rec["wall_s"]}, default=float))
