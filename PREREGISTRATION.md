@@ -1,13 +1,15 @@
-# Proposed final analysis plan — NOT SIGNED
+# Final analysis candidate — NOT SIGNED
 
-This is a reviewable proposal for the locked 2025 analysis, not a record of team approval.
+The selected finalization route is a forecasting-system performance study with one primary
+and ten secondary tests. This candidate is not a record of final team/lead approval of the
+code, input manifest or locked 2025 analysis.
 The 2025 test remains locked. The team must adopt the final scope in
 [#5](https://github.com/techvio-dev/slipstreamflow/issues/5), and the lead must commit the
 approved plan and input manifest before the single scoring pass coordinated in
 [#14](https://github.com/techvio-dev/slipstreamflow/issues/14). A passing preflight does not
 grant this authorization.
 
-## Proposed change in scientific scope
+## Selected scientific scope
 
 The confirmatory question is whether the **existing SlipstreamFlow actual system forecasts
 the leader's trajectory better than the existing summary system**. This is a comparison of
@@ -18,9 +20,9 @@ does not isolate the incremental effect of rival history or establish interactio
 This deliberately changes the previous draft's interaction-attribution decision rule.
 Arena and refit-placebo outputs remain exploratory diagnostics. Their present designs do
 not justify a matched real-race false-positive guarantee or an exact conditional-randomization
-claim. The team must explicitly accept this change. If it retains the stronger attribution
-claim, the additional design and training described in the finalization checklist are
-prerequisites; this proposal must not be signed unchanged.
+claim. The selected scope must be recorded in the final team sign-off. Reintroducing the
+stronger attribution claim would require a new prospective design and the additional work
+described in the finalization checklist; it is outside this finalization route.
 
 ## Population and frozen predictions
 

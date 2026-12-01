@@ -1,4 +1,4 @@
-# Finalization checklist (proposed scope)
+# Finalization checklist (selected forecasting scope)
 
 This checklist accompanies the unsigned [analysis plan](../PREREGISTRATION.md).
 It separates technical work from the decisions the team must record in
@@ -22,7 +22,10 @@ track metadata. The next compute task is **75-run 2024 scoring from existing wei
 It is not new training. Release assets contain train 2018–2023 and validation 2024 only;
 download them on a connected host, verify SHA-256, then transfer to CAMD.
 
-## Decisions to adopt explicitly
+## Scope and remaining decisions
+
+The forecasting-system route and ten-test family have been selected for finalization.
+The final team sign-off must record that choice alongside the sensitivity and deferrals.
 
 | Decision | Proposed choice | Consequence of retaining the broader claim |
 |---|---|---|

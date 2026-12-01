@@ -1,6 +1,11 @@
 {
   "schema_version": 1,
   "status": "proposed_not_signed",
+  "scope_decision": {
+    "selected_for_finalization": "forecasting_system_performance",
+    "confirmatory_interaction_attribution": false,
+    "final_team_and_lead_signoff_complete": false
+  },
   "test_2025_authorized": false,
   "lead_signoff": null,
   "integrated_code_sha": null,
