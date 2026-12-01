@@ -177,6 +177,23 @@ def _secondary_evidence(extra: dict, extra_p: dict, family, windows,
         _finite(asymmetry.get(field), f"{asym_path}.{field}", errors)
 
 
+def _arena_rejection_summary(value, path: str, errors: list[str]) -> None:
+    """Arena uses p-value field names to index rejection-rate summaries."""
+    row = _object(value, path, errors)
+    _count(row.get("rejections"), f"{path}.rejections", errors, minimum=0)
+    _probability(row.get("fraction"), f"{path}.fraction", errors)
+    ci = row.get("ci95")
+    if not isinstance(ci, list) or len(ci) != 2:
+        errors.append(f"{path}.ci95: must contain two ordered probability bounds")
+    else:
+        lo_ok = _probability(ci[0], f"{path}.ci95[0]", errors)
+        hi_ok = _probability(ci[1], f"{path}.ci95[1]", errors)
+        if lo_ok and hi_ok and ci[0] > ci[1]:
+            errors.append(f"{path}.ci95: bounds must be ordered")
+    if not isinstance(row.get("test"), str) or not row["test"].strip():
+        errors.append(f"{path}.test: must be a nonempty string")
+
+
 def _scan_values(value, path: str, errors: list[str]) -> None:
     """Reject nonfinite numbers anywhere, including JSON's nonstandard NaN/Infinity."""
     if isinstance(value, float) and not math.isfinite(value):
@@ -185,7 +202,12 @@ def _scan_values(value, path: str, errors: list[str]) -> None:
         for key, child in value.items():
             child_path = f"{path}.{key}"
             if key in ("p_two_sided", "p_one_sided", "battle_clustered_p_two_sided"):
-                _probability(child, child_path, errors)
+                parts = path.split(".")
+                if (len(parts) == 5 and parts[:3] == ["analysis", "arena_evidence", "protocols"]
+                        and parts[-1] == "null_rejections"):
+                    _arena_rejection_summary(child, child_path, errors)
+                else:
+                    _probability(child, child_path, errors)
             if key in ("pvalues", "secondary_holm", "secondary_holm_draft") and isinstance(child, dict):
                 for name, p in child.items():
                     _probability(p, f"{child_path}.{name}", errors)

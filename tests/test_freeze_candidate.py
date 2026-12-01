@@ -315,6 +315,35 @@ class FreezeCandidateTests(unittest.TestCase):
         self.analysis["other_metric"] = {"nested": [float("nan")]}
         self.assert_error("analysis.other_metric.nested[0]: nonfinite")
 
+    def test_arena_rejection_summary_is_not_a_scalar_pvalue(self):
+        summary = {"rejections": 0, "fraction": 0., "ci95": [0., .1685],
+                   "test": "one-sided episode-clustered sign flip, 10000 draws"}
+        self.analysis["arena_evidence"] = {"protocols": {
+            name: {"replications": 20, "null_rejections": {"p_one_sided": copy.deepcopy(summary)}}
+            for name in ("camd_fixed_flow", "camd_fixed_kinxgb", "camd_observation_gnn")}}
+        self.assertEqual(validate_candidate(self.analysis, self.protocol), [])
+        # The same object is still invalid at a scalar p-value location.
+        self.analysis["ghost_control"] = {"p_one_sided": summary}
+        self.assert_error("analysis.ghost_control.p_one_sided: must be a finite p-value")
+
+    def test_malformed_arena_rejection_summary_fails(self):
+        summary = {"rejections": 0, "fraction": 0., "ci95": [0., .1685], "test": "sign flip"}
+        for field, bad in (("rejections", True), ("rejections", -1), ("fraction", 1.1),
+                           ("fraction", float("nan")), ("ci95", [0., float("inf")]),
+                           ("ci95", [.3, .2]), ("ci95", [0.]), ("test", "")):
+            with self.subTest(field=field, bad=bad):
+                row = {**summary, field: bad}
+                self.analysis["arena_evidence"] = {"protocols": {
+                    "camd_fixed_flow": {"null_rejections": {"p_one_sided": row}}}}
+                self.assert_error(f"null_rejections.p_one_sided.{field}")
+
+    def test_arena_summary_exception_does_not_allow_arbitrary_objects(self):
+        for bad in ({}, [], None, .1):
+            with self.subTest(bad=bad):
+                self.analysis["arena_evidence"] = {"protocols": {
+                    "camd_fixed_flow": {"null_rejections": {"p_one_sided": bad}}}}
+                self.assert_error("null_rejections.p_one_sided")
+
     def test_malformed_protocol(self):
         changes = {"schema_version": [None, True, 2], "status": ["signed", None],
                    "primary": [None, [], {"family": []}, {"family": "other"}],
