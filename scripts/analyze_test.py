@@ -11,11 +11,16 @@
 7. arena reference: Regime-A gain distribution of the same contrast (flexible forecaster)
 usage: python -m scripts.analyze_test --data full [--split test]
 Partial validation checks require --allow-incomplete and are labelled exploratory.
+--protocol PATH validates an unsigned forecasting-system candidate on val only. It fixes
+Flow F2L and the ten-test Holm family; it is never test authorization or team signoff.
+--signed-protocol PATH requires a declared lead approval and verified frozen code/inputs
+before any test score or data load. Legacy --split test without that manifest is rejected.
 """
 from __future__ import annotations
 
 import argparse
 import glob
+import hashlib
 import json
 from pathlib import Path
 
@@ -29,11 +34,17 @@ from src.eval.metrics import (base_rate, brier_score, cluster_signflip_pvalue, m
 from src.eval.arena_reference import load_arena_evidence
 from src.eval.calibration import analyze_calibration
 from src.eval.secondary import analyze_secondary
+from src.eval.candidate_protocol import (attest_loaded_test_data, load_candidate, load_signed,
+                                         validate_cohorts, validate_secondary_family)
 from src.models.common import interp_rows
+from src.models.registry import thin_by_battle
 
 
 FAMILIES = ("kinxgb", "stgnn", "flow")
 SEEDS = (0, 1, 2)
+BRAKING_DEFINITION = ("Maximum interpolated reference braking value > 0.5 at eight offsets "
+                      "0, 25, 50, 75, 100, 125, 150, 175 metres ahead of the leader at t0; "
+                      "a sampled 0..175 m definition, not a continuous-interval test.")
 
 
 def required_runs(split: str = "test") -> set[str]:
@@ -136,18 +147,18 @@ def cluster_signflip_one_sided(a, b, clusters, n_perm=20000, seed=0) -> float:
 
 
 def leader_braking_ahead(D: dict, indices: np.ndarray, n_offsets: int = 8) -> np.ndarray:
-    """True when a qualifying braking zone lies within REF_OFFS[:n_offsets] ahead of the leader."""
+    """Reference braking > 0.5 at sampled leader offsets (default 0..175 m, every 25 m)."""
     shift = D["pre"][indices, 0, -1, 0] - D["pre"][indices, 1, -1, 0]
     brake_ref = np.stack([interp_rows(shift + o, REF_OFFS, D["ref"][indices, :, 1])
                           for o in REF_OFFS[:n_offsets]], axis=1)
     return brake_ref.max(axis=1) > 0.5
 
 
-def contrast(es_sum, es_act, clusters, seed=0):
+def contrast(es_sum, es_act, clusters, seed=0, n_boot=4000, n_perm=20000):
     d = es_sum - es_act
-    ci = paired_cluster_bootstrap(es_sum, es_act, clusters, n_boot=4000, seed=seed)
-    p2 = cluster_signflip_pvalue(es_sum, es_act, clusters, n_perm=20000, seed=seed)
-    p1 = cluster_signflip_one_sided(es_sum, es_act, clusters, n_perm=20000, seed=seed)
+    ci = paired_cluster_bootstrap(es_sum, es_act, clusters, n_boot=n_boot, seed=seed)
+    p2 = cluster_signflip_pvalue(es_sum, es_act, clusters, n_perm=n_perm, seed=seed)
+    p1 = cluster_signflip_one_sided(es_sum, es_act, clusters, n_perm=n_perm, seed=seed)
     denom = float(es_sum.mean())
     rel = float(100 * d.mean() / denom) if denom > 0 else float("nan")
     return {"mean_gain": float(d.mean()), "rel_gain_pct": rel,
@@ -174,21 +185,64 @@ def main():
                     help="label a partial validation/holdout analysis as exploratory")
     ap.add_argument("--calibration", type=Path, help="frozen 2024 calibration artifact; no fitting is performed")
     ap.add_argument("--arena-full-schedule", type=Path, help="optional full-schedule arena CSV (PR #44)")
+    protocols = ap.add_mutually_exclusive_group()
+    protocols.add_argument("--protocol", type=Path,
+                           help="unsigned candidate JSON: val only, fixed Flow primary and exactly ten Holm tests")
+    protocols.add_argument("--signed-protocol", type=Path,
+                           help="test only: declared lead approval plus frozen source and input hash verification")
     a = ap.parse_args()
+    if a.protocol and a.split != "val":
+        ap.error("--protocol is validation-only; pass --split val (test/holdout/transfer2026 remain unavailable)")
+    if a.signed_protocol and a.split != "test":
+        ap.error("--signed-protocol is available only for --split test")
+    if a.split == "test" and not a.signed_protocol:
+        ap.error("--split test requires --signed-protocol with explicit lead approval and frozen source/input hashes")
+    if (a.protocol or a.signed_protocol) and a.allow_incomplete:
+        ap.error("protocol analysis requires the complete run set; --allow-incomplete is unavailable")
     if a.allow_incomplete and a.split not in ("val", "holdout"):
         ap.error("--allow-incomplete is only available for val or holdout")
+    protocol, provenance = (load_candidate(a.protocol, ART / "runs" / a.data, required_runs())
+                            if a.protocol else (None, None))
+    if a.signed_protocol:
+        protocol, provenance = load_signed(a.signed_protocol, ART / "runs" / a.data,
+                                            required_runs(), CACHE, a.data)
+    calibration = None
+    if protocol and a.calibration:
+        calibration_raw = a.calibration.read_bytes()
+        actual_hash = hashlib.sha256(calibration_raw).hexdigest()
+        if actual_hash != protocol.get("calibration_sha256"):
+            raise ValueError("candidate calibration SHA-256 mismatch")
+        calibration = json.loads(calibration_raw)
+        provenance["calibration"] = {"status": "applied_verified_hash",
+                                     "declared_sha256": protocol["calibration_sha256"],
+                                     "applied_sha256": actual_hash}
+    inference = ({"n_boot": protocol["primary"]["bootstrap_draws"],
+                  "n_perm": protocol["primary"]["signflip_draws"],
+                  "seed": protocol["primary"]["inference_seed"]} if protocol else {})
     root = ART / "test_eval" / a.data / a.split
     S = load_scores(root)
     readiness = check_completeness(S, a.allow_incomplete, a.split)
+    if protocol and set(S) != set(protocol["required_runs"]):
+        raise ValueError("candidate scores must contain exactly the 75 required run IDs")
     D = DS.load(CACHE / "dataset" / a.data / a.split)
+    if a.signed_protocol:
+        provenance["runtime_test_data"] = attest_loaded_test_data(CACHE / "dataset" / a.data / a.split)
     meta = D["meta"]
     for name, record in S.items():
         if record["idx"][-1] >= len(meta):
             raise ValueError(f"{name}: idx exceeds the {a.split} dataset row count ({len(meta)})")
     res = {"split": a.split, "runs_scored": sorted(S), "readiness": readiness}
+    if protocol:
+        if not np.array_equal(meta.index.to_numpy(), np.arange(len(meta))):
+            raise ValueError("candidate full metadata index must equal original positional row IDs")
+        core_rows = np.intersect1d(thin_by_battle(meta, protocol["sampling"]["stride"]),
+                                   np.flatnonzero(DS.quality_mask(D)))
+        res["cohort_provenance"] = validate_cohorts(S, meta, core_rows, protocol, split=a.split)
+        res["signed_protocol" if a.signed_protocol else "candidate_protocol"] = provenance
+        readiness["mode"] = provenance["mode"]
     # 1) model selection on validation
     val = {}
-    for fam in FAMILIES:
+    for fam in (() if protocol else FAMILIES):
         for seed in SEEDS:
             name = f"{fam}_actual_F2L_s{seed}"
             path = ART / "runs" / a.data / f"{name}.json"
@@ -199,11 +253,15 @@ def main():
             if r["run"] != name or not np.isfinite(es_val):
                 raise ValueError(f"{path}: invalid validation run identity or energy score")
             val.setdefault(fam, []).append(es_val)
-    if not val:
+    if not val and not protocol:
         raise ValueError("no validation scores available for model selection")
-    sel = min(val, key=lambda f: np.mean(val[f]))
-    res["model_selection_val"] = {f: float(np.mean(v)) for f, v in val.items()}
-    res["model_selection_seed_counts"] = {f: len(v) for f, v in val.items()}
+    sel = protocol["primary"]["family"] if protocol else min(val, key=lambda f: np.mean(val[f]))
+    if protocol:
+        res["model_selection"] = {"method": "fixed_by_signed_protocol" if a.signed_protocol else "fixed_by_candidate_protocol", "family": sel,
+                                  "validation_reselection": False}
+    else:
+        res["model_selection_val"] = {f: float(np.mean(v)) for f, v in val.items()}
+        res["model_selection_seed_counts"] = {f: len(v) for f, v in val.items()}
     res["selected_family"] = sel
     # 2-3) contrasts
     contrasts, pvals = {}, {}
@@ -213,14 +271,15 @@ def main():
             if rows is None or len(rows) == 0:
                 continue
             key = f"{fam}|{direction}"
-            contrasts[key] = contrast(esum, ea, meta["race_id"].to_numpy()[rows])
+            contrasts[key] = contrast(esum, ea, meta["race_id"].to_numpy()[rows], **inference)
             contrasts[key]["battle_clustered_p_two_sided"] = cluster_signflip_pvalue(
                 esum, ea, meta["battle_id"].to_numpy()[rows], n_perm=20000)
             if not (fam == sel and direction == "F2L"):
                 pvals[key] = contrasts[key]["p_two_sided"]
     res["primary"] = contrasts.get(f"{sel}|F2L")
     res["secondary"] = {k: v for k, v in contrasts.items() if k != f"{sel}|F2L"}
-    res["secondary_holm"] = holm(pvals) if pvals else {}
+    if not protocol:
+        res["secondary_holm"] = holm(pvals) if pvals else {}
     # 4) refit-placebo CRT (seed 0 rival run vs donor refits)
     crt = {}
     for fam in ("kinxgb", "stgnn", "flow"):
@@ -251,7 +310,7 @@ def main():
         su_mean = max(float(su.mean()), 1e-9)
         ghost[fam] = {"rival_gain_pct": float(100 * (su - ra).mean() / su_mean),
                       "ghost_gain_pct": float(100 * (su - g).mean() / su_mean),
-                      "rival_vs_ghost": contrast(g, ra, cl), "n_windows": int(len(rows))}
+                      "rival_vs_ghost": contrast(g, ra, cl, **inference), "n_windows": int(len(rows))}
     res["ghost_control"] = ghost
     # 6) signatures for the selected family
     if sel and res.get("primary"):
@@ -259,13 +318,15 @@ def main():
         d = esum - ea
         brake = leader_braking_ahead(D, ia)
         tau = meta["tau0"].to_numpy()[ia]
-        sig = {"braking_zone_ahead": {}, "tau0_bins": {}}
+        sig = {"braking_zone_ahead": {}, "tau0_bins": {}, "status": "descriptive_only",
+               "braking_definition": BRAKING_DEFINITION,
+               "gap_boundaries": "[0, 0.3), [0.3, 0.6), [0.6, 1.0] seconds"}
         for nm, m in (("yes", brake), ("no", ~brake)):
             n_m = int(m.sum())
             rel_m = float(100 * d[m].mean() / max(float(esum[m].mean()), 1e-9)) if n_m else None
             sig["braking_zone_ahead"][nm] = {"rel_gain_pct": rel_m, "n": n_m}
-        for lo, hi in ((0, 0.3), (0.3, 0.6), (0.6, 1.01)):
-            m = (tau >= lo) & (tau < hi)
+        for lo, hi in ((0, 0.3), (0.3, 0.6), (0.6, 1.0)):
+            m = (tau >= lo) & ((tau <= hi) if hi == 1.0 else (tau < hi))
             n_m = int(m.sum())
             rel_m = float(100 * d[m].mean() / max(float(esum[m].mean()), 1e-9)) if n_m else None
             sig["tau0_bins"][f"{lo}-{hi}"] = {"rel_gain_pct": rel_m, "n": n_m}
@@ -285,16 +346,43 @@ def main():
                                    "n_reps": len(g), "test_windows_per_rep": A[0]["n_test_windows"]}
     res["arena_reference"] = arena
     res["arena_evidence"] = load_arena_evidence(ART, a.arena_full_schedule)
+    if protocol:
+        for entries in (crt, ghost, arena):
+            for result in entries.values():
+                result["status"] = "exploratory"
+        res["arena_evidence"]["analysis_status"] = "exploratory"
+        res["exploratory_outputs"] = ["refit_placebo_crt", "ghost_control", "arena_reference", "arena_evidence",
+                                       "signatures", "battle_clustered_p_two_sided"]
     # Proposed secondary definitions stay explicit until the final analysis plan is signed.
     braking = np.zeros(len(meta), dtype=bool)
     selected_rows, _, _ = pair(S, sel, "F2L")
     if selected_rows is not None:
         braking[selected_rows] = leader_braking_ahead(D, selected_rows)
-    secondary = analyze_secondary(S, meta, sel, braking, allow_incomplete=a.allow_incomplete)
+    secondary = analyze_secondary(S, meta, sel, braking, allow_incomplete=a.allow_incomplete, **inference)
+    secondary["metrics"]["gain_groups"]["braking_definition"] = BRAKING_DEFINITION
     res["secondary_analysis"] = secondary
-    res["secondary_holm_draft"] = holm({**pvals, **secondary["pvalues"]})
+    combined_pvalues = {**pvals, **secondary["pvalues"]}
+    if protocol:
+        validate_secondary_family(combined_pvalues, protocol)
+        inference_plan = "signed_protocol_declared" if a.signed_protocol else "unsigned_validation_candidate"
+        res["secondary_holm"] = holm(combined_pvalues)
+        res["secondary_holm_draft"] = res["secondary_holm"]  # compatibility alias, never a second family
+        res["secondary_holm_definition"] = {"hypothesis_ids": protocol["secondary_hypothesis_ids"],
+                                            "n_hypotheses": 10, "alternative": "two-sided",
+                                            "adjustment": "Holm", "alpha": protocol["primary"]["alpha"],
+                                            "status": inference_plan,
+                                            "secondary_holm_draft_is_alias": True}
+        secondary["inference_plan"] = inference_plan
+        for hypothesis in secondary["hypotheses"].values():
+            hypothesis["inference_plan"] = inference_plan
+        secondary["decisions_needed"][-1] = (
+            "Manifest approval is declared; this analysis does not authenticate the approver or grant tool permission."
+            if a.signed_protocol else "Final lead signoff and input provenance remain incomplete; 2025 stays locked.")
+    else:
+        res["secondary_holm_draft"] = holm(combined_pvalues)
     if a.calibration:
-        res["calibration"] = analyze_calibration(S, meta, json.loads(a.calibration.read_text()), a.split)
+        res["calibration"] = analyze_calibration(
+            S, meta, calibration if protocol else json.loads(a.calibration.read_text()), a.split)
     # outcomes
     outc = {}
     for k, v in S.items():
@@ -308,7 +396,7 @@ def main():
     br = base_rate(y_all[y_all >= 0], 4) if (y_all >= 0).any() else np.full(4, np.nan)
     res["outcomes"] = outc
     res["base_rate"] = br.tolist()
-    suffix = "_exploratory" if a.allow_incomplete else ""
+    suffix = "_signed" if a.signed_protocol else "_protocol" if protocol else "_exploratory" if a.allow_incomplete else ""
     out = ART / "test_eval" / a.data / f"analysis_{a.split}{suffix}.json"
     out.write_text(json.dumps(res, indent=1, default=float))
     print(json.dumps({k: res[k] for k in ("selected_family", "primary", "refit_placebo_crt") if k in res}, indent=1, default=float))
