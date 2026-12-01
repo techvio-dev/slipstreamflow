@@ -143,6 +143,9 @@ def main():
     if args.summary_only:
         for run in report["runs"].values():
             run.pop("interval_by_race")
+            if "outcome_by_race" in run:
+                run["held_out_temperatures"] = {
+                    race: metrics["temperature"] for race, metrics in run["outcome_by_race"].items()}
             run.pop("outcome_by_race", None)
     report["source_sha256"] = digest
     args.output.parent.mkdir(parents=True, exist_ok=True)

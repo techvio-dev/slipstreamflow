@@ -238,16 +238,33 @@ def _cluster_groups(clusters):
     labels = np.asarray(clusters)
     if labels.ndim != 1:
         raise ValueError("clusters must be one-dimensional")
+    if np.issubdtype(labels.dtype, np.number) and not np.isfinite(labels).all():
+        raise ValueError("clusters must not contain nonfinite labels")
     _, inverse = np.unique(labels, return_inverse=True)
     return inverse, int(inverse.max() + 1) if inverse.size else 0
 
 
-def paired_cluster_bootstrap(a, b, clusters, n_boot=2000, seed=0, alpha=0.05):
-    """Bootstrap cluster sums to form a percentile interval for mean(a-b)."""
+def _replicate_count(value, name):
+    if isinstance(value, (bool, np.bool_)) or not isinstance(value, (int, np.integer)) or value <= 0:
+        raise ValueError(f"{name} must be a positive integer")
+
+
+def _paired_cluster_inputs(a, b, clusters):
     av, bv = np.asarray(a, float), np.asarray(b, float)
     inv, nc = _cluster_groups(clusters)
     if av.shape != bv.shape or av.ndim != 1 or len(av) != len(inv) or nc == 0:
         raise ValueError("a, b, and clusters must be matching nonempty vectors")
+    if not np.isfinite(av).all() or not np.isfinite(bv).all():
+        raise ValueError("a and b must contain only finite scores")
+    return av, bv, inv, nc
+
+
+def paired_cluster_bootstrap(a, b, clusters, n_boot=2000, seed=0, alpha=0.05):
+    """Bootstrap cluster sums to form a percentile interval for mean(a-b)."""
+    av, bv, inv, nc = _paired_cluster_inputs(a, b, clusters)
+    _replicate_count(n_boot, "n_boot")
+    if not np.isscalar(alpha) or not np.isfinite(alpha) or not 0 < alpha < 1:
+        raise ValueError("alpha must be finite and strictly between 0 and 1")
     sums = np.bincount(inv, weights=av - bv, minlength=nc)
     sizes = np.bincount(inv, minlength=nc)
     rng = np.random.default_rng(seed)
@@ -257,22 +274,25 @@ def paired_cluster_bootstrap(a, b, clusters, n_boot=2000, seed=0, alpha=0.05):
             "hi": float(np.quantile(stats, 1 - alpha / 2)), "n_clusters": nc}
 
 
-def cluster_signflip_pvalue(a, b, clusters, n_perm=10000, seed=0):
-    """Return a two-sided cluster sign-flip randomization p-value for mean(a-b)."""
-    av, bv = np.asarray(a, float), np.asarray(b, float)
-    inv, nc = _cluster_groups(clusters)
-    if av.shape != bv.shape or av.ndim != 1 or len(av) != len(inv) or nc == 0:
-        raise ValueError("a, b, and clusters must be matching nonempty vectors")
+def cluster_signflip_pvalue(a, b, clusters, n_perm=10000, seed=0, *, alternative="two-sided"):
+    """Cluster sign-flip p-value for mean(a-b); ``greater`` tests a positive gain."""
+    av, bv, inv, nc = _paired_cluster_inputs(a, b, clusters)
+    _replicate_count(n_perm, "n_perm")
+    if alternative not in ("two-sided", "greater"):
+        raise ValueError("alternative must be 'two-sided' or 'greater'")
     sums = np.bincount(inv, weights=av - bv, minlength=nc)
     sizes = np.bincount(inv, minlength=nc)
-    observed = abs((av - bv).mean())
+    observed = (av - bv).mean()
     rng = np.random.default_rng(seed)
     exceed = 0
     for start in range(0, n_perm, _CHUNK):
         m = min(_CHUNK, n_perm - start)
         signs = rng.choice(np.array([-1.0, 1.0]), size=(m, nc))
         vals = (signs * sums).sum(axis=1) / sizes.sum()
-        exceed += np.count_nonzero(np.abs(vals) >= observed)
+        if alternative == "two-sided":
+            exceed += np.count_nonzero(np.abs(vals) >= abs(observed))
+        else:
+            exceed += np.count_nonzero(vals >= observed)
     return float((exceed + 1) / (n_perm + 1))
 
 
@@ -280,8 +300,12 @@ def placebo_randomization_pvalue(score_actual, score_placebo, n_perm=10000, seed
     """Return the one-sided randomization p-value for actual-minus-placebo score."""
     actual = np.asarray(score_actual, float)
     placebo = np.asarray(score_placebo, float)
-    if actual.ndim != 1 or placebo.ndim != 2 or placebo.shape[0] != len(actual) or placebo.shape[1] < 1:
-        raise ValueError("actual must be (N,) and placebo must be (N,M)")
+    if (actual.ndim != 1 or placebo.ndim != 2 or placebo.shape[0] != len(actual)
+            or not len(actual) or placebo.shape[1] < 1):
+        raise ValueError("actual must be nonempty (N,) and placebo must be (N,M) with M >= 1")
+    if not np.isfinite(actual).all() or not np.isfinite(placebo).all():
+        raise ValueError("actual and placebo must contain only finite scores")
+    _replicate_count(n_perm, "n_perm")
     n, m = placebo.shape
     observed = np.mean(actual - placebo.mean(axis=1))
     # Under the null, randomize which of M+1 paired histories is labeled actual.
