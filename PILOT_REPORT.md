@@ -353,6 +353,14 @@ multi-seed sweeps or a larger flow model.
 
 ## 7b. Full-study status (started after the pilot, as authorised)
 
+**Interpretation for finalization.** The neural actual systems receive rival history and
+joint supervision, while their summary counterparts receive ego-only supervision. Historical
+"rival gain" labels below therefore denote a full-system performance contrast, not an
+isolated history effect. The selected [final analysis candidate](PREREGISTRATION.md) uses
+that narrower estimand. Donor, ghost and Arena results are exploratory evidence about shared
+context; their present designs do not establish interaction attribution. Final sign-off and
+the complete 2024 rehearsal remain prerequisites to the locked 2025 pass.
+
 **Data.** 171 of 173 races (2018–2025) were ingested in 58 min. Two are unusable: 2018 Bahrain
 has no telemetry in the archive, 2018 Australia has no positions.
 
@@ -399,7 +407,8 @@ Two v1 problems were found and fixed first; the 50 affected runs are archived as
   beat summary-only for SlipstreamFlow by about 2.5%.
 * **Ghost car (ghost subset).** The ghost's history helps SlipstreamFlow (+2.1%) and
   Kin-XGBoost (+1.8%) at least as much as the rival's (−0.9% and −0.5%).
-* **Reading.** The validation "rival gain" is mostly shared context, not interaction.
+* **Reading.** The validation gains and controls are consistent with shared context;
+  they establish neither interaction nor its absence.
   Duel-outcome prediction still benefits from rival history (Kin-XGBoost log loss 0.937 vs
   0.955; base rate 1.106).
 * **Clipping (Takáč).** Clipped SlipstreamFlow 0.275 ± 0.005 against unclipped 0.283 ± 0.006
@@ -407,6 +416,12 @@ Two v1 problems were found and fixed first; the 50 affected runs are archived as
 * **Locked test.** Pending team confirmation of `PREREGISTRATION.md`.
 
 ### 7c. Validation re-scored with the fixed scorer (2024, 23 Nov 2026)
+
+This section preserves the historical exploratory outputs. Its Holm results cover the
+five ES secondary contrasts, and its donor p-values use the existing race-mixed
+randomization procedure. They are not the final ten-test analysis or an established exact
+conditional-randomization guarantee. The complete 75-run rehearsal will record results
+under the revised analysis code separately.
 
 All 78 runs were re-scored on 2024 validation with `scripts.score_test --split val --diagnostics
 --quantiles`, after the scorer fixes in PR #29 (outcome labels) and PR #30 (scalers). The protocol
@@ -447,16 +462,16 @@ races. The 2025 test was not touched. Results: `artifacts/test_eval/full/val_sum
   * **Refit placebo:** the actual rival beats its 10 matched substitutes for SlipstreamFlow (+2.1%,
     p = 0.012), and for ST-GNN-SSM (+1.3%, p = 0.10); Kin-XGBoost shows nothing (−0.2%).
   * **Ghost car** (seed 0, 94,684 windows): it helps SlipstreamFlow more than the rival does (+2.8% vs
-    +1.3%), so the rule still reads this as shared context. ST-GNN-SSM's ghost anomaly persists
+    +1.3%), a pattern consistent with shared context. ST-GNN-SSM's ghost anomaly persists
     (−18.8%, #10).
   * **Signatures:** the gain concentrates where a braking zone is ahead (+3.9% vs +1.1%). The two
     directions are similar (follower → leader +2.3%, leader → follower +2.0%).
   * **Secondary contrasts** (Holm): SlipstreamFlow leader → follower +2.0% (p = 0.02); Kin-XGBoost
     leader → follower +1.1% (p < 0.001); ST-GNN-SSM is worse with the rival in both directions.
-* **Reading.** With all windows there is a first sign of rival-specific information for
-  SlipstreamFlow: beyond matched substitutes, and concentrated in braking zones. But a
-  non-interacting car ahead still helps more, and the primary contrast is just short of
-  significance. The locked 2025 test decides.
+* **Reading.** The donor and braking-zone patterns are exploratory. A non-interacting car
+  ahead still helps more, and the historical primary contrast is just short of significance.
+  These results do not isolate rival history or establish interaction. The selected 2025
+  analysis will test forecasting-system performance after its final sign-off.
 
 ### 7d. Exploratory GNN topology and ghost-position experiments
 

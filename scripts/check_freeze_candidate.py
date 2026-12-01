@@ -107,10 +107,10 @@ def _inference(row: dict, path: str, errors: list[str], *, effect: str, clusters
 
 
 def _secondary_evidence(extra: dict, extra_p: dict, family, windows,
-                        expected_ids: set[str], errors: list[str]) -> None:
+                        expected_ids: set[str], errors: list[str], *, inference_plan: str) -> None:
     """Check PR46's actual result records, not just its copied p-value index."""
     path = "analysis.secondary_analysis"
-    _expected(extra.get("inference_plan"), "draft_for_team_review", f"{path}.inference_plan", errors)
+    _expected(extra.get("inference_plan"), inference_plan, f"{path}.inference_plan", errors)
     hypotheses = _object(extra.get("hypotheses"), f"{path}.hypotheses", errors)
     _exact_keys(set(hypotheses), expected_ids, f"{path}.hypotheses", errors)
     metrics = _object(extra.get("metrics"), f"{path}.metrics", errors)
@@ -127,7 +127,7 @@ def _secondary_evidence(extra: dict, extra_p: dict, family, windows,
                 errors.append(f"{path}.pvalues.{key}: does not match result p_two_sided")
         hypothesis_path = f"{path}.hypotheses.{key}"
         hypothesis = _object(hypotheses.get(key), hypothesis_path, errors)
-        for field, expected in (("alternative", "two-sided"), ("inference_plan", "draft_for_team_review"),
+        for field, expected in (("alternative", "two-sided"), ("inference_plan", inference_plan),
                                 ("test", "paired race-clustered sign-flip")):
             _expected(hypothesis.get(field), expected, f"{hypothesis_path}.{field}", errors)
         if not isinstance(hypothesis.get("definition"), str) or not hypothesis["definition"].strip():
@@ -204,7 +204,7 @@ def holm(pvalues: dict[str, float]) -> dict[str, float]:
     return adjusted
 
 
-def validate_candidate(analysis, protocol) -> list[str]:
+def validate_candidate(analysis, protocol, *, protocol_sha256: str | None = None) -> list[str]:
     """Collect all detectable technical defects; never grants freeze authorization."""
     errors: list[str] = []
     _scan_values(analysis, "analysis", errors)
@@ -259,8 +259,34 @@ def validate_candidate(analysis, protocol) -> list[str]:
         errors.append("analysis.readiness.complete: must be true")
     if readiness.get("missing_runs") != []:
         errors.append("analysis.readiness.missing_runs: must be an empty list")
-    if readiness.get("mode") != "complete_run_set":
-        errors.append("analysis.readiness.mode: must be complete_run_set; exploratory reports are rejected")
+    mode = readiness.get("mode")
+    if mode not in ("complete_run_set", "validation_candidate_protocol"):
+        errors.append("analysis.readiness.mode: must be complete_run_set or validation_candidate_protocol; "
+                      "exploratory reports are rejected")
+    inference_plan = "unsigned_validation_candidate" if mode == "validation_candidate_protocol" else "draft_for_team_review"
+    if mode == "validation_candidate_protocol":
+        provenance = _object(analysis.get("candidate_protocol"), "analysis.candidate_protocol", errors)
+        for field, expected in (("mode", mode), ("status", "proposed_not_signed"),
+                                ("is_signoff", False), ("test_2025_authorized", False),
+                                ("run_metadata_hashes_verified", True)):
+            _expected(provenance.get(field), expected, f"analysis.candidate_protocol.{field}", errors)
+        if protocol_sha256 is None or provenance.get("sha256") != protocol_sha256:
+            errors.append("analysis.candidate_protocol.sha256: must match the supplied protocol file SHA-256")
+        for field, expected in (("primary", protocol.get("primary")),
+                                ("declared_sampling", protocol.get("sampling")),
+                                ("run_metadata_sha256", protocol.get("run_metadata_sha256"))):
+            _expected(provenance.get(field), expected, f"analysis.candidate_protocol.{field}", errors)
+        definition = _object(analysis.get("secondary_holm_definition"), "analysis.secondary_holm_definition", errors)
+        for field, expected in (("n_hypotheses", 10), ("alternative", "two-sided"),
+                                ("adjustment", "Holm"), ("alpha", .05),
+                                ("status", "unsigned_validation_candidate"),
+                                ("secondary_holm_draft_is_alias", True)):
+            _expected(definition.get(field), expected, f"analysis.secondary_holm_definition.{field}", errors)
+        defined_ids = _names(definition.get("hypothesis_ids"),
+                             "analysis.secondary_holm_definition.hypothesis_ids", errors)
+        _exact_keys(defined_ids, hypothesis_ids, "analysis.secondary_holm_definition.hypothesis_ids", errors)
+        if analysis.get("secondary_holm") != analysis.get("secondary_holm_draft"):
+            errors.append("analysis.secondary_holm: must equal its ten-test secondary_holm_draft alias")
     scored = _names(analysis.get("runs_scored"), "analysis.runs_scored", errors)
     for run in sorted(required - scored):
         errors.append(f"analysis.runs_scored: missing required run {run}")
@@ -287,7 +313,8 @@ def validate_candidate(analysis, protocol) -> list[str]:
         errors.append("analysis.secondary_analysis.mode: must be planned_seeds; exploratory reports are rejected")
     extra_p = _object(extra.get("pvalues"), "analysis.secondary_analysis.pvalues", errors)
     _exact_keys(set(extra_p), hypothesis_ids - secondary_ids, "analysis.secondary_analysis.pvalues", errors)
-    _secondary_evidence(extra, extra_p, family, windows, hypothesis_ids - secondary_ids, errors)
+    _secondary_evidence(extra, extra_p, family, windows, hypothesis_ids - secondary_ids, errors,
+                        inference_plan=inference_plan)
     for key, p in extra_p.items():
         if key in secondary_ids:
             errors.append(f"analysis.secondary_analysis.pvalues: duplicates ES hypothesis {key}")
@@ -342,7 +369,7 @@ def main(argv=None) -> int:
     analysis, analysis_hash = _read_json(args.analysis, "analysis", errors)
     protocol, protocol_hash = _read_json(args.protocol, "protocol", errors)
     try:
-        errors.extend(validate_candidate(analysis, protocol))
+        errors.extend(validate_candidate(analysis, protocol, protocol_sha256=protocol_hash))
     except RecursionError:
         errors.append("inputs: JSON nesting is too deep")
     report = {"input_hashes": {"analysis": analysis_hash, "protocol": protocol_hash},

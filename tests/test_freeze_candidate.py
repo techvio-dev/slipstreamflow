@@ -88,6 +88,67 @@ class FreezeCandidateTests(unittest.TestCase):
         self.analysis["runs_scored"].append("flow_actual_F2L_s0_nfe8")
         self.assertEqual(validate_candidate(self.analysis, self.protocol), [])
 
+    def protocol_report(self):
+        self.protocol["run_metadata_sha256"] = {name: "a" * 64 for name in self.protocol["required_runs"]}
+        digest = hashlib.sha256(json.dumps(self.protocol).encode()).hexdigest()
+        self.analysis["readiness"]["mode"] = "validation_candidate_protocol"
+        self.analysis["candidate_protocol"] = {
+            "mode": "validation_candidate_protocol", "status": "proposed_not_signed",
+            "is_signoff": False, "test_2025_authorized": False, "run_metadata_hashes_verified": True,
+            "sha256": digest, "primary": copy.deepcopy(self.protocol["primary"]),
+            "declared_sampling": copy.deepcopy(self.protocol["sampling"]),
+            "run_metadata_sha256": copy.deepcopy(self.protocol["run_metadata_sha256"])}
+        self.analysis["secondary_holm"] = copy.deepcopy(self.analysis["secondary_holm_draft"])
+        self.analysis["secondary_holm_definition"] = {
+            "n_hypotheses": 10, "alternative": "two-sided", "adjustment": "Holm", "alpha": .05,
+            "status": "unsigned_validation_candidate", "secondary_holm_draft_is_alias": True,
+            "hypothesis_ids": self.protocol["secondary_hypothesis_ids"].copy()}
+        extra = self.analysis["secondary_analysis"]
+        extra["inference_plan"] = "unsigned_validation_candidate"
+        for hypothesis in extra["hypotheses"].values():
+            hypothesis["inference_plan"] = "unsigned_validation_candidate"
+        return digest
+
+    def test_protocol_mode_binds_report_to_file_and_keeps_one_holm_family(self):
+        digest = self.protocol_report()
+        self.assertEqual(validate_candidate(self.analysis, self.protocol, protocol_sha256=digest), [])
+        self.assertTrue(any("sha256" in e for e in validate_candidate(self.analysis, self.protocol)))
+        self.assertTrue(any("sha256" in e for e in validate_candidate(
+            self.analysis, self.protocol, protocol_sha256="b" * 64)))
+        for section, key, value in (
+                ("candidate_protocol", "test_2025_authorized", True),
+                ("candidate_protocol", "is_signoff", True),
+                ("candidate_protocol", "run_metadata_hashes_verified", False),
+                ("candidate_protocol", "primary", {}),
+                ("candidate_protocol", "declared_sampling", {}),
+                ("candidate_protocol", "run_metadata_sha256", {}),
+                ("secondary_holm_definition", "n_hypotheses", 5),
+                ("secondary_holm_definition", "hypothesis_ids", []),
+                ("secondary_holm_definition", "secondary_holm_draft_is_alias", False)):
+            with self.subTest(section=section, key=key):
+                altered = copy.deepcopy(self.analysis)
+                altered[section][key] = value
+                errors = validate_candidate(altered, self.protocol, protocol_sha256=digest)
+                self.assertTrue(any(key in e for e in errors), errors)
+        self.analysis["secondary_holm"].pop("flow|L2F")
+        self.assertTrue(any("alias" in e for e in validate_candidate(
+            self.analysis, self.protocol, protocol_sha256=digest)))
+
+    def test_cli_protocol_mode_hashes_actual_input_bytes(self):
+        self.protocol_report()
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            analysis, protocol, output = (root / name for name in ("analysis.json", "protocol.json", "out.json"))
+            analysis.write_text(json.dumps(self.analysis))
+            protocol.write_text(json.dumps(self.protocol))
+            args = ["--analysis", str(analysis), "--protocol", str(protocol), "--output", str(output)]
+            self.assertEqual(main(args), 0)
+            self.assertFalse(json.loads(output.read_text())["frozen"])
+            # Even a whitespace-only repacking needs an explicitly regenerated report.
+            protocol.write_text(json.dumps(self.protocol, indent=2))
+            self.assertEqual(main(args), 2)
+            self.assertTrue(any("sha256" in e for e in json.loads(output.read_text())["errors"]))
+
     def test_collects_independent_defects(self):
         self.analysis["split"] = "test"
         self.analysis["selected_family"] = "stgnn"

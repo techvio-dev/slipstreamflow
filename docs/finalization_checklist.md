@@ -22,6 +22,13 @@ track metadata. The next compute task is **75-run 2024 scoring from existing wei
 It is not new training. Release assets contain train 2018–2023 and validation 2024 only;
 download them on a connected host, verify SHA-256, then transfer to CAMD.
 
+PR #45's historical transfer output adjusts five ES tests, not this plan's ten tests or
+every secondary comparison named in the transfer plan. Preserve and label that historical
+scope and any omissions. Before enabling later reference-year comparisons, distinguish
+reference splits in output filenames, check complete core rows/seeds in each year, and
+retain the 2025 authorization gate. Its raw coverage is window-weighted. These are separate
+transfer reporting/integration requirements, not reasons to rerun the existing experiments.
+
 ## Scope and remaining decisions
 
 The forecasting-system route and ten-test family have been selected for finalization.

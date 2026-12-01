@@ -26,9 +26,17 @@ has the current status.*
 
 - **What it means so far.** SlipstreamFlow is the best family. Most of its apparent "rival
   gain" disappears against controls: matched placebo rivals help about as much, and a
-  non-interacting car further ahead helps at least as much. That points to shared track
-  context rather than interaction. Duel-outcome prediction still benefits from rival history.
+  non-interacting car further ahead helps at least as much. That is consistent with shared
+  track context; interaction remains unestablished. Duel-outcome prediction still benefits
+  from rival history.
 - **2025 test.** Locked until the team signs off on [`PREREGISTRATION.md`](PREREGISTRATION.md).
+
+The selected finalization scope compares the existing forecasting systems. Neural actual
+and summary models differ in both rival-history input and trajectory supervision, so their
+contrast does not isolate a history effect. The [final analysis candidate](PREREGISTRATION.md)
+fixes Flow F→L as primary and ten secondary tests; interaction attribution remains exploratory.
+The [finalization checklist](docs/finalization_checklist.md) tracks the complete 2024 rehearsal,
+input hashes, integration checks and final sign-off.
 
 The details are in [`PILOT_REPORT.md`](PILOT_REPORT.md) §7b.
 
