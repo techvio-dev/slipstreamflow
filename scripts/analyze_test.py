@@ -26,6 +26,9 @@ from src.data import dataset as DS
 from src.data.dataset import REF_OFFS
 from src.eval.metrics import (base_rate, brier_score, cluster_signflip_pvalue, multiclass_log_loss,
                               paired_cluster_bootstrap, placebo_randomization_pvalue)
+from src.eval.arena_reference import load_arena_evidence
+from src.eval.calibration import analyze_calibration
+from src.eval.secondary import analyze_secondary
 from src.models.common import interp_rows
 
 
@@ -169,6 +172,8 @@ def main():
     ap.add_argument("--split", default="test", choices=["test", "val", "holdout", "transfer2026"])
     ap.add_argument("--allow-incomplete", action="store_true",
                     help="label a partial validation/holdout analysis as exploratory")
+    ap.add_argument("--calibration", type=Path, help="frozen 2024 calibration artifact; no fitting is performed")
+    ap.add_argument("--arena-full-schedule", type=Path, help="optional full-schedule arena CSV (PR #44)")
     a = ap.parse_args()
     if a.allow_incomplete and a.split not in ("val", "holdout"):
         ap.error("--allow-incomplete is only available for val or holdout")
@@ -279,6 +284,17 @@ def main():
             arena[Path(p).stem] = {"A_gain_pct_mean": float(g.mean()), "A_gain_pct_p95": float(np.quantile(g, 0.95)),
                                    "n_reps": len(g), "test_windows_per_rep": A[0]["n_test_windows"]}
     res["arena_reference"] = arena
+    res["arena_evidence"] = load_arena_evidence(ART, a.arena_full_schedule)
+    # Proposed secondary definitions stay explicit until the final analysis plan is signed.
+    braking = np.zeros(len(meta), dtype=bool)
+    selected_rows, _, _ = pair(S, sel, "F2L")
+    if selected_rows is not None:
+        braking[selected_rows] = leader_braking_ahead(D, selected_rows)
+    secondary = analyze_secondary(S, meta, sel, braking, allow_incomplete=a.allow_incomplete)
+    res["secondary_analysis"] = secondary
+    res["secondary_holm_draft"] = holm({**pvals, **secondary["pvalues"]})
+    if a.calibration:
+        res["calibration"] = analyze_calibration(S, meta, json.loads(a.calibration.read_text()), a.split)
     # outcomes
     outc = {}
     for k, v in S.items():

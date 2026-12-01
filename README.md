@@ -155,6 +155,34 @@ This writes `artifacts/test_eval/full/analysis_val_exploratory.json`, including 
 list, without replacing the complete analysis. Partial paired contrasts still need matching
 seeds. The flag also supports `holdout`, but is unavailable for the locked `test` split.
 
+The analyzer also reports paired outcome log loss/Brier, per-seed overtake average precision,
+joint variogram summaries and paired direction asymmetry. New hypothesis definitions and their
+combined Holm adjustment appear under `secondary_analysis` and `secondary_holm_draft`; the
+team must finalize the hypothesis family before treating these as confirmatory. Braking/gap
+subgroups remain descriptive until their comparison statistics are specified.
+
+Pass `--calibration artifacts/experiments/validation_calibration_2024.json` to apply the frozen
+parameters without refitting. Validation uses each race's held-out parameters; other splits
+use the all-2024 fit. Raw scores remain unchanged. `arena_evidence` keeps different models and
+training protocols separate and reports the gate as undetermined until a matching protocol is
+explicitly adopted. `--arena-full-schedule PATH` adds the aggregate CSV from PR #44.
+
+To exercise these modules using only the released 2024 predictions, without loading telemetry:
+
+```bash
+python -m scripts.evaluate_validation_readiness \
+  --predictions /path/to/slipstreamflow_val_predictions_2024.npz \
+  --output artifacts/experiments/evaluation_readiness_2024.json
+```
+
+The [committed dry run](artifacts/experiments/evaluation_readiness_2024.json) uses all 36 core
+runs on 112,748 windows from 24 validation races. It additionally loads PR #44's CSV with
+`--arena-full-schedule` (commit `8f47bd4`, file
+`artifacts/experiments/arena_families_full_schedule.csv`). Its source hashes identify the exact
+inputs. The released export lacks joint variogram arrays, track metadata and control runs;
+their absence is reported, not filled with inferred results. The compact calibration artifact
+now retains the already-fitted held-out temperatures needed to reproduce outcome calibration.
+
 ## Demos
 
 ![Pilot forecast of the lap 25 Bottas–Albon overtake at the 2024 Italian GP](artifacts/figures/img/demo_overtake.gif)
