@@ -67,7 +67,7 @@ The final team sign-off must record that choice alongside the sensitivity and de
 | Multiplicity | Exactly ten secondary tests in the candidate JSON | Any added test needs a complete revised family before test scoring |
 | Arena / donor inference | Exploratory; no attribution gate | Prospectively specify and validate the stronger gate before launching fits |
 | Group / joint / AP reports | Descriptive with exact definitions | Confirmatory use needs a defined statistic, baseline and multiplicity policy |
-| Frozen-future sensitivity | Decide exact #5 rule; original primary unchanged | Implement and test any adopted sensitivity before test scoring |
+| Frozen-future sensitivity | Validation-only implementation available; decide whether to adopt the exact #5 rule | If adopted, finish authorized test-report integration before scoring; original primary remains unchanged |
 | Extensions | Defer DRS, new graph models, RL, packs and VAE | Adopted missing graph models need implementation/training; DRS needs metadata analysis |
 
 No checkpoint count or passing unit suite substitutes for these decisions. In particular,
@@ -80,7 +80,9 @@ forecasting-performance result cannot silently become an isolated history-effect
    temperatures. Verify asset hashes, individual checkpoint hashes, train/2024 inputs and
    donor-cache hashes. Keep weights and per-window exports out of Git.
 2. Run one full Flow checkpoint to verify compatibility, then the remaining required runs.
-   Every invocation must explicitly specify `--split val`; the scorer defaults to `test`.
+   Every invocation must explicitly specify `--split val`; the scorer now requires a split.
+   It refuses any existing output or attempt marker before loading data. Reuse valid existing
+   exports; any separately justified recovery needs an isolated output directory.
    Retain `--stride 4 --K 20 --bs 512 --quantiles`. Omit `--diagnostics` for recovery because
    the validation generative reports already exist. Joint variograms are computed
    automatically for joint models.
@@ -121,7 +123,8 @@ a dataset audit or an authorization mechanism. It does not require weights or GP
 
 - Use PR #46's protocol path for fixed primary identity, exact core coverage, one
   authoritative ten-test Holm output and reconciled gap endpoints. Any adopted
-  frozen-future sensitivity still needs its own implementation and tests.
+  frozen-future sensitivity has a tested validation-only implementation. Adoption and any
+  corresponding authorized test-report integration remain separate decisions/work.
 - Review and merge the chosen evaluation, reproducibility and protocol changes. The combined
   source has passed `make test` locally and on CAMD; rerun relevant checks if source changes
   during review or integration.
@@ -138,7 +141,7 @@ a dataset audit or an authorization mechanism. It does not require weights or GP
 
 ## Signed analysis entry point
 
-The analysis code has a separate `--signed-protocol` path so its statistical definitions
+The scoring and analysis code have a separate `--signed-protocol` path so their requirements
 can be tested before final approval. It accepts only `--split test` and verifies a manifest
 with `status: signed_for_test`, explicit authorization, and `lead_signoff` containing
 `lead_name`, timezone-aware `approved_at`, and the actual #5 decision-comment URL. It also
@@ -150,6 +153,29 @@ configured cache may itself be a link, but signed inputs below it must be regula
 per-file/subdirectory symlinks are rejected. The output is `analysis_test_signed.json`.
 Runtime test-file hashes are recorded separately from predeclared pretest hashes. Legacy
 `--split test` analysis without this manifest now fails before loading files.
+
+The scorer also rejects unsigned test requests before dataset reads. Test scoring requires
+`--quantiles --diagnostics`, frozen K/batch/stride settings and the declared run identities.
+All splits use exclusive output publication and a per-run `_scoring.json` attempt marker;
+existing NPZs, diagnostics or attempts are never implicitly overwritten. A completed test
+receipt records the manifest, model/run metadata, actual score/diagnostic hashes, observed
+test-data hashes and the actual test-donor hash where used. Signed analysis requires all 75
+completed receipts before loading score arrays, checks current data against those receipts,
+and requires the frozen calibration artifact and quantile fields.
+
+After approval, prepare the test donor cache once from the approved test dataset using the
+frozen matching implementation before launching donor scorers. Reuse only that cache within
+the authorized pass; a stale cache from a different dataset is not an approved substitute.
+The scorer requires a regular N-by-20 integer cache, checks index bounds, records its hash
+and rejects changes during scoring. Donor receipts must agree on the same cache hash.
+These runtime checks do not establish conditional exchangeability or causal attribution.
+
+Rank histograms and median spread/skill at 8 s are now collected from the existing samples
+in that same pass. Ties are handled deterministically as specified in the plan. Generative
+diagnostic caps are recorded: two trajectories per window, the first 2,000 windows for
+nearest-training comparisons, and the first 20,000 for motifs. A failed run can leave partial
+files with an incomplete attempt marker; signed analysis rejects them. Investigate and record
+any recovery decision instead of automatically rerunning or replacing a published result.
 
 No signed manifest is supplied by this change. The current candidate remains unsigned and
 cannot be used for this entry point. Manifest approval is a declaration to verify against

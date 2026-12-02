@@ -144,6 +144,10 @@ To score, pass the selected checkpoint names to `scripts.score_test`, then run
 `scripts.analyze_test` on the same split. Use `--split val` while developing.
 **Run `--split test` only after the lead unlocks 2025** under
 [`PREREGISTRATION.md`](PREREGISTRATION.md).
+The scorer requires an explicit split and refuses existing outputs or attempt markers.
+Test scoring additionally requires `--signed-protocol`, `--quantiles` and `--diagnostics`;
+test analysis requires that manifest, the frozen calibration and completed scoring receipts.
+See the [single-pass requirements](docs/finalization_checklist.md#signed-analysis-entry-point).
 
 The analyzer requires all 75 runs used by its contrasts: the 36 core runs (seeds 0–2),
 30 placebo refits (donors 0–9 per family), and 9 ghost/subghost runs. It rejects invalid

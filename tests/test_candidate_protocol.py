@@ -340,7 +340,11 @@ def signed(candidate, monkeypatch):
     test_scores = candidate["score_root"].parent / "test"
     test_scores.mkdir()
     for path in candidate["score_root"].glob("*.npz"):
-        (test_scores / path.name).write_bytes(path.read_bytes())
+        with np.load(path) as saved:
+            record = dict(saved)
+        n = len(record["idx"])
+        record.update(q8=np.tile([0., 1., 2.], (n, 1)), y8=np.ones(n), quantiles=np.array([.1, .5, .9]))
+        np.savez(test_scores / path.name, **record)
     candidate["score_root"] = test_scores
     test_dataset = cache / "dataset" / "synthetic" / "test"
     test_dataset.mkdir()
@@ -379,14 +383,39 @@ def signed(candidate, monkeypatch):
     monkeypatch.setattr(analysis, "load_signed", lambda path, run_root, runs, cache_root, data:
                         contract.load_signed(path, run_root, runs, cache_root, data, source_root=source_root))
     candidate.update(cache=cache, source_root=source_root, git_state=git_state)
+    calibration = root / "frozen_calibration.json"
+    calibration.write_text('{"synthetic":true}')
+    p["calibration_sha256"] = contract.file_sha256(calibration)
+    candidate["calibration"] = calibration
+    monkeypatch.setattr(analysis, "analyze_calibration", lambda *args: {"synthetic": True})
     candidate["path"].write_text(json.dumps(p))
+    candidate["D"]["meta"]["race_id"] = "2025_" + candidate["D"]["meta"]["race_id"].astype(str)
+    for name in p["required_runs"]:
+        score = test_scores / f"{name}.npz"
+        diag = test_scores / f"{name}_diagnostics.json"
+        diag.write_text('{"synthetic":true}')
+        receipt = {"schema_version": 1, "status": "complete", "split": "test", "run": name,
+                   "protocol_sha256": contract.file_sha256(candidate["path"]),
+                   "integrated_code_sha": p["integrated_code_sha"],
+                   "checkpoint_sha256": p["checkpoint_sha256"][name],
+                   "run_metadata_sha256": p["run_metadata_sha256"][name], "sampling": p["sampling"],
+                   "runtime_test_data": contract.attest_loaded_test_data(test_dataset),
+                   "test_donor_sha256": "d" * 64 if "_placebo" in name else None,
+                   "outputs": {"scores": {"file": score.name, "sha256": contract.file_sha256(score)},
+                               "diagnostics": {"file": diag.name, "sha256": contract.file_sha256(diag)}}}
+        (test_scores / f"{name}_scoring.json").write_text(json.dumps(receipt))
     return candidate
 
 
 def invoke_signed(signed, monkeypatch):
     signed["path"].write_text(json.dumps(signed["protocol"]))
+    for path in signed["score_root"].glob("*_scoring.json"):
+        receipt = json.loads(path.read_text())
+        receipt["protocol_sha256"] = contract.file_sha256(signed["path"])
+        path.write_text(json.dumps(receipt))
     monkeypatch.setattr(sys, "argv", ["analyze_test", "--data", "synthetic", "--split", "test",
-                                     "--signed-protocol", str(signed["path"])])
+                                     "--signed-protocol", str(signed["path"]),
+                                     "--calibration", str(signed["calibration"])])
     analysis.main()
     return json.loads((signed["score_root"].parent / "analysis_test_signed.json").read_text())
 
@@ -408,9 +437,45 @@ def test_signed_synthetic_test_uses_same_frozen_flow_and_ten_tests(signed, monke
     assert evidence["verified_inputs"]["dataset_and_donor_sha256"] == signed["protocol"]["dataset_and_donor_sha256"]
     assert evidence["runtime_test_data"]["status"] == "runtime_hashes_recorded_after_load"
     assert set(evidence["runtime_test_data"]["sha256"]) == {"meta.parquet", "tensors.npz"}
-    assert evidence["provenance_complete"] is False  # Older score NPZs still lack generation attestations.
+    assert evidence["provenance_complete"] is False  # Declared approval is not authenticated by this code.
+    assert evidence["scoring_receipts"]["complete_runs"] == 75
     assert "candidate_protocol" not in result
     assert not (signed["score_root"].parent / "analysis_test.json").exists()
+
+
+def test_signed_report_requires_calibration_before_input_reads(monkeypatch):
+    monkeypatch.setattr(sys, "argv", ["analyze_test", "--split", "test", "--signed-protocol", "missing.json"])
+    monkeypatch.setattr(analysis, "load_signed", lambda *args: pytest.fail("require calibration before reads"))
+    with pytest.raises(SystemExit, match="2"):
+        analysis.main()
+
+
+def test_signed_report_requires_complete_receipts_before_score_load(signed, monkeypatch):
+    (signed["score_root"] / "flow_actual_F2L_s0_scoring.json").unlink()
+    monkeypatch.setattr(analysis, "load_scores", lambda *args: pytest.fail("must check receipts first"))
+    with pytest.raises(ValueError, match="completed scoring receipt"):
+        invoke_signed(signed, monkeypatch)
+
+
+def test_signed_report_rejects_different_current_test_bytes_before_inference(signed, monkeypatch):
+    (signed["cache"] / "dataset/synthetic/test/tensors.npz").write_bytes(b"different synthetic data")
+    monkeypatch.setattr(analysis, "contrast", lambda *args, **kw: pytest.fail("must bind dataset before inference"))
+    with pytest.raises(ValueError, match="test-data bytes differ"):
+        invoke_signed(signed, monkeypatch)
+
+
+def test_signed_report_requires_quantile_fields_even_with_matching_receipt(signed, monkeypatch):
+    name = "flow_actual_F2L_s0"
+    path = signed["score_root"] / f"{name}.npz"
+    with np.load(path) as saved:
+        record = {key: saved[key] for key in saved.files if key not in ("q8", "y8", "quantiles")}
+    np.savez(path, **record)
+    receipt_path = signed["score_root"] / f"{name}_scoring.json"
+    receipt = json.loads(receipt_path.read_text())
+    receipt["outputs"]["scores"]["sha256"] = contract.file_sha256(path)
+    receipt_path.write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match="require saved quantile"):
+        invoke_signed(signed, monkeypatch)
 
 
 @pytest.mark.parametrize("args", [[], ["--split", "test"], ["--split", "test", "--allow-incomplete"]])

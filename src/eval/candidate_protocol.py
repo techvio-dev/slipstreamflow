@@ -125,6 +125,8 @@ def verify_integrated_code(source_root: Path, sha: str) -> dict:
 def _validate_signed_declaration(protocol, required_runs):
     if protocol.get("status") != "signed_for_test" or protocol.get("test_2025_authorized") is not True:
         raise ValueError("signed protocol requires status signed_for_test and explicit test_2025_authorized=true")
+    if not _sha256(protocol.get("calibration_sha256")):
+        raise ValueError("signed protocol requires a frozen calibration_sha256")
     lead = protocol.get("lead_signoff")
     if (not isinstance(lead, dict) or set(lead) != {"lead_name", "approved_at", "decision_url"}
             or not all(isinstance(value, str) and value.strip() for value in lead.values())):

@@ -122,6 +122,12 @@ These are outside the Holm family and must not be presented as extra confirmator
   Calibration reports use equal-race means, unlike the equal-window raw hypothesis tests.
   Held-out race calibration parameters are used for 2024; do not refit on the test.
   Twelve neural summary core runs legitimately have no outcome probability output.
+  The scorer accumulates the rank histogram at 8 s from all K=20 samples with equal-window
+  weighting. For ties, distribute a window's unit mass uniformly across ranks from the
+  number of strictly smaller samples through that number plus the tied samples. Spread/skill
+  is median population ensemble standard deviation divided by the larger of median absolute
+  ensemble-mean error and 1e-6 metres, matching the training-report definition. Both summaries
+  reuse the same sampled futures as ES; they do not trigger another sampling pass.
 - Donor effect sizes and the existing randomization output, labelled exploratory. Donors
   are deterministic nearest-neighbor ranks, not demonstrated conditional draws. Shared
   fitted-model errors and race-wise relabeling do not establish exchangeability. Globally
@@ -145,8 +151,11 @@ either car has both `d_speed > 80 m` and final 8 s position progress from the an
 predictions unchanged, and report exclusion only as a descriptive sensitivity. Report
 retained and overtake-labelled windows per race and split, the paired fair ES contrast,
 overtake average precision and Brier score. Existing 2024 findings are disclosed; a 2025
-implementation and exact definition must be fixed before scoring. This paragraph neither
-approves nor implements that sensitivity.
+implementation and exact definition must be fixed before scoring. A separate validation-only
+implementation now exists in `scripts.analyze_frozen_future`; it reuses the 36 core score files
+and is explicitly unadopted. See [definitions and usage](docs/frozen_future_sensitivity.md).
+It does not enable a test sensitivity or constitute team approval. If adopted, its authorized
+test-report integration must be completed before the single test pass.
 
 ## Reuse completed work and limit the remaining scope
 

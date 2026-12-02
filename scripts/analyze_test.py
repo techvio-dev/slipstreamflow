@@ -195,6 +195,8 @@ def main():
         ap.error("--protocol is validation-only; pass --split val (test/holdout/transfer2026 remain unavailable)")
     if a.signed_protocol and a.split != "test":
         ap.error("--signed-protocol is available only for --split test")
+    if a.signed_protocol and not a.calibration:
+        ap.error("signed analysis requires the frozen --calibration artifact")
     if a.split == "test" and not a.signed_protocol:
         ap.error("--split test requires --signed-protocol with explicit lead approval and frozen source/input hashes")
     if (a.protocol or a.signed_protocol) and a.allow_incomplete:
@@ -220,6 +222,13 @@ def main():
                   "n_perm": protocol["primary"]["signflip_draws"],
                   "seed": protocol["primary"]["inference_seed"]} if protocol else {})
     root = ART / "test_eval" / a.data / a.split
+    if a.signed_protocol:
+        from src.eval.scoring_contract import verify_test_receipts
+        provenance["scoring_receipts"] = verify_test_receipts(root, protocol, provenance)
+        provenance["unverified_provenance"] = [
+            "Scoring receipts record declared settings and file hashes; they do not authenticate lead approval.",
+            "Observed donor attrition does not establish donor eligibility without donor-cache provenance.",
+        ]
     S = load_scores(root)
     readiness = check_completeness(S, a.allow_incomplete, a.split)
     if protocol and set(S) != set(protocol["required_runs"]):
@@ -227,6 +236,14 @@ def main():
     D = DS.load(CACHE / "dataset" / a.data / a.split)
     if a.signed_protocol:
         provenance["runtime_test_data"] = attest_loaded_test_data(CACHE / "dataset" / a.data / a.split)
+        if (provenance["runtime_test_data"].get("sha256")
+                != provenance["scoring_receipts"]["runtime_test_data_sha256"]):
+            raise ValueError("analysis test-data bytes differ from the completed scoring receipts")
+        if any(not str(race).startswith("2025_") for race in D["meta"].race_id):
+            raise ValueError("signed test analysis requires the 2025 race population")
+        for name, record in S.items():
+            if not {"q8", "y8", "quantiles"} <= record.keys():
+                raise ValueError(f"{name}: signed test scores require saved quantile outputs")
     meta = D["meta"]
     for name, record in S.items():
         if record["idx"][-1] >= len(meta):

@@ -98,3 +98,42 @@ T1–T3 are three planned analyses, reported as they are, without a combined ver
   2025 test.
 - Results for rounds added after the first ingestion are reported as a labelled update, with the
   first result kept.
+
+## Implementation addendum — integration completeness checks (2 December 2026)
+
+This retrospective implementation note does not change the historical hypotheses or results,
+authorize access to 2025, or certify the broader secondary family as fully implemented.
+
+New `scripts.analyze_transfer` outputs require all 36 core runs (seeds 0, 1, 2) and all nine
+seed-0 ghost/subghost runs in **both** the transfer and validation-reference directories.
+Placebo donor refits are not required by this 45-run transfer protocol. Core row IDs must
+equal every fourth window selected from the **full original metadata**, followed by the
+quality mask; ghost rows must equal the `has_ghost` subset of that exact core population.
+Missing runs, incomplete shared populations, duplicate rows and silent intersections are
+rejected before inference. Extra runs in reference directories are listed as unused.
+
+The original five non-primary, two-sided ES comparisons (all family/direction combinations
+except Flow F→L) retain their Holm adjustment, explicitly labelled **historical exploratory**
+in new summaries. Direction asymmetry, outcome, ghost and subgroup comparisons in the broader
+secondary plan above are **not all included** in that five-test family. It is neither a
+correction for all planned secondary comparisons nor the main study's ten-test family.
+No historical output is relabelled or rewritten in place.
+
+New aggregate files use `transfer2026_summary_ref_val_complete_v1.json` and
+`transfer2026_summary_ref_val_complete_v1_excl.json`. They record source, score-file and
+dataset SHA-256 hashes and expected/observed row counts and hashes. These attest the inputs
+analyzed, not checkpoint identity or prospective protocol approval. The historical
+`transfer2026_summary.json` and `transfer2026_summary_excl.json` remain untouched.
+`--ref-split test` (including the older `--ref_split` spelling) is rejected before any score,
+dataset or provenance read; future test-reference support needs an explicit protocol.
+
+The original cross-year statistics and groups are retained. Raw 80% coverage is the fraction
+of windows within the inclusive 10th–90th percentile interval at 8 seconds, averaged over the
+three core seeds; it is **window-weighted**, not race-balanced or calibrated. Circuit groups
+use the race-name suffix's presence in training metadata, and each transfer subset is compared
+with the **entire** reference cohort, not a circuit-matched reference subset. The no-frozen-
+future variant removes those windows independently in both years. The historical frozen-
+future implementation requires expected travel **strictly greater than 80 m**, whereas the
+plan above says “at least 80 m”; this boundary discrepancy is disclosed, not silently changed.
+For neural models, actual/summary differences also include different trajectory supervision,
+so the contrast does not isolate the effect of rival history or establish interaction.

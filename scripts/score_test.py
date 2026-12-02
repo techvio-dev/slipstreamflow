@@ -4,8 +4,10 @@ For each run: K=20 samples per test window (every 4th window inside each battle)
 fair energy score (train-fitted scaling), joint variogram score, outcome probabilities.
 Stored per window so every contrast can be recomputed without touching the test set again.
 
-usage: CUDA_VISIBLE_DEVICES=k python -m scripts.score_test --data full --runs name1,name2 [--split test]
+usage: CUDA_VISIBLE_DEVICES=k python -m scripts.score_test --data full --runs name1,name2 --split val
        [--diagnostics] [--quantiles]
+Test requires --split test --signed-protocol PATH --diagnostics --quantiles. Approval and
+frozen inputs are verified before dataset reads. Existing test outputs/attempts cannot be overwritten.
 Writes artifacts/test_eval/<data>/<split>/<run>.npz. With --diagnostics, also <run>_diagnostics.json
 (generative sequence diagnostics, src/eval/generative.py). With --quantiles, the npz also holds each
 window's 8 s quantiles of the car's own progress (q8, at `quantiles`) and the observed value (y8).
@@ -14,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 import re
 import time
 
@@ -22,6 +25,10 @@ import numpy as np
 from src.config import ART, CACHE
 from src.data import dataset as DS
 from src.eval.generative import GenerativeDiagnostics
+from src.eval.endpoint_diagnostics import EndpointDiagnostics
+from src.eval.candidate_protocol import attest_loaded_test_data, file_sha256
+from src.eval.scoring_contract import (publish_scored_run, reserve_scoring_runs,
+                                       validate_scoring_request, validate_test_donors)
 from src.eval.metrics import energy_score, probs_from_samples, variogram_score, variogram_weights
 from src.models.common import H, make_view
 from src.models.registry import load_run, sample_run, thin_by_battle
@@ -64,10 +71,12 @@ def prepare_split(D: dict, qmask: np.ndarray, data: str, split: str, rival_idx: 
     return out
 
 
-def main():
+def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="full")
-    ap.add_argument("--split", default="test", choices=["test", "val", "holdout", "transfer2026"])
+    ap.add_argument("--split", required=True, choices=["test", "val", "holdout", "transfer2026"])
+    ap.add_argument("--signed-protocol", type=Path,
+                    help="test only: declared lead approval plus frozen source and input verification")
     ap.add_argument("--split_data", default=None,
                     help="dataset name that holds --split (default: --data); the training split, run metadata "
                          "and checkpoints always come from --data")
@@ -77,20 +86,42 @@ def main():
     ap.add_argument("--bs", type=int, default=512)
     ap.add_argument("--diagnostics", action="store_true", help="also compute generative sequence diagnostics")
     ap.add_argument("--quantiles", action="store_true", help="also save per-window 8 s quantiles (calibration)")
-    a = ap.parse_args()
+    a = ap.parse_args(argv)
+    from scripts.analyze_test import required_runs, validate_score_record
+    try:
+        names, protocol, provenance = validate_scoring_request(a, ART, CACHE, required_runs())
+        for name in names:
+            parse_run_name(name)
+    except (OSError, ValueError) as exc:
+        ap.error(str(exc))
     import torch
     dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     out = ART / "test_eval" / a.data / a.split
-    out.mkdir(parents=True, exist_ok=True)
+    if protocol:
+        if any(parse_run_name(name)["placebo_k"] is not None for name in names):
+            donor_path = CACHE / "dataset" / a.data / "donors_test_rival1.npy"
+            if not donor_path.is_file() or donor_path.is_symlink():
+                raise ValueError("signed donor scoring requires a separately prepared regular donors_test_rival1.npy")
+    reserve_scoring_runs(out, names, a.split)
     Dtr = DS.load(CACHE / "dataset" / a.data / "train")
     qtr = DS.quality_mask(Dtr)
     Dfull = DS.load(CACHE / "dataset" / (a.split_data or a.data) / a.split)
+    runtime_test_data = (attest_loaded_test_data(CACHE / "dataset" / a.data / "test")
+                         if protocol else None)
+    if protocol:
+        if runtime_test_data["status"] != "runtime_hashes_recorded_after_load":
+            raise ValueError("signed scoring requires recorded test-file hashes")
+        if not len(Dfull["meta"]) or any(not str(race).startswith("2025_") for race in Dfull["meta"].race_id):
+            raise ValueError("signed test scoring requires the 2025 race population")
+    test_donor_hash = (validate_test_donors(donor_path, len(Dfull["meta"]))
+                       if protocol and any(parse_run_name(name)["placebo_k"] is not None for name in names)
+                       else None)
     Dfull["meta"]["orig_row"] = np.arange(len(Dfull["meta"]))
     qok = DS.quality_mask(Dfull)                                   # same validity filter as training
     thin = set(np.intersect1d(thin_by_battle(Dfull["meta"], a.stride), np.flatnonzero(qok)).tolist())
     preps = {}
     eval_scales = {}
-    for name in a.runs.split(","):
+    for name in names:
         t = time.time()
         spec = parse_run_name(name)
         fam, variant, direction = spec["family"], spec["variant"], spec["direction"]
@@ -138,12 +169,14 @@ def main():
         use_rival = variant == "actual"
         es, vs, probs, q8, y8 = [], [], [], [], []
         diag = GenerativeDiagnostics(refs[0], refs[1], y_scale) if a.diagnostics else None
+        endpoint_diag = EndpointDiagnostics() if a.diagnostics else None
         Wv = variogram_weights(H, 2, max_lag=10)
         for s0 in range(0, len(idx_all), a.bs):
             idx = idx_all[s0:s0 + a.bs]
             ye, yr = sample_run(fam, model, T, Vte, idx, prep, use_rival, dev, K=a.K, seed=s0)
             es.append(energy_score(ye, Vte.y_ego[idx], scale=y_scale))
             if diag is not None:                               # actual pair: true gap and both cars' speeds
+                endpoint_diag.add(ye[..., -1], Vte.y_ego[idx, -1])
                 pre = Dte["pre"][idx]
                 diag.add(ye, yr, Vte.y_ego[idx], Vte.y_riv[idx], pre[:, 1 - rival_idx, -1, 1],
                          pre[:, rival_idx, -1, 1], pre[:, 0, -1, 0] - pre[:, 1, -1, 0], direction == "F2L")
@@ -166,10 +199,30 @@ def main():
             rec["probs"] = np.concatenate(probs)
         if q8:
             rec.update(q8=np.concatenate(q8), y8=np.concatenate(y8), quantiles=np.array(QUANTILES))
-        np.savez(out / f"{name}.npz", **rec)
-        if diag is not None:
-            (out / f"{name}_diagnostics.json").write_text(
-                json.dumps({"run": name, "split": a.split, **diag.result()}, indent=1, default=float))
+        diagnostic_result = ({"run": name, "split": a.split, **diag.result(),
+                              "endpoint_ensemble": endpoint_diag.result(),
+                              "diagnostic_sampling": {"trajectories_kept_per_window": min(2, a.K),
+                                  "nearest_train_first_windows_cap": 2000, "motif_first_windows_cap": 20000}}
+                             if diag is not None else None)
+        if protocol:
+            validate_score_record(name, rec)
+            if test_donor_hash and file_sha256(donor_path) != test_donor_hash:
+                raise ValueError("test donor cache changed during scoring")
+            context = {
+                "protocol_sha256": provenance["sha256"],
+                "integrated_code_sha": protocol["integrated_code_sha"],
+                "checkpoint_sha256": protocol["checkpoint_sha256"][name],
+                "run_metadata_sha256": protocol["run_metadata_sha256"][name],
+                "sampling": protocol["sampling"], "selected_temperature": T,
+                "runtime_test_data": runtime_test_data,
+                "test_donor_sha256": test_donor_hash if spec["placebo_k"] is not None else None,
+                "runtime": {"torch": str(torch.__version__), "hip": torch.version.hip,
+                            "cuda": torch.version.cuda, "device": str(dev)}}
+        else:
+            context = {"data": a.data, "split_data": a.split_data or a.data,
+                       "sampling": {"K": a.K, "batch_size": a.bs, "stride": a.stride, "flow_nfe": 10},
+                       "selected_temperature": T}
+        publish_scored_run(out, name, rec, diagnostic_result, context, split=a.split)
         mean_es = float(rec["es"].mean()) if len(rec["es"]) else float("nan")
         print(json.dumps({"run": name, "n": int(len(idx_all)), "es": mean_es,
                           "temp": T, "wall_s": round(time.time() - t, 1)}), flush=True)
