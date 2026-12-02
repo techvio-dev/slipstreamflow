@@ -1,0 +1,58 @@
+{
+  "protocol_sha256": "f2420a9756c50381fd6fdbee8f43784a2867cde7c8243672f69f6581dbc07c44",
+  "integrated_code_sha": "3b66296cfbc1ceeb9863fc6e36f12d67c358d9a2",
+  "checkpoint_sha256": "928ac4858fd116d90bdf872c6c226ae07ce03e6f056ec0097aa940d5c2d5ac82",
+  "run_metadata_sha256": "510b4b48d857d682475224f02d44af79ef4e049f7397c4c4bc6ca00ef83c33cb",
+  "sampling": {
+    "seed_role": "model/training seeds",
+    "rng_seed_policy": "batch-start offset within each scored run: 0, 512, ...",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "K": 20,
+    "stride": 4,
+    "batch_size": 512,
+    "flow_nfe": 10,
+    "temperature": "stored validation-selected value for each checkpoint"
+  },
+  "selected_temperature": 1.0,
+  "runtime_test_data": {
+    "status": "runtime_hashes_recorded_after_load",
+    "sha256": {
+      "meta.parquet": "0ccff9d47e25c169a4a63ca6dc6b2e3d688762bd1904cff702a2c45ddf5e96ac",
+      "tensors.npz": "d31388d1a6349ac6e75c88365d621d2f67f7862d5537c9522f7f51d34dfbbd58"
+    },
+    "predeclared_test_hash_match": false
+  },
+  "test_donor_sha256": "b45a79f02e0c122343842da43f5df19043472dda91dc60e3ef3fa3d534be0fc6",
+  "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+  },
+  "status": "complete",
+  "run": "stgnn_actual_F2L_s0_placebo1",
+  "split": "test",
+  "attempt_id": "f1866fad234f4cfa9c6f81d269e4f603",
+  "started_utc": "2026-12-02T19:49:41.866059+00:00",
+  "schema_version": 1,
+  "rows": {
+    "n_windows": 115281,
+    "row_sha256": "8d6f3cbfdd1ab00141bd3f3f63c89e2865e0187c88b39231b521b3532be0959b"
+  },
+  "outputs": {
+    "scores": {
+      "file": "stgnn_actual_F2L_s0_placebo1.npz",
+      "sha256": "47cb2d8a2bd38dc5561c8f147b55086412ae534e54678a1303e9a550899b29b8"
+    },
+    "diagnostics": {
+      "file": "stgnn_actual_F2L_s0_placebo1_diagnostics.json",
+      "sha256": "2161693649e9eda6a271780123de85a6c6be52e63501a34c524a732f5c53daab"
+    }
+  },
+  "completed_utc": "2026-12-02T19:55:14.895596+00:00",
+  "tool_authorization_granted": false
+}

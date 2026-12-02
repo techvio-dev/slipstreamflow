@@ -1,0 +1,58 @@
+{
+  "protocol_sha256": "f2420a9756c50381fd6fdbee8f43784a2867cde7c8243672f69f6581dbc07c44",
+  "integrated_code_sha": "3b66296cfbc1ceeb9863fc6e36f12d67c358d9a2",
+  "checkpoint_sha256": "7f138d9c242a21c8fa34e1b60c6884966f13a470d60d86f4f1e697d546e01f5d",
+  "run_metadata_sha256": "ec9648ed1e6d7e51e42d0d3f64df0c3981f1680bebe2e83643f0ed244494414d",
+  "sampling": {
+    "seed_role": "model/training seeds",
+    "rng_seed_policy": "batch-start offset within each scored run: 0, 512, ...",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "K": 20,
+    "stride": 4,
+    "batch_size": 512,
+    "flow_nfe": 10,
+    "temperature": "stored validation-selected value for each checkpoint"
+  },
+  "selected_temperature": 1.0,
+  "runtime_test_data": {
+    "status": "runtime_hashes_recorded_after_load",
+    "sha256": {
+      "meta.parquet": "0ccff9d47e25c169a4a63ca6dc6b2e3d688762bd1904cff702a2c45ddf5e96ac",
+      "tensors.npz": "d31388d1a6349ac6e75c88365d621d2f67f7862d5537c9522f7f51d34dfbbd58"
+    },
+    "predeclared_test_hash_match": false
+  },
+  "test_donor_sha256": "b45a79f02e0c122343842da43f5df19043472dda91dc60e3ef3fa3d534be0fc6",
+  "runtime": {
+    "torch": "2.11.0+cu128",
+    "hip": null,
+    "cuda": "12.8",
+    "device": "cuda"
+  },
+  "status": "complete",
+  "run": "kinxgb_actual_F2L_s0_placebo8",
+  "split": "test",
+  "attempt_id": "091495500db64be9aa15030206c1cfc2",
+  "started_utc": "2026-12-02T19:16:57.479393+00:00",
+  "schema_version": 1,
+  "rows": {
+    "n_windows": 115284,
+    "row_sha256": "ee3f5cbc189dcff01af5e2c9f5f6bc163fbb795184a40266d89aadb15b8a40a2"
+  },
+  "outputs": {
+    "scores": {
+      "file": "kinxgb_actual_F2L_s0_placebo8.npz",
+      "sha256": "a4c640e1ea8904fba873fc9058788a74f23cb861a6a16500f80fb25967f1e633"
+    },
+    "diagnostics": {
+      "file": "kinxgb_actual_F2L_s0_placebo8_diagnostics.json",
+      "sha256": "09a978ac2ffa4111d8d2a4a08dc707e75857dd7242b719f7f0d199cceea18342"
+    }
+  },
+  "completed_utc": "2026-12-02T19:32:21.126821+00:00",
+  "tool_authorization_granted": false
+}
