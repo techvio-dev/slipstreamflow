@@ -10,7 +10,7 @@ full plan is in [`proposal.txt`](proposal.txt).
 
 ## Where things stand
 
-*As of 22 November 2026. The roadmap in [#26](https://github.com/techvio-dev/slipstreamflow/issues/26)
+*As of 3 December 2026. The roadmap in [#26](https://github.com/techvio-dev/slipstreamflow/issues/26)
 has the current status.*
 
 - **Data.** 171 of the 173 races from 2018 to 2025 are in the dataset; two could not be used.
@@ -29,7 +29,10 @@ has the current status.*
   non-interacting car further ahead helps at least as much. That is consistent with shared
   track context; interaction remains unestablished. Duel-outcome prediction still benefits
   from rival history.
-- **2025 test.** Locked until the team signs off on [`PREREGISTRATION.md`](PREREGISTRATION.md).
+- **2025 test (done, scored once on 2–3 December 2026).** The pre-registered primary is met:
+  SlipstreamFlow follower → leader with the rival's actual history is 1.60% better than with a
+  summary (one-sided p = 0.034, 24 races). See [`PILOT_REPORT.md`](PILOT_REPORT.md) §7l and
+  [#14](https://github.com/techvio-dev/slipstreamflow/issues/14). The test is spent; do not rescore it.
 
 The selected finalization scope compares the existing forecasting systems. Neural actual
 and summary models differ in both rival-history input and trajectory supervision, so their
@@ -79,7 +82,7 @@ FastF1 is not needed for any check here.
 | Train | 2018–2023 | 1,842,028 |
 | Validation | 2024 | 448,003 |
 | Held-out circuit | Spanish GP, 2018–2023 | 79,693 |
-| Test (locked) | 2025 | 461,074 |
+| Test (scored once) | 2025 | 461,074 |
 
 **Constraint:** every model is trained from scratch. No pretrained weights, embeddings or
 learned-model APIs are used.
@@ -200,7 +203,8 @@ now retains the already-fitted held-out temperatures needed to reproduce outcome
 Commands that produce the report's tables and figures. This list covers the simulator
 false-alarm check, the 2026 transfer study and the validity-filter audit; the other owners add
 their rows under [#21](https://github.com/techvio-dev/slipstreamflow/issues/21). Run everything
-from the repository root with the `.venv-hpc` interpreter. None of these commands reads 2025.
+from the repository root with the `.venv-hpc` interpreter. Only the last two rows read 2025, and
+that test has been used; they document how the committed results were produced.
 
 | Reported result | Command | Output |
 |---|---|---|
@@ -210,6 +214,12 @@ from the repository root with the `.venv-hpc` interpreter. None of these command
 | 2026 rival-history gain and secondary contrasts (`PILOT_REPORT.md` §7j, T1) | score the 45 runs with `python -m scripts.score_test --data full --split transfer2026 --runs RUNS --quantiles`, then `python -m scripts.analyze_test --data full --split transfer2026` | `artifacts/test_eval/full/analysis_transfer2026.json` |
 | 2026 against 2024: gain change, energy-score ratio, coverage, data quality (§7j, T2 and T3) | score the same 45 runs with `--split val`, then `python -m scripts.analyze_transfer` (add `--exclude-races 2026_Bahrain,2026_Hungarian` for the exploratory version) | the reported files are `artifacts/test_eval/full/transfer2026_summary.json` and `transfer2026_summary_excl.json`; the current script writes a new `transfer2026_summary_ref_val_complete_v1_*.json` and never replaces them |
 | Validity-filter and frozen-future counts per race (report data section) | `python -m scripts.audit_window_quality RACE_ID --dataset full`, with cached sessions and per-race tensors | printed counts; the per-race tables and cause breakdown are in PR #40 and [#20](https://github.com/techvio-dev/slipstreamflow/issues/20) |
+| Report Figure 1: timing-loop gap audit | `python -m scripts.run_stage1_audit` (pilot races) | `artifacts/figures/img/gap_residuals.png`, copied to `docs/report/fig/pilot_gap_audit.png` |
+| Report Table 2: 2024 energy scores, mean of 3 seeds | score the 36 core runs with `python -m scripts.score_test --data full --split val --runs RUNS --quantiles --diagnostics`, then `python -m scripts.summarize_val_diagnostics --data full` | `artifacts/test_eval/full/val_summary.json` |
+| Report Table 2 and calibration paragraph: coverage and outcome log loss before and after calibration (equal-race means) | `python -m scripts.calibrate_full_2024 PREDICTIONS.npz OUT.json`, where `PREDICTIONS.npz` is the `val-predictions-2024` release export | `artifacts/experiments/validation_calibration_2024.json` (per-run values under `runs`) |
+| Report §5 rehearsal of the signed analysis on 2024 (+2.27%, p = 0.063) | `python -m scripts.analyze_test --data full --split val --calibration artifacts/experiments/validation_calibration_2024.json` | `artifacts/test_eval/full/analysis_val.json` |
+| Report Figure 2: accuracy against sampling cost | `CUDA_VISIBLE_DEVICES=0 python -m scripts.nfe_study --data full` | `artifacts/nfe_study/full/nfe_pareto.png` and `nfe_study.json` |
+| Report §6 and Table 3: the 2025 primary, ten Holm secondaries, calibration and exploratory controls | the batch script `artifacts/test_eval/full/test2025_logs/f1-project-score2025.sbatch` (`scripts.score_test --split test --signed-protocol artifacts/freeze/signed_protocol.json --quantiles --diagnostics` per run group, then `scripts.analyze_test --split test --signed-protocol … --calibration … --arena-full-schedule …`) | `artifacts/test_eval/full/analysis_test_signed.json`, receipts in `artifacts/test_eval/full/test/`; deviations in `PILOT_REPORT.md` §7l |
 
 Notes:
 - `RUNS` is the 36 core runs (three families, actual and summary, both directions, seeds 0–2)
@@ -253,7 +263,9 @@ and are not committed to this repository.
 |---|---|
 | [`proposal.txt`](proposal.txt) | Original project proposal |
 | [`PILOT_REPORT.md`](PILOT_REPORT.md) | Feasibility pilot and full-study validation results |
-| [`PREREGISTRATION.md`](PREREGISTRATION.md) | Analysis plan for the locked 2025 test (draft) |
+| [`PREREGISTRATION.md`](PREREGISTRATION.md) | Signed analysis plan for the 2025 test |
+| [`docs/report/report.tex`](docs/report/report.tex) | Final report source; build with `python docs/report/build.py` |
+| [`docs/paper/paper_plan.tex`](docs/paper/paper_plan.tex) | Paper-writing plan |
 | [`amendments.md`](amendments.md) | Changes to the proposal recommended by the pilot |
 | [`docs/pilot_design_notes.md`](docs/pilot_design_notes.md) | Design critique of the pilot |
 
