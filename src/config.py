@@ -101,5 +101,36 @@ def full_events(years=range(2018, 2026), holdout: str | None = HOLDOUT_GP) -> li
     return out
 
 
+TRANSFER_YEAR = 2026
+TRANSFER_SPLIT = f"transfer{TRANSFER_YEAR}"
+
+
+def transfer_events(year: int = TRANSFER_YEAR, today: str | None = None) -> list[Event]:
+    """Completed GPs of the regulation-shift season (issue #22), split 'transfer2026'.
+
+    Kept apart from full_events() so that the 2018-2025 schedule, its cache file and its splits
+    do not change. The schedule and the cut-off date are cached on first use; a round counts as
+    completed when its event date is before the cut-off (default: the day of first use).
+    """
+    import datetime
+    import json
+    p = CACHE / f"transfer_schedule_{year}.json"
+    if p.exists():
+        rec = json.loads(p.read_text())
+    else:
+        import tif1
+        s = tif1.get_event_schedule(year)
+        rounds = [{"year": int(year), "gp": str(r["EventName"]), "round": int(r["RoundNumber"]),
+                   "date": str(r["EventDate"])[:10]}
+                  for _, r in s.iterrows()
+                  if int(r["RoundNumber"]) != 0 and "Testing" not in str(r["EventName"])]
+        rec = {"cutoff": today or datetime.date.today().isoformat(), "rounds": rounds}
+        p.write_text(json.dumps(rec, indent=1))
+    return [Event(r["year"], r["gp"], "", None, f"transfer{year}")
+            for r in rec["rounds"] if r["date"] < rec["cutoff"]]
+
+
 def events(name: str) -> list[Event]:
-    return PILOT_EVENTS if name == "pilot" else full_events()
+    if name == "pilot":
+        return PILOT_EVENTS
+    return transfer_events() if name == TRANSFER_SPLIT else full_events()

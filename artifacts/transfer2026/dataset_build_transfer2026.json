@@ -1,0 +1,202 @@
+{
+ "events": "transfer2026",
+ "n_races": 21,
+ "errors": [
+  {
+   "race_id": "2026_Monaco",
+   "split": "transfer2026",
+   "error": "RuntimeError: 2026_Monaco: no position data in the archive (X/Y missing) - race skipped"
+  }
+ ],
+ "windows_by_split": {
+  "transfer2026": 348970.0
+ },
+ "wall_s": 223.8,
+ "rows": [
+  {
+   "race_id": "2026_Canadian",
+   "split": "transfer2026",
+   "windows": 9834,
+   "battles": 93,
+   "overtake_windows": 453,
+   "ref_source": "qualifying",
+   "wall_s": 17.6
+  },
+  {
+   "race_id": "2026_Monaco",
+   "split": "transfer2026",
+   "error": "RuntimeError: 2026_Monaco: no position data in the archive (X/Y missing) - race skipped"
+  },
+  {
+   "race_id": "2026_Australian",
+   "split": "transfer2026",
+   "windows": 11319,
+   "battles": 141,
+   "overtake_windows": 610,
+   "ref_source": "qualifying",
+   "wall_s": 19.2
+  },
+  {
+   "race_id": "2026_Miami",
+   "split": "transfer2026",
+   "windows": 13653,
+   "battles": 157,
+   "overtake_windows": 740,
+   "ref_source": "qualifying",
+   "wall_s": 24.5
+  },
+  {
+   "race_id": "2026_Chinese",
+   "split": "transfer2026",
+   "windows": 16817,
+   "battles": 345,
+   "overtake_windows": 1326,
+   "ref_source": "qualifying",
+   "wall_s": 27.2
+  },
+  {
+   "race_id": "2026_Barcelona",
+   "split": "transfer2026",
+   "windows": 11641,
+   "battles": 101,
+   "overtake_windows": 366,
+   "ref_source": "qualifying",
+   "wall_s": 20.7
+  },
+  {
+   "race_id": "2026_Japanese",
+   "split": "transfer2026",
+   "windows": 26319,
+   "battles": 266,
+   "overtake_windows": 1059,
+   "ref_source": "qualifying",
+   "wall_s": 38.9
+  },
+  {
+   "race_id": "2026_Austrian",
+   "split": "transfer2026",
+   "windows": 12498,
+   "battles": 102,
+   "overtake_windows": 465,
+   "ref_source": "qualifying",
+   "wall_s": 21.8
+  },
+  {
+   "race_id": "2026_British",
+   "split": "transfer2026",
+   "windows": 12692,
+   "battles": 82,
+   "overtake_windows": 429,
+   "ref_source": "qualifying",
+   "wall_s": 22.3
+  },
+  {
+   "race_id": "2026_Belgian",
+   "split": "transfer2026",
+   "windows": 19328,
+   "battles": 100,
+   "overtake_windows": 567,
+   "ref_source": "qualifying",
+   "wall_s": 29.2
+  },
+  {
+   "race_id": "2026_Hungarian",
+   "split": "transfer2026",
+   "windows": 15689,
+   "battles": 1329,
+   "overtake_windows": 2936,
+   "ref_source": "qualifying",
+   "wall_s": 28.0
+  },
+  {
+   "race_id": "2026_Dutch",
+   "split": "transfer2026",
+   "windows": 17457,
+   "battles": 201,
+   "overtake_windows": 682,
+   "ref_source": "qualifying",
+   "wall_s": 33.6
+  },
+  {
+   "race_id": "2026_Spanish",
+   "split": "transfer2026",
+   "windows": 15746,
+   "battles": 81,
+   "overtake_windows": 178,
+   "ref_source": "qualifying",
+   "wall_s": 27.0
+  },
+  {
+   "race_id": "2026_Italian",
+   "split": "transfer2026",
+   "windows": 20125,
+   "battles": 378,
+   "overtake_windows": 1383,
+   "ref_source": "qualifying",
+   "wall_s": 33.0
+  },
+  {
+   "race_id": "2026_Bahrain",
+   "split": "transfer2026",
+   "windows": 5587,
+   "battles": 1030,
+   "overtake_windows": 2687,
+   "ref_source": "qualifying",
+   "wall_s": 15.1
+  },
+  {
+   "race_id": "2026_Azerbaijan",
+   "split": "transfer2026",
+   "windows": 24317,
+   "battles": 121,
+   "overtake_windows": 381,
+   "ref_source": "qualifying",
+   "wall_s": 37.5
+  },
+  {
+   "race_id": "2026_UnitedStates",
+   "split": "transfer2026",
+   "windows": 13042,
+   "battles": 94,
+   "overtake_windows": 446,
+   "ref_source": "qualifying",
+   "wall_s": 23.6
+  },
+  {
+   "race_id": "2026_Singapore",
+   "split": "transfer2026",
+   "windows": 17420,
+   "battles": 97,
+   "overtake_windows": 382,
+   "ref_source": "qualifying",
+   "wall_s": 30.8
+  },
+  {
+   "race_id": "2026_S\u00e3oPaulo",
+   "split": "transfer2026",
+   "windows": 20240,
+   "battles": 153,
+   "overtake_windows": 713,
+   "ref_source": "qualifying",
+   "wall_s": 32.5
+  },
+  {
+   "race_id": "2026_MexicoCity",
+   "split": "transfer2026",
+   "windows": 26928,
+   "battles": 162,
+   "overtake_windows": 367,
+   "ref_source": "qualifying",
+   "wall_s": 51.9
+  },
+  {
+   "race_id": "2026_LasVegas",
+   "split": "transfer2026",
+   "windows": 38318,
+   "battles": 417,
+   "overtake_windows": 2832,
+   "ref_source": "qualifying",
+   "wall_s": 52.9
+  }
+ ]
+}
