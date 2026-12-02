@@ -473,6 +473,16 @@ def test_signed_matching_hash_cannot_hide_missing_calibration_parameters(signed,
         invoke_signed(signed, monkeypatch)
 
 
+def test_signed_calibration_preserves_frozen_finite_ensemble_benchmark(signed, monkeypatch):
+    calibration = json.loads(signed["calibration"].read_text())
+    # The released K=20 interpolated quantile coverage benchmark differs from nominal .8.
+    calibration["coverage_benchmark"] = .8 * 19 / 21
+    signed["calibration"].write_text(json.dumps(calibration))
+    signed["protocol"]["calibration_sha256"] = contract.file_sha256(signed["calibration"])
+    result = invoke_signed(signed, monkeypatch)
+    assert result["calibration"]["coverage_benchmark"] == .8 * 19 / 21
+
+
 def test_signed_report_requires_complete_receipts_before_score_load(signed, monkeypatch):
     (signed["score_root"] / "flow_actual_F2L_s0_scoring.json").unlink()
     monkeypatch.setattr(analysis, "load_scores", lambda *args: pytest.fail("must check receipts first"))

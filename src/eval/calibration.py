@@ -28,8 +28,11 @@ def _number(value, name, *, allow_zero=False):
 
 def require_test_calibration_parameters(calibration, required_runs):
     """Final signed reports require the frozen parameters for every promised core output."""
-    if not isinstance(calibration, dict) or calibration.get("coverage_benchmark") != .8:
-        raise ValueError("signed calibration requires the frozen 80% interval benchmark")
+    if not isinstance(calibration, dict):
+        raise ValueError("signed calibration must be a frozen parameter object")
+    coverage = _number(calibration.get("coverage_benchmark"), "signed coverage benchmark")
+    if coverage >= 1:
+        raise ValueError("signed coverage benchmark must be strictly between zero and one")
     races = calibration.get("races")
     if (not isinstance(races, list) or len(races) < 2
             or any(not isinstance(r, str) or not r.startswith("2024_") for r in races)
