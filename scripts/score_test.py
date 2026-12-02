@@ -30,7 +30,7 @@ from src.eval.candidate_protocol import attest_loaded_test_data, file_sha256
 from src.eval.scoring_contract import (publish_scored_run, reserve_scoring_runs,
                                        validate_scoring_request, validate_test_donors)
 from src.eval.metrics import energy_score, probs_from_samples, variogram_score, variogram_weights
-from src.models.common import H, make_view
+from src.models.common import H, make_view, topology_view
 from src.models.registry import load_run, sample_run, thin_by_battle
 from src.models.train_nn import Prep
 
@@ -91,7 +91,11 @@ def main(argv=None):
     try:
         names, protocol, provenance = validate_scoring_request(a, ART, CACHE, required_runs())
         for name in names:
-            parse_run_name(name)
+            spec = parse_run_name(name)
+            if spec["variant"] in ("ego", "directed", "undirected") and (
+                    a.split != "val" or a.split_data not in (None, a.data) or spec["family"] != "stgnn"
+                    or spec["direction"] != "F2L" or spec["placebo_k"] is not None or spec["is_ghost_subset"]):
+                raise ValueError("topology ablation scoring is restricted to the matching validation split")
     except (OSError, ValueError) as exc:
         ap.error(str(exc))
     import torch
@@ -133,10 +137,10 @@ def main(argv=None):
                             use_quality_mask=spec["placebo_k"] is not None,
                             is_ghost_subset=spec["is_ghost_subset"], is_ghost=spec["is_ghost"],
                             placebo_k=spec["placebo_k"])
-        scale_key = (direction, use_q)
+        scale_key = (direction, use_q, variant == "ego")
         if scale_key not in eval_scales:
             Dtr_base = prepare_split(Dtr, qtr, a.data, "train", rival_idx, use_quality_mask=use_q)
-            Vtr_base = make_view(Dtr_base, direction)
+            Vtr_base = topology_view(make_view(Dtr_base, direction), variant)
             base_rate_tr = np.bincount(Vtr_base.label[Vtr_base.label >= 0], minlength=4) / max(
                 (Vtr_base.label >= 0).sum(), 1)
             refs = None
@@ -151,7 +155,7 @@ def main(argv=None):
             eval_scales[scale_key] = (Vtr_base, Prep(Vtr_base), base_rate_tr, refs)
         Vtr_base, prep_base, base, refs = eval_scales[scale_key]
         # Model input/output scalers must match the exact training subset used for this checkpoint.
-        prep_key = (direction, use_q, spec["is_ghost_subset"], spec["placebo_k"])
+        prep_key = (direction, use_q, spec["is_ghost_subset"], spec["placebo_k"], variant == "ego")
         if prep_key not in preps:
             if not spec["is_ghost_subset"] and spec["placebo_k"] is None:
                 preps[prep_key] = prep_base
@@ -162,11 +166,11 @@ def main(argv=None):
                 preps[prep_key] = Prep(make_view(Dtr_run, direction))
         prep = preps[prep_key]
         y_scale = prep_base.y_scale
-        Vte = make_view(Dte, direction)
+        Vte = topology_view(make_view(Dte, direction), variant)
         orig = Dte["meta"]["orig_row"].to_numpy()
         idx_all = np.flatnonzero(np.isin(orig, list(thin)))
         model, T, meta = load_run(a.data, name, Vtr_base.ctx.shape[1], dev)
-        use_rival = variant == "actual"
+        use_rival = variant in ("actual", "directed", "undirected")
         es, vs, probs, q8, y8 = [], [], [], [], []
         diag = GenerativeDiagnostics(refs[0], refs[1], y_scale) if a.diagnostics else None
         endpoint_diag = EndpointDiagnostics() if a.diagnostics else None

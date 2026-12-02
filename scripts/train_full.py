@@ -21,7 +21,7 @@ from src.config import ART, CACHE
 from src.data import dataset as DS
 from src.eval.metrics import (brier_score, energy_score, multiclass_log_loss, probs_from_samples,
                               variogram_score, variogram_weights)
-from src.models.common import H, make_view
+from src.models.common import H, make_view, topology_view
 
 
 def evaluate(smp, joint, probs, V, Vtr, prep, direction, data, indices) -> dict:
@@ -95,7 +95,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", default="full")
     ap.add_argument("--family", required=True, choices=["kinxgb", "stgnn", "flow"])
-    ap.add_argument("--variant", default="actual", choices=["actual", "summary"])
+    ap.add_argument("--variant", default="actual", choices=["actual", "summary", "ego", "directed", "undirected"])
     ap.add_argument("--direction", default="F2L", choices=["F2L", "L2F"])
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--max_epochs", type=int, default=30)
@@ -111,6 +111,9 @@ def main():
     ap.add_argument("--ghost", action="store_true", help="negative control: rival := same-lap ghost car")
     ap.add_argument("--subset", default="all", choices=["all", "ghost"])
     a = ap.parse_args()
+    if a.variant in ("ego", "directed", "undirected") and (
+            a.family != "stgnn" or a.direction != "F2L" or a.ghost or a.placebo >= 0 or a.subset != "all"):
+        ap.error("topology ablations require ST-GNN-SSM, F2L and the unmodified train/val cohort")
     name = (f"{a.family}_{a.variant}_{a.direction}_s{a.seed}" + ("" if a.clip > 0 else "_noclip")
             + (f"_placebo{a.placebo}" if a.placebo >= 0 else "") + ("_ghost" if a.ghost else "")
             + ("_subghost" if a.subset == "ghost" and not a.ghost else ""))
@@ -135,11 +138,11 @@ def main():
         Dtr, Dva = restrict(Dtr, Dtr["meta"]["has_ghost"].to_numpy()), restrict(Dva, Dva["meta"]["has_ghost"].to_numpy())
     if a.ghost:
         Dtr, Dva = with_ghost(Dtr, rival_idx), with_ghost(Dva, rival_idx)
-    Vtr, Vva = make_view(Dtr, a.direction), make_view(Dva, a.direction)
+    Vtr, Vva = (topology_view(make_view(D, a.direction), a.variant) for D in (Dtr, Dva))
     rng = np.random.default_rng(1234)
     sel = np.sort(rng.choice(len(Vva), min(a.n_val_eval, len(Vva)), replace=False))
     Vsel = Vva.subset(sel)
-    use_rival = a.variant == "actual"
+    use_rival = a.variant in ("actual", "directed", "undirected")
     from src.models.train_nn import Prep
     prep = Prep(Vtr)
     rec = {"run": name, "data": a.data, "n_train": int(len(Vtr)), "n_val": int(len(Vva)), "args": vars(a),
@@ -164,7 +167,8 @@ def main():
         state = {"best": np.inf, "bad": 0, "curve": [], "t0": time.time(), "temp": 1.0}
         if a.family == "stgnn":
             from src.models.st_gnn_ssm import STGNNSSM
-            model = STGNNSSM(d_ctx=d_ctx, d=128, n_layers=3, d_state=64, use_rival=use_rival)
+            model = STGNNSSM(d_ctx=d_ctx, d=128, n_layers=3, d_state=64, use_rival=use_rival,
+                              bidirectional=a.variant != "directed")
             model.return_joint = use_rival
             lossf, lr, amp = (lambda mm, b: mm.forward_teacher(b)), 1e-3, False
             inc_sd = torch.tensor(prep.inc_sd, dtype=torch.float32, device=dev)

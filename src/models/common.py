@@ -101,6 +101,20 @@ def make_view(D: dict, direction: str = "F2L") -> View:
                 meta["battle_id"].to_numpy(), meta["race_id"].to_numpy())
 
 
+def topology_view(V: View, variant: str) -> View:
+    """Remove the two explicit rival-summary fields for the ego-only ablation.
+
+    The view retains the same ego-anchored reference, own history and kinematic
+    forecast as the other variants. The source dataset is never mutated.
+    """
+    if variant != "ego":
+        return V
+    from dataclasses import replace
+    ctx = V.ctx.copy()
+    ctx[:, -H-2:-H] = 0.0
+    return replace(V, ctx=ctx, riv_seq=np.zeros_like(V.riv_seq))
+
+
 class Scaler:
     """Per-feature standardisation fitted on the TRAIN fold only."""
 
