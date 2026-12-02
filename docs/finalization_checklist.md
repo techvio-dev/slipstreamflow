@@ -11,18 +11,20 @@ It separates technical work from the decisions the team must record in
 | Full-study training | 78 run summaries on main; published `full-study-data-checkpoints` release; required 75 checkpoint hashes verified on CAMD | Reuse existing weights; no new training needed for the selected scope |
 | Generative diagnostics, #6 | 78 validation diagnostic JSONs; report section 7c | Reuse with stated populations; no new validation run needed |
 | NFE / latency and clipping, #7 | `artifacts/nfe_study/full/nfe_study.json`, three seeds, RTX 5000 Ada | Preserve same-device comparison; disclose heavy-tail definition |
-| Evaluation readiness | PR #46; 306 branch tests; complete 75-run 2024 scoring and integrated tests below | Review for merge; retain the full rehearsal evidence |
-| Training reproducibility | PR #47; all six RNG hardware checks passed on two MI210 GPUs, including in the integrated suite | Integrate for future runs; do not replace frozen checkpoints |
-| 2026 transfer | PR #45; 45 runs, 20 built races, 83,330 windows | Review and integrate under its separate protocol |
+| Evaluation readiness | PR #46 integrated locally; historical 75-run 2024 scoring and current integrated tests below | Review for merge; retain both evidence generations |
+| Training reproducibility | PR #47 integrated locally; all six RNG hardware checks passed on two MI210 GPUs | Retain for future runs; do not replace frozen checkpoints |
+| 2026 transfer | PR #45 historical results integrated locally: 45 runs, 20 built races, 83,330 windows; stricter analyzer implemented | Locate reusable 2026 inputs before strict reanalysis; retain its separate protocol |
 | Graph validation, #13 | Existing direction, prefix, independent-history and ghost-replacement studies | Describe exact architectures; proposed deferral of absent full matrix |
 
-PRs #46/#47/#48 have been combined on `integration/finalization-verification`. The frozen
+### Historical integration and rehearsal
+
+PRs #46/#47/#48 were combined on `integration/finalization-verification`. The frozen
 source commit `b554bf69b1373c6a13cc0632502865950f98e2b9` passed **352 tests and 203 subtests
 locally**, with six GPU skips, and **358 tests and 203 subtests on two CAMD MI210 GPUs**,
 with zero skips. Both suites reported three existing PyTorch warnings. The deployed
 `d9b2cc4f95f0f9f9fdd9fb3f308b68a40ea26035` differs only in documentation/manifest content.
 See [code verification](../artifacts/experiments/freeze_code_verification_20261202.json).
-This verifies the combined source; the individual PRs remain unmerged and unsigned.
+This verifies that historical source, not the later implementation below; it is not sign-off.
 
 The **75-run 2024 scoring from existing weights is complete**: 36 core, 30 donor and nine
 ghost/subghost runs. Core predictions cover the exact 112,748 expected windows in 24 races;
@@ -33,8 +35,9 @@ and attrition without independently establishing donor eligibility.
 Train 2018–2023, validation 2024 and donor-cache bytes have been
 verified against the candidate's eight input hashes. Assets were transferred through a
 connected host; CAMD does not need GitHub access. The scorer and its numerical dependencies
-are unchanged in the combined source, as recorded in the
+were unchanged in that historical integration only, as recorded in the
 [source comparison](../artifacts/experiments/freeze_scoring_source_equivalence_20261202.json).
+The current scorer has changed; these historical 75-run scores have not been regenerated.
 
 The [complete analysis](../artifacts/experiments/freeze_validation_20261202/analysis.json)
 retains all ten secondary tests, controls, ordered quantiles, available joint variograms,
@@ -49,12 +52,39 @@ The evidence directory also preserves the executed audit/input-verification scri
 GPU JUnit report. Those script snapshots retain the original CAMD paths and revisions;
 the reusable analysis/preflight entry points are the commands below.
 
-PR #45's historical transfer output adjusts five ES tests, not this plan's ten tests or
-every secondary comparison named in the transfer plan. Preserve and label that historical
-scope and any omissions. Before enabling later reference-year comparisons, distinguish
-reference splits in output filenames, check complete core rows/seeds in each year, and
-retain the 2025 authorization gate. Its raw coverage is window-weighted. These are separate
-transfer reporting/integration requirements, not reasons to rerun the existing experiments.
+### Current implementation and verification
+
+On `fix/finalization-completion`, tested source
+`ae6cc3bdd18923b07527a016b616ed5b0f79ca98` passed **461 tests and 203 subtests locally**,
+with six GPU skips. CAMD job **581444** completed the full `make test` on two MI210 GPUs
+with PyTorch `2.7.1+rocm6.3`: **467 tests and 203 subtests, zero skips, 33.64 seconds**.
+Both suites reported three existing warnings. Deployed
+`cb23b1ce9a7574d307be9d5a437997d41876cc44` differs only in the candidate manifest's
+integrated-source reference. See the [execution proof and artifact map](../artifacts/experiments/finalization_completion_20261202/README.md).
+
+The current scorer implements the signed gate, exclusive publication, completed receipts
+and endpoint ranks/spread described below. All three review findings are addressed in
+source: transfer symlink/year guards, signed calibration parameter/application completeness
+while preserving the frozen finite-ensemble coverage benchmark, and transfer output
+collision prevention. These checks do not retroactively add diagnostics or receipts to
+historical scores.
+
+The 2024 frozen-future CLI completed using the unchanged existing 36 core score files.
+Its sensitivity remains **unadopted and exploratory**. The current full 75-run analysis and
+report preflight completed, with identical numerical results to the historical report.
+The analysis job's final comparison initially failed because three Arena provenance paths
+moved with the isolated artifact root. A separate comparison verified identical bytes at
+those paths and allowed only those three paths and the new candidate hash to differ.
+The failed wrapper status and successful correction are both retained; no analysis or
+scoring was repeated. No new training or 2025 access was performed for this work.
+
+The transfer analyzer now requires all 45 runs, exact core/ghost row populations and complete
+core seeds in both years, rejects input symlinks and wrong-year metadata, and keeps 2025
+references locked. Reference split, exclusions and input/source hashes distinguish output
+IDs; exclusive publication prevents overwrites. PR #45's historical five-test ES Holm family
+is explicitly exploratory, excludes the primary, and does not cover this plan's ten tests
+or every transfer secondary comparison. Raw coverage remains window-weighted. **Strict
+2026 reanalysis has not run:** reusable 2026 cache/score inputs have not been located.
 
 ## Scope and remaining decisions
 
@@ -67,33 +97,24 @@ The final team sign-off must record that choice alongside the sensitivity and de
 | Multiplicity | Exactly ten secondary tests in the candidate JSON | Any added test needs a complete revised family before test scoring |
 | Arena / donor inference | Exploratory; no attribution gate | Prospectively specify and validate the stronger gate before launching fits |
 | Group / joint / AP reports | Descriptive with exact definitions | Confirmatory use needs a defined statistic, baseline and multiplicity policy |
-| Frozen-future sensitivity | Validation-only implementation available; decide whether to adopt the exact #5 rule | If adopted, finish authorized test-report integration before scoring; original primary remains unchanged |
+| Frozen-future sensitivity | Validation-only CLI completed; decide whether to adopt the exact #5 rule | If adopted, finish authorized test-report integration before scoring; original primary remains unchanged |
 | Extensions | Defer DRS, new graph models, RL, packs and VAE | Adopted missing graph models need implementation/training; DRS needs metadata analysis |
 
 No checkpoint count or passing unit suite substitutes for these decisions. In particular,
 actual versus summary neural models differ in both input history and supervision. A
 forecasting-performance result cannot silently become an isolated history-effect claim.
 
-## Complete the validation rehearsal
+## Reproduce analysis from the completed validation scoring
 
-1. Use PR #46's evaluated scorer with an isolated output directory and unchanged stored
-   temperatures. Verify asset hashes, individual checkpoint hashes, train/2024 inputs and
-   donor-cache hashes. Keep weights and per-window exports out of Git.
-2. Run one full Flow checkpoint to verify compatibility, then the remaining required runs.
-   Every invocation must explicitly specify `--split val`; the scorer now requires a split.
-   It refuses any existing output or attempt marker before loading data. Reuse valid existing
-   exports; any separately justified recovery needs an isolated output directory.
-   Retain `--stride 4 --K 20 --bs 512 --quantiles`. Omit `--diagnostics` for recovery because
-   the validation generative reports already exist. Joint variograms are computed
-   automatically for joint models.
-3. Validate every core run's original row IDs against the expected quality-passing/thinned
-   population. Verify finite ES, available probabilities/VS and ordered quantiles. Report
-   donor/ghost subset counts and attrition separately. A count or intersected row set alone
-   cannot establish full provenance.
-4. Run the complete analyzer with `--split val --protocol` and frozen calibration. Inspect all ten secondary p-values,
-   controls, descriptive groups and calibration output. Preserve the distinct Arena protocols.
-5. Run the report preflight below. It checks JSON consistency; independently retain the
-   underlying row-identity and provenance evidence from steps 1–3.
+Reuse the historical 75-run exports and their asset/checkpoint, train/2024 and donor-cache
+hash evidence; no new scoring is required. Retain the exact core row-identity audit, finite
+scores and ordered quantile checks, and donor/ghost population counts and attrition.
+A count or intersected row set alone cannot establish full provenance. Keep weights and
+per-window exports out of Git.
+
+For the current reanalysis, retain all ten secondary p-values, controls, descriptive groups,
+frozen calibration and distinct Arena protocols. The completed analysis and preflight
+proof are in the current evidence directory; the historical report remains separate evidence.
 
 From the integrated checkout with `F1_CACHE` and `F1_ARTIFACTS` set to the verified private
 cache and score output, generate the validation report without resampling predictions:
@@ -121,10 +142,10 @@ a dataset audit or an authorization mechanism. It does not require weights or GP
 
 ## Before the lead signs
 
-- Use PR #46's protocol path for fixed primary identity, exact core coverage, one
-  authoritative ten-test Holm output and reconciled gap endpoints. Any adopted
-  frozen-future sensitivity has a tested validation-only implementation. Adoption and any
-  corresponding authorized test-report integration remain separate decisions/work.
+- Retain the implemented protocol path for fixed primary identity, exact core coverage, one
+  authoritative ten-test Holm output and reconciled gap endpoints. Retain the completed
+  current 75-run reanalysis/preflight. The frozen-future validation CLI has completed, but
+  adoption and any authorized test-report integration remain separate decisions/work.
 - Review and merge the chosen evaluation, reproducibility and protocol changes. The combined
   source has passed `make test` locally and on CAMD; rerun relevant checks if source changes
   during review or integration.
@@ -162,6 +183,9 @@ receipt records the manifest, model/run metadata, actual score/diagnostic hashes
 test-data hashes and the actual test-donor hash where used. Signed analysis requires all 75
 completed receipts before loading score arrays, checks current data against those receipts,
 and requires the frozen calibration artifact and quantile fields.
+Signed calibration checks complete frozen parameters and successful interval application for
+all 36 core runs, plus outcome calibration wherever the model supports it; promised outputs
+cannot silently become unavailable. The stored finite-ensemble coverage benchmark is preserved.
 
 After approval, prepare the test donor cache once from the approved test dataset using the
 frozen matching implementation before launching donor scorers. Reuse only that cache within

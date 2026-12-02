@@ -1,0 +1,2073 @@
+{
+  "schema_version": 1,
+  "analysis": "frozen_future_descriptive_sensitivity",
+  "status": "exploratory_validation_only",
+  "split": "val",
+  "adoption": false,
+  "frozen": false,
+  "team_decision": false,
+  "primary_population_changed": false,
+  "confirmatory_tests_added": 0,
+  "rule": {
+    "source": "PREREGISTRATION.md: proposed frozen-future sensitivity in #5",
+    "dt_seconds": 0.26666666666666666,
+    "future_samples": 30,
+    "per_car": "d_speed = (4/15) * sum(fut[:, car, :, 1]); flag iff d_speed > 80 and fut[:, car, -1, 0] < 0.20*d_speed",
+    "window": "drop iff either car flags; both inequalities are strict",
+    "tensor_layout": "(window, car [leader, follower], future step, channel [dS, v, brk])",
+    "units": "dS in metres from each car's own anchor; v in metres/second; no extra conversion",
+    "unit_sources": [
+      "src/data/progress.py: driver_track converts Speed / 3.6 and X,Y / 10",
+      "src/data/dataset.py: build assigns S_future-S_anchor and v to fut channels 0 and 1",
+      "src/config.py: FUTURE_STEPS=30, DT=4/15"
+    ]
+  },
+  "row_hash_encoding": "SHA-256 of sorted original positional row IDs as little-endian int64 bytes",
+  "cohort_definition": "thin_by_battle(full original metadata,4) intersect quality_mask(full tensors)",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "seed_role": "model/training seeds",
+  "score_definition": "Saved fair energy scores from score_test: original train-fitted per-horizon scale; no recomputation/rescaling. Mean seeds per window then equal-window mean; gain summary minus actual.",
+  "event_definition": "Observed event: metadata label == 1 (OVERTAKE_COMPLETED), meaning leader-minus-follower smoothed progress is strictly negative for all final four grid samples (SUSTAIN=4, 4/15 s spacing). This is the same event in F2L and L2F, not any transient order reversal. Population: labels 0..3 only; label -1 excluded from outcome metrics but retained for ES. Prediction: saved four-class probs[:,1], unchanged (including original scorer smoothing).",
+  "average_precision_definition": "Stepwise average precision sum(delta recall * precision), tied scores grouped; computed separately per seed then arithmetic mean across seeds, never from ensemble probabilities. Unavailable when either positive or negative events are absent.",
+  "brier_definition": "Binary overtake Brier: mean_windows((probs[:,1] - 1[label==1])**2) per seed, then arithmetic mean across three seeds. Single-event squared error, not the four-class Brier or the sum of two complementary binary errors.",
+  "populations": {
+    "original": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca",
+      "n_labelled": 112748,
+      "n_overtake": 2610,
+      "by_race": {
+        "2024_AbuDhabi": {
+          "n_windows": 2652,
+          "row_sha256": "9a064f5cf1a9ac26b34c787088babb124e206c14b37a046b430378e537bbe0c4",
+          "n_labelled": 2652,
+          "n_overtake": 87
+        },
+        "2024_Australian": {
+          "n_windows": 3244,
+          "row_sha256": "92f165f96e5178ca66c5c105936ebdb4d20e966436491ffaff91b18b121068e0",
+          "n_labelled": 3244,
+          "n_overtake": 120
+        },
+        "2024_Austrian": {
+          "n_windows": 4210,
+          "row_sha256": "12c9e336d7a320b133d28226f8c3aefd366bfc2707a53d7d6bf848776efbd274",
+          "n_labelled": 4210,
+          "n_overtake": 143
+        },
+        "2024_Azerbaijan": {
+          "n_windows": 4969,
+          "row_sha256": "ee5962914b49c7a1a8b4d4baabb60f4e8b6edbfaafd348ef96b83704dd71488e",
+          "n_labelled": 4969,
+          "n_overtake": 128
+        },
+        "2024_Bahrain": {
+          "n_windows": 4552,
+          "row_sha256": "324a0d0fc3637b5f0fcdf0629871005c1907c8d5ee6dad061a9a060b9b42d286",
+          "n_labelled": 4552,
+          "n_overtake": 66
+        },
+        "2024_Belgian": {
+          "n_windows": 5785,
+          "row_sha256": "00e88525b8e6ea1ecd1e4128a3ef16ea0cba625b1fe4440e75d87b63af414c78",
+          "n_labelled": 5785,
+          "n_overtake": 108
+        },
+        "2024_British": {
+          "n_windows": 4045,
+          "row_sha256": "cdf098bc38066001766543fa66a42268fd0c0f8c6e31da7f8cdfaf211516b617",
+          "n_labelled": 4045,
+          "n_overtake": 57
+        },
+        "2024_Canadian": {
+          "n_windows": 6548,
+          "row_sha256": "068c3e90c43479a28e58dbcd7c939e57eb72f6abf2b9766acd0023a4c63f018b",
+          "n_labelled": 6548,
+          "n_overtake": 108
+        },
+        "2024_Chinese": {
+          "n_windows": 4466,
+          "row_sha256": "71d701e3b2bf2151a8103c9eb928dc2fb0f8ef18ca492587b8a2aa40d38f4625",
+          "n_labelled": 4466,
+          "n_overtake": 146
+        },
+        "2024_Dutch": {
+          "n_windows": 4919,
+          "row_sha256": "61e7b331d262ec19cccf0ff016fcca936e176e0bb1b2fcc2a45f2cdfd97a0be0",
+          "n_labelled": 4919,
+          "n_overtake": 142
+        },
+        "2024_EmiliaRomagna": {
+          "n_windows": 3945,
+          "row_sha256": "f2cd95f343b001283b08282ec9c762dd97af6fc679501694d265eac24eee282d",
+          "n_labelled": 3945,
+          "n_overtake": 57
+        },
+        "2024_Hungarian": {
+          "n_windows": 4539,
+          "row_sha256": "88181682cad16d2fcb77cd7e5a58ad8b4dd67246e18600df56f1eedbdcb076fb",
+          "n_labelled": 4539,
+          "n_overtake": 94
+        },
+        "2024_Italian": {
+          "n_windows": 3768,
+          "row_sha256": "d1d7374b17faf4459f5b7cdcd815ae8b17f54690b0d26308b729bd9f745065f0",
+          "n_labelled": 3768,
+          "n_overtake": 116
+        },
+        "2024_Japanese": {
+          "n_windows": 3931,
+          "row_sha256": "901aeb517a708aacf56f0d92cde9963336b6745c11b651d308890c961cdb4a01",
+          "n_labelled": 3931,
+          "n_overtake": 117
+        },
+        "2024_LasVegas": {
+          "n_windows": 5552,
+          "row_sha256": "6679dd96d06f748fa316892adde844420dca9ca64034fa8218f91fa994b04634",
+          "n_labelled": 5552,
+          "n_overtake": 230
+        },
+        "2024_MexicoCity": {
+          "n_windows": 3952,
+          "row_sha256": "e2b82de7ee9883e9d8ae18876ab74589508dd4b152b3cd00c84631013dc2b768",
+          "n_labelled": 3952,
+          "n_overtake": 99
+        },
+        "2024_Miami": {
+          "n_windows": 7189,
+          "row_sha256": "973293ab422966d2b977ce00a7a979a3202e7425a258cf54cc23d19284fb9a6f",
+          "n_labelled": 7189,
+          "n_overtake": 132
+        },
+        "2024_Monaco": {
+          "n_windows": 7637,
+          "row_sha256": "0cbb7d654a2be8b8d3d627fb867fbda40866b8c8fdbb5406ac069350edf96476",
+          "n_labelled": 7637,
+          "n_overtake": 72
+        },
+        "2024_Qatar": {
+          "n_windows": 3667,
+          "row_sha256": "1969d4410b2f2bfc5f5ae1f0a7a530d0e72f968150b63e93b03a93ffb07ffbd6",
+          "n_labelled": 3667,
+          "n_overtake": 68
+        },
+        "2024_SaudiArabian": {
+          "n_windows": 5559,
+          "row_sha256": "87675b0607248f828cca02cfd3107c3af6c2418a74e56608b8b87299b47c25b0",
+          "n_labelled": 5559,
+          "n_overtake": 64
+        },
+        "2024_Singapore": {
+          "n_windows": 4955,
+          "row_sha256": "2c39c817eb66e62f542e565a094a6a6ed24838f047db2112e52ad3250c3c984a",
+          "n_labelled": 4955,
+          "n_overtake": 137
+        },
+        "2024_Spanish": {
+          "n_windows": 3632,
+          "row_sha256": "4776acc93736259630f136c78a1fb074dead571925cc410f39654075f8be1068",
+          "n_labelled": 3632,
+          "n_overtake": 136
+        },
+        "2024_S\u00e3oPaulo": {
+          "n_windows": 5417,
+          "row_sha256": "35a5e467c62e6c0f0abb816251bf979f855d815f23376883f00d4ab0651f5494",
+          "n_labelled": 5417,
+          "n_overtake": 100
+        },
+        "2024_UnitedStates": {
+          "n_windows": 3615,
+          "row_sha256": "22a4b4ca607ed5a8ea164933d9551c4a0ac57613eecd0984abf60ef73326915c",
+          "n_labelled": 3615,
+          "n_overtake": 83
+        }
+      }
+    },
+    "retained": {
+      "n_windows": 112421,
+      "row_sha256": "b5a79f8ff06a325e99a0f1ffd20ebda24195fc4a9a40282e28a720cbba66bf86",
+      "n_labelled": 112421,
+      "n_overtake": 2417,
+      "by_race": {
+        "2024_AbuDhabi": {
+          "n_windows": 2652,
+          "row_sha256": "9a064f5cf1a9ac26b34c787088babb124e206c14b37a046b430378e537bbe0c4",
+          "n_labelled": 2652,
+          "n_overtake": 87
+        },
+        "2024_Australian": {
+          "n_windows": 3244,
+          "row_sha256": "92f165f96e5178ca66c5c105936ebdb4d20e966436491ffaff91b18b121068e0",
+          "n_labelled": 3244,
+          "n_overtake": 120
+        },
+        "2024_Austrian": {
+          "n_windows": 4187,
+          "row_sha256": "6229fac3318bac6ab81942f9fb2761afc82490b2856ad63cb1ce77111531df09",
+          "n_labelled": 4187,
+          "n_overtake": 130
+        },
+        "2024_Azerbaijan": {
+          "n_windows": 4943,
+          "row_sha256": "bd61468d7d6ece6f6d8b1673623f504789fefb246a504aa0c70ce6553e30462d",
+          "n_labelled": 4943,
+          "n_overtake": 107
+        },
+        "2024_Bahrain": {
+          "n_windows": 4552,
+          "row_sha256": "324a0d0fc3637b5f0fcdf0629871005c1907c8d5ee6dad061a9a060b9b42d286",
+          "n_labelled": 4552,
+          "n_overtake": 66
+        },
+        "2024_Belgian": {
+          "n_windows": 5744,
+          "row_sha256": "bcf3cdb739b6d7546674f619eddda9d3db97df615b550f10991604415857d49c",
+          "n_labelled": 5744,
+          "n_overtake": 85
+        },
+        "2024_British": {
+          "n_windows": 4045,
+          "row_sha256": "cdf098bc38066001766543fa66a42268fd0c0f8c6e31da7f8cdfaf211516b617",
+          "n_labelled": 4045,
+          "n_overtake": 57
+        },
+        "2024_Canadian": {
+          "n_windows": 6548,
+          "row_sha256": "068c3e90c43479a28e58dbcd7c939e57eb72f6abf2b9766acd0023a4c63f018b",
+          "n_labelled": 6548,
+          "n_overtake": 108
+        },
+        "2024_Chinese": {
+          "n_windows": 4466,
+          "row_sha256": "71d701e3b2bf2151a8103c9eb928dc2fb0f8ef18ca492587b8a2aa40d38f4625",
+          "n_labelled": 4466,
+          "n_overtake": 146
+        },
+        "2024_Dutch": {
+          "n_windows": 4856,
+          "row_sha256": "5698b0a8ee5e8c859d1fdeef7e1fcf20570d3344fd95fd6d2d53d0f73ae0d1d6",
+          "n_labelled": 4856,
+          "n_overtake": 115
+        },
+        "2024_EmiliaRomagna": {
+          "n_windows": 3945,
+          "row_sha256": "f2cd95f343b001283b08282ec9c762dd97af6fc679501694d265eac24eee282d",
+          "n_labelled": 3945,
+          "n_overtake": 57
+        },
+        "2024_Hungarian": {
+          "n_windows": 4539,
+          "row_sha256": "88181682cad16d2fcb77cd7e5a58ad8b4dd67246e18600df56f1eedbdcb076fb",
+          "n_labelled": 4539,
+          "n_overtake": 94
+        },
+        "2024_Italian": {
+          "n_windows": 3721,
+          "row_sha256": "430637fe4274859bad79c8d40a4c1e934a105fcade65f7d6befd9527855ecf7d",
+          "n_labelled": 3721,
+          "n_overtake": 92
+        },
+        "2024_Japanese": {
+          "n_windows": 3912,
+          "row_sha256": "6187cbf8322148c0f915ae6cc474f441bb88442d10d3924f27ea90f0301d67f2",
+          "n_labelled": 3912,
+          "n_overtake": 98
+        },
+        "2024_LasVegas": {
+          "n_windows": 5518,
+          "row_sha256": "8add09fd004ccb79e7ed27ccbdef75035899a1bd596b0ee7162df2aca2ae91ab",
+          "n_labelled": 5518,
+          "n_overtake": 214
+        },
+        "2024_MexicoCity": {
+          "n_windows": 3952,
+          "row_sha256": "e2b82de7ee9883e9d8ae18876ab74589508dd4b152b3cd00c84631013dc2b768",
+          "n_labelled": 3952,
+          "n_overtake": 99
+        },
+        "2024_Miami": {
+          "n_windows": 7184,
+          "row_sha256": "cc1b9f0255f1d8f42afd12c93427128251999bb3013f4c072e3cd079f0769f29",
+          "n_labelled": 7184,
+          "n_overtake": 127
+        },
+        "2024_Monaco": {
+          "n_windows": 7637,
+          "row_sha256": "0cbb7d654a2be8b8d3d627fb867fbda40866b8c8fdbb5406ac069350edf96476",
+          "n_labelled": 7637,
+          "n_overtake": 72
+        },
+        "2024_Qatar": {
+          "n_windows": 3667,
+          "row_sha256": "1969d4410b2f2bfc5f5ae1f0a7a530d0e72f968150b63e93b03a93ffb07ffbd6",
+          "n_labelled": 3667,
+          "n_overtake": 68
+        },
+        "2024_SaudiArabian": {
+          "n_windows": 5559,
+          "row_sha256": "87675b0607248f828cca02cfd3107c3af6c2418a74e56608b8b87299b47c25b0",
+          "n_labelled": 5559,
+          "n_overtake": 64
+        },
+        "2024_Singapore": {
+          "n_windows": 4902,
+          "row_sha256": "9a2d1249cf250a81865cfbdeb5af4dac6cbaed8057ac253a29b20a8c31f35642",
+          "n_labelled": 4902,
+          "n_overtake": 104
+        },
+        "2024_Spanish": {
+          "n_windows": 3616,
+          "row_sha256": "bf7fa274daa659b5887b9b7537959fadf6426fc52ce41b1e231e27f6ec1e8c58",
+          "n_labelled": 3616,
+          "n_overtake": 124
+        },
+        "2024_S\u00e3oPaulo": {
+          "n_windows": 5417,
+          "row_sha256": "35a5e467c62e6c0f0abb816251bf979f855d815f23376883f00d4ab0651f5494",
+          "n_labelled": 5417,
+          "n_overtake": 100
+        },
+        "2024_UnitedStates": {
+          "n_windows": 3615,
+          "row_sha256": "22a4b4ca607ed5a8ea164933d9551c4a0ac57613eecd0984abf60ef73326915c",
+          "n_labelled": 3615,
+          "n_overtake": 83
+        }
+      }
+    },
+    "dropped": {
+      "n_windows": 327,
+      "row_sha256": "72dfe93f4c61e21caca611c5ee9d316273e43d95c83e9b2c5cf738c04529e5cd",
+      "n_labelled": 327,
+      "n_overtake": 193,
+      "by_race": {
+        "2024_AbuDhabi": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Australian": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Austrian": {
+          "n_windows": 23,
+          "row_sha256": "92933713c328c6248e918243a9ce1c1d987961aaafb51ab1813ef41adaab26f6",
+          "n_labelled": 23,
+          "n_overtake": 13
+        },
+        "2024_Azerbaijan": {
+          "n_windows": 26,
+          "row_sha256": "03b878db49c3c32dae874c23d6455a28198cac4d5f01b8c3d313d10bd7773c84",
+          "n_labelled": 26,
+          "n_overtake": 21
+        },
+        "2024_Bahrain": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Belgian": {
+          "n_windows": 41,
+          "row_sha256": "1d1ac83f0840b3dc92bc3c1f9059cbb23cf7e52bce1f2f65052ca40aa67dd8c8",
+          "n_labelled": 41,
+          "n_overtake": 23
+        },
+        "2024_British": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Canadian": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Chinese": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Dutch": {
+          "n_windows": 63,
+          "row_sha256": "081aaf9874f84b129ea3fb0f38572ba135d94c64c2e1c9a9765467cf57ef360a",
+          "n_labelled": 63,
+          "n_overtake": 27
+        },
+        "2024_EmiliaRomagna": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Hungarian": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Italian": {
+          "n_windows": 47,
+          "row_sha256": "b3bb0adc6f7dcb8670b1c19edf08c487d0d771a5cde1dd5532d56367449e5335",
+          "n_labelled": 47,
+          "n_overtake": 24
+        },
+        "2024_Japanese": {
+          "n_windows": 19,
+          "row_sha256": "068065c5b84351fadde710c65bff876e556382c353ecc361931a71315bb45949",
+          "n_labelled": 19,
+          "n_overtake": 19
+        },
+        "2024_LasVegas": {
+          "n_windows": 34,
+          "row_sha256": "c227cd5f1be5f1b6ee95cbc8e876da19b7dec490355e5828469bf998de246ea1",
+          "n_labelled": 34,
+          "n_overtake": 16
+        },
+        "2024_MexicoCity": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Miami": {
+          "n_windows": 5,
+          "row_sha256": "8bf61b15cc299c1b1888b13d7e2a9191bbf99d2661e4eb7ec874bdf27315dbf6",
+          "n_labelled": 5,
+          "n_overtake": 5
+        },
+        "2024_Monaco": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Qatar": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_SaudiArabian": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_Singapore": {
+          "n_windows": 53,
+          "row_sha256": "219705a60657be358225476677b3d3af45fd23c7c06e2caf2fcf3d21583d7c8b",
+          "n_labelled": 53,
+          "n_overtake": 33
+        },
+        "2024_Spanish": {
+          "n_windows": 16,
+          "row_sha256": "03686921eef55f5f1307b80f23a4ac29453f1878c3d03cb09dab9f215e83c51e",
+          "n_labelled": 16,
+          "n_overtake": 12
+        },
+        "2024_S\u00e3oPaulo": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        },
+        "2024_UnitedStates": {
+          "n_windows": 0,
+          "row_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "n_labelled": 0,
+          "n_overtake": 0
+        }
+      }
+    }
+  },
+  "flags_original": {
+    "leader": 134,
+    "follower": 196,
+    "both": 3
+  },
+  "runs": {
+    "kinxgb_actual_F2L_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_actual_F2L_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_actual_F2L_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_summary_F2L_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_summary_F2L_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_summary_F2L_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_actual_L2F_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_actual_L2F_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_actual_L2F_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_summary_L2F_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_summary_L2F_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "kinxgb_summary_L2F_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_actual_F2L_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_actual_F2L_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_actual_F2L_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_summary_F2L_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_summary_F2L_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_summary_F2L_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_actual_L2F_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_actual_L2F_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_actual_L2F_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_summary_L2F_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_summary_L2F_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "stgnn_summary_L2F_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_actual_F2L_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_actual_F2L_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_actual_F2L_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_summary_F2L_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_summary_F2L_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_summary_F2L_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_actual_L2F_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_actual_L2F_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_actual_L2F_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_summary_L2F_s0": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_summary_L2F_s1": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "flow_summary_L2F_s2": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    }
+  },
+  "ignored_extra_run_names": [],
+  "metrics": {
+    "kinxgb|F2L": {
+      "original": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112748,
+          "mean_actual": 0.3687841564847104,
+          "mean_summary": 0.3682712286158283,
+          "mean_gain_summary_minus_actual": -0.0005129278688821087,
+          "per_seed_gain": {
+            "0": -0.0001527879058163593,
+            "1": 0.00010344673097043868,
+            "2": -0.0014894424318004052
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5801802660505189,
+                "1": 0.5810103244955142,
+                "2": 0.5801962372578555
+              },
+              "mean": 0.5804622759346295
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.013834272732639529,
+                "1": 0.01382906370870015,
+                "2": 0.013833322936851957
+              },
+              "mean": 0.013832219792730546
+            }
+          },
+          "summary": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5322172136173717,
+                "1": 0.5373233017552709,
+                "2": 0.5354799451020887
+              },
+              "mean": 0.5350068201582437
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.014707412562505724,
+                "1": 0.01464635320396199,
+                "2": 0.014691322474953254
+              },
+              "mean": 0.014681696080473655
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": 0.0008494762877431089
+      },
+      "retained": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112421,
+          "mean_actual": 0.34952252084369334,
+          "mean_summary": 0.3489745577395265,
+          "mean_gain_summary_minus_actual": -0.0005479631041668702,
+          "per_seed_gain": {
+            "0": -0.0002085551998590198,
+            "1": 8.072456337805111e-05,
+            "2": -0.0015160586760196413
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.6120151834945333,
+                "1": 0.6130845446912565,
+                "2": 0.6121016296434391
+              },
+              "mean": 0.612400452609743
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.012306149069653044,
+                "1": 0.012300170078314573,
+                "2": 0.012304488746027954
+              },
+              "mean": 0.012303602631331859
+            }
+          },
+          "summary": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5613353575792508,
+                "1": 0.566943437198067,
+                "2": 0.5648943713262811
+              },
+              "mean": 0.5643910553678663
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.013171397528189332,
+                "1": 0.0131081823161507,
+                "2": 0.013155599655762164
+              },
+              "mean": 0.013145059833367398
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": 0.0008414572020355397
+      },
+      "dropped": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 327,
+          "mean_actual": 6.990840243331113,
+          "mean_summary": 7.002372257926905,
+          "mean_gain_summary_minus_actual": 0.011532014595791163,
+          "per_seed_gain": {
+            "0": 0.019019734918556498,
+            "1": 0.007915216770431596,
+            "2": 0.00766109209838539
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.6817184351099531,
+                "1": 0.677707437033314,
+                "2": 0.6742568319830617
+              },
+              "mean": 0.6778942347087763
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.5391957110097153,
+                "1": 0.5394552130101581,
+                "2": 0.5394390372078777
+              },
+              "mean": 0.5393633204092504
+            }
+          },
+          "summary": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.694910670190906,
+                "1": 0.6878843990241632,
+                "2": 0.6916143681968262
+              },
+              "mean": 0.6914698124706318
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.5427818656905886,
+                "1": 0.5434619782150723,
+                "2": 0.5426653134727562
+              },
+              "mean": 0.542969719126139
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": 0.0036063987168886147
+      }
+    },
+    "kinxgb|L2F": {
+      "original": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112748,
+          "mean_actual": 0.37059875462834413,
+          "mean_summary": 0.3747181757024107,
+          "mean_gain_summary_minus_actual": 0.004119421074066649,
+          "per_seed_gain": {
+            "0": 0.0050787279067784075,
+            "1": 0.00513423616675827,
+            "2": 0.0021452991486632703
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5804005910976253,
+                "1": 0.5797932884071596,
+                "2": 0.5815646677152038
+              },
+              "mean": 0.5805861824066629
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.013824293786035526,
+                "1": 0.013839025777303157,
+                "2": 0.01381108392458384
+              },
+              "mean": 0.013824801162640841
+            }
+          },
+          "summary": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5347299006568033,
+                "1": 0.5389236670949236,
+                "2": 0.537387386466943
+              },
+              "mean": 0.5370136514062233
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.01470563524261245,
+                "1": 0.014631007711078389,
+                "2": 0.014647359717409195
+              },
+              "mean": 0.01466133422370001
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": 0.0008365330610591686
+      },
+      "retained": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112421,
+          "mean_actual": 0.3438024482965252,
+          "mean_summary": 0.34796133924228045,
+          "mean_gain_summary_minus_actual": 0.0041588909457552,
+          "per_seed_gain": {
+            "0": 0.005131649727512245,
+            "1": 0.005165100887467629,
+            "2": 0.002179922222285723
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.6111883096515244,
+                "1": 0.6107217495603109,
+                "2": 0.6127425399016447
+              },
+              "mean": 0.61155086637116
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.012310585289172112,
+                "1": 0.0123243328912298,
+                "2": 0.012294046017466516
+              },
+              "mean": 0.012309654732622811
+            }
+          },
+          "summary": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5631264038441414,
+                "1": 0.5680383657709303,
+                "2": 0.5660844283226879
+              },
+              "mean": 0.5657497326459199
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.013188260573525913,
+                "1": 0.013105386078875597,
+                "2": 0.013125813022393561
+              },
+              "mean": 0.013139819891598356
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": 0.0008301651589755453
+      },
+      "dropped": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 327,
+          "mean_actual": 9.583037758082169,
+          "mean_summary": 9.573587630394467,
+          "mean_gain_summary_minus_actual": -0.009450127687702405,
+          "per_seed_gain": {
+            "0": -0.013115535116826496,
+            "1": -0.005476903793079288,
+            "2": -0.009757944153201432
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.69792973338727,
+                "1": 0.6939624266998807,
+                "2": 0.692387142406347
+              },
+              "mean": 0.6947597674978326
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.5342298684829225,
+                "1": 0.534583028667984,
+                "2": 0.5353612935760731
+              },
+              "mean": 0.5347247302423265
+            }
+          },
+          "summary": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.7207949030859115,
+                "1": 0.7168180966997134,
+                "2": 0.7161425109062046
+              },
+              "mean": 0.7179185035639432
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.5363716220113524,
+                "1": 0.5391322600470723,
+                "2": 0.5377476685869889
+              },
+              "mean": 0.5377505168818045
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": 0.0030257866394780564
+      }
+    },
+    "stgnn|F2L": {
+      "original": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112748,
+          "mean_actual": 0.29793061017239225,
+          "mean_summary": 0.28457294829524304,
+          "mean_gain_summary_minus_actual": -0.013357661877149233,
+          "per_seed_gain": {
+            "0": -0.011297386272762073,
+            "1": -0.02027447133694384,
+            "2": -0.008501128021741789
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.468398281401064,
+                "1": 0.4669110695506079,
+                "2": 0.4538871464354532
+              },
+              "mean": 0.4630654991290417
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.015746740059425304,
+                "1": 0.015554020989891977,
+                "2": 0.015973139828875754
+              },
+              "mean": 0.01575796695939768
+            }
+          },
+          "summary": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      },
+      "retained": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112421,
+          "mean_actual": 0.2783958253246236,
+          "mean_summary": 0.265024989017759,
+          "mean_gain_summary_minus_actual": -0.013370836306864583,
+          "per_seed_gain": {
+            "0": -0.011328155867582942,
+            "1": -0.020236624804165448,
+            "2": -0.008547728248845358
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.49507529606341355,
+                "1": 0.4956769503561777,
+                "2": 0.47986747856624135
+              },
+              "mean": 0.49020657499527753
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.014231734403460426,
+                "1": 0.0139849289171563,
+                "2": 0.014458451470527288
+              },
+              "mean": 0.01422503826371467
+            }
+          },
+          "summary": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      },
+      "dropped": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 327,
+          "mean_actual": 7.013894057790122,
+          "mean_summary": 7.00506570038707,
+          "mean_gain_summary_minus_actual": -0.008828357403053488,
+          "per_seed_gain": {
+            "0": -0.0007189501279397767,
+            "1": -0.033285924124342454,
+            "2": 0.007519802043121769
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.6284724249247725,
+                "1": 0.6026391117064885,
+                "2": 0.6188970137852471
+              },
+              "mean": 0.6166695168055027
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.5365982717084402,
+                "1": 0.5550001980816899,
+                "2": 0.5367155861098931
+              },
+              "mean": 0.5427713519666745
+            }
+          },
+          "summary": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      }
+    },
+    "stgnn|L2F": {
+      "original": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112748,
+          "mean_actual": 0.2993422179671404,
+          "mean_summary": 0.2922284174870597,
+          "mean_gain_summary_minus_actual": -0.007113800480080716,
+          "per_seed_gain": {
+            "0": -0.011272533867775502,
+            "1": 0.0012102153332595577,
+            "2": -0.011279082905726203
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.4792910571716938,
+                "1": 0.48009654417866704,
+                "2": 0.4855561025248972
+              },
+              "mean": 0.48164790129175267
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.015258080378797067,
+                "1": 0.015232219519798244,
+                "2": 0.015150487567416803
+              },
+              "mean": 0.015213595822004038
+            }
+          },
+          "summary": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      },
+      "retained": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112421,
+          "mean_actual": 0.2721966376872888,
+          "mean_summary": 0.2650237633574254,
+          "mean_gain_summary_minus_actual": -0.007172874329863448,
+          "per_seed_gain": {
+            "0": -0.011247713306674902,
+            "1": 0.0011522435219625915,
+            "2": -0.011423153204878038
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5081968781466676,
+                "1": 0.5085857100412475,
+                "2": 0.5141289690241685
+              },
+              "mean": 0.5103038524040279
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.01370164576471094,
+                "1": 0.013682294721089571,
+                "2": 0.013603052541084916
+              },
+              "mean": 0.01366233100896181
+            }
+          },
+          "summary": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      },
+      "dropped": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 327,
+          "mean_actual": 9.631859895768965,
+          "mean_summary": 9.64505539579783,
+          "mean_gain_summary_minus_actual": 0.013195500028863261,
+          "per_seed_gain": {
+            "0": -0.01980572132799058,
+            "1": 0.02114064040303407,
+            "2": 0.03825158101154629
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.6156743000230215,
+                "1": 0.6167454166819974,
+                "2": 0.6255905838007481
+              },
+              "mean": 0.6193367668352557
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.5503526851193967,
+                "1": 0.5480887815859381,
+                "2": 0.5471510780727908
+              },
+              "mean": 0.5485308482593753
+            }
+          },
+          "summary": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      }
+    },
+    "flow|F2L": {
+      "original": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112748,
+          "mean_actual": 0.2788773394399979,
+          "mean_summary": 0.2853655208167488,
+          "mean_gain_summary_minus_actual": 0.006488181376750972,
+          "per_seed_gain": {
+            "0": 0.010778404312296149,
+            "1": -0.0011751267907500979,
+            "2": 0.009861266608706861
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5125915186124869,
+                "1": 0.5174017057014687,
+                "2": 0.5146302904244625
+              },
+              "mean": 0.5148745049128061
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.014563378009949848,
+                "1": 0.01447017406394009,
+                "2": 0.014453456401553754
+              },
+              "mean": 0.014495669491814564
+            }
+          },
+          "summary": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      },
+      "retained": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112421,
+          "mean_actual": 0.2592348128457103,
+          "mean_summary": 0.26571738046703053,
+          "mean_gain_summary_minus_actual": 0.006482567621320201,
+          "per_seed_gain": {
+            "0": 0.010696221718088737,
+            "1": -0.0012099972912707516,
+            "2": 0.009961478437142618
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5454001954338308,
+                "1": 0.5503609988307502,
+                "2": 0.5475992351230492
+              },
+              "mean": 0.5477868097958767
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.01299536306814265,
+                "1": 0.012900560252303994,
+                "2": 0.012879667655330366
+              },
+              "mean": 0.012925196991925668
+            }
+          },
+          "summary": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      },
+      "dropped": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 327,
+          "mean_actual": 7.031881872334177,
+          "mean_summary": 7.04030003536011,
+          "mean_gain_summary_minus_actual": 0.008418163025933218,
+          "per_seed_gain": {
+            "0": 0.03903237808413566,
+            "1": 0.01081318066806471,
+            "2": -0.024591069674400723
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5875211545977514,
+                "1": 0.5908082159663294,
+                "2": 0.5940774791276382
+              },
+              "mean": 0.590802283230573
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.5536392427589012,
+                "1": 0.5540957224368498,
+                "2": 0.5555143268577599
+              },
+              "mean": 0.5544164306845037
+            }
+          },
+          "summary": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      }
+    },
+    "flow|L2F": {
+      "original": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112748,
+          "mean_actual": 0.2803283580806944,
+          "mean_summary": 0.2859092186098359,
+          "mean_gain_summary_minus_actual": 0.005580860529141573,
+          "per_seed_gain": {
+            "0": -0.002133903626550703,
+            "1": 0.016419193698652444,
+            "2": 0.002457291515322976
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5045022257559074,
+                "1": 0.5166775414627625,
+                "2": 0.4889976107874993
+              },
+              "mean": 0.5033924593353898
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.014660960324501562,
+                "1": 0.01441177285097215,
+                "2": 0.015004615113669573
+              },
+              "mean": 0.014692449429714427
+            }
+          },
+          "summary": {
+            "n_labelled": 112748,
+            "n_overtake": 2610,
+            "n_non_overtake": 110138,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      },
+      "retained": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 112421,
+          "mean_actual": 0.2530205983361651,
+          "mean_summary": 0.2585766268898877,
+          "mean_gain_summary_minus_actual": 0.005556028553722605,
+          "per_seed_gain": {
+            "0": -0.0021748968438760168,
+            "1": 0.016333274116070707,
+            "2": 0.0025097083889731235
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.5342026584634232,
+                "1": 0.5487474626932936,
+                "2": 0.5186991745001674
+              },
+              "mean": 0.5338830985522948
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.013120127006207927,
+                "1": 0.012846687836304577,
+                "2": 0.013435785400935754
+              },
+              "mean": 0.01313420008114942
+            }
+          },
+          "summary": {
+            "n_labelled": 112421,
+            "n_overtake": 2417,
+            "n_non_overtake": 110004,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      },
+      "dropped": {
+        "fair_es": {
+          "status": "available",
+          "reason": null,
+          "n_windows": 327,
+          "mean_actual": 9.668602542300052,
+          "mean_summary": 9.682720514476214,
+          "mean_gain_summary_minus_actual": 0.014117972176162358,
+          "per_seed_gain": {
+            "0": 0.011959363911458758,
+            "1": 0.04595792578862662,
+            "2": -0.015563373171598303
+          }
+        },
+        "outcomes": {
+          "actual": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "available",
+              "reason": null,
+              "per_seed": {
+                "0": 0.6139065218277364,
+                "1": 0.5973942415039195,
+                "2": 0.6033208038983884
+              },
+              "mean": 0.6048738557433481
+            },
+            "brier": {
+              "status": "available",
+              "per_seed": {
+                "0": 0.5443919159082592,
+                "1": 0.5524803429853554,
+                "2": 0.5543605941205455
+              },
+              "mean": 0.55041095100472
+            }
+          },
+          "summary": {
+            "n_labelled": 327,
+            "n_overtake": 193,
+            "n_non_overtake": 134,
+            "n_unlabelled_excluded": 0,
+            "average_precision": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            },
+            "brier": {
+              "status": "unavailable",
+              "reason": "Neural summary is ego-only; saved scores have no joint outcome probabilities for all three seeds.",
+              "per_seed": {
+                "0": null,
+                "1": null,
+                "2": null
+              },
+              "mean": null
+            }
+          }
+        },
+        "overtake_brier_gain_summary_minus_actual": null
+      }
+    }
+  },
+  "limitations": [
+    "Future-dependent exclusion is descriptive and potentially outcome-selective.",
+    "No p-values, intervals or Holm adjustments; original confirmatory artifacts are unchanged.",
+    "Saved legacy NPZ scores do not attest sampling/checkpoint provenance; source/input hashes identify reused bytes, not team adoption."
+  ],
+  "provenance": {
+    "data": "full",
+    "input_files": {
+      "metadata": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/data_cache/dataset/full/val/meta.parquet",
+        "sha256": "c827e8ed9d2d8bfa38220b4651b3003d858b2982a28e6c49522e0d4eb7a4b9ff"
+      },
+      "tensors": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/data_cache/dataset/full/val/tensors.npz",
+        "sha256": "f197d00f7fd7be91a511bffddb9c864d4c37fe983371e8e127f0e866112dcb98"
+      },
+      "kinxgb_actual_F2L_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_actual_F2L_s0.npz",
+        "sha256": "6214a17547b88c7472b8a9485c8b6587dd998d850a48fede67741c46a7d7ef5a"
+      },
+      "kinxgb_actual_F2L_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_actual_F2L_s1.npz",
+        "sha256": "99d890ebf6845aa25ff2dbace918ae99292c69447b7182a193f3bd95aa97de33"
+      },
+      "kinxgb_actual_F2L_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_actual_F2L_s2.npz",
+        "sha256": "5a9b1176f85d2933c4458f4f8c444059574dbeb3a59da360348c367a2dbb6f6c"
+      },
+      "kinxgb_summary_F2L_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_summary_F2L_s0.npz",
+        "sha256": "d48ee59be242ae41da11a4ecfeedad0420d8c2de9de9c2b29b01f82c03400105"
+      },
+      "kinxgb_summary_F2L_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_summary_F2L_s1.npz",
+        "sha256": "0c6b2518e1796ca5efb490582ad09af66a7c826a8281dfaf81cabf9611cd4a30"
+      },
+      "kinxgb_summary_F2L_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_summary_F2L_s2.npz",
+        "sha256": "6e345c0e93dda267ffcd998cfd8b7f57ef7873794d206d3f4e9892ded9e578bd"
+      },
+      "kinxgb_actual_L2F_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_actual_L2F_s0.npz",
+        "sha256": "b1a6d52b9fa29554ed508cd31eaa825b80d8e2667563b0e6dc7227ddc916eb03"
+      },
+      "kinxgb_actual_L2F_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_actual_L2F_s1.npz",
+        "sha256": "a534a9970b19b01c7edae8c3a0f175520f2aac400483769bf93570eede12baf6"
+      },
+      "kinxgb_actual_L2F_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_actual_L2F_s2.npz",
+        "sha256": "7f39b2b148b56c9636f1ea2a14d944755777ce14b73a3317ab17ae60c1cb128d"
+      },
+      "kinxgb_summary_L2F_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_summary_L2F_s0.npz",
+        "sha256": "4fc0da4f1428d196c2ca9dd0c5650daba0a32a46af73c3f2980987b22ffaab7d"
+      },
+      "kinxgb_summary_L2F_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_summary_L2F_s1.npz",
+        "sha256": "27f53fea6889c081144f90c7122c0a55d32eac2b26b50ee49c853bdda133d543"
+      },
+      "kinxgb_summary_L2F_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/kinxgb_summary_L2F_s2.npz",
+        "sha256": "be118f5d60d6879d1c1530aa7bd519f65db289ca5cf0c27c472b920608eaff30"
+      },
+      "stgnn_actual_F2L_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_actual_F2L_s0.npz",
+        "sha256": "f1ddd45169a67c2ab09c77f6013877b58a74186fac2a8b4510b5e903ce8da636"
+      },
+      "stgnn_actual_F2L_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_actual_F2L_s1.npz",
+        "sha256": "6fc762bb0e5c641810c8d4d450c0145134960a73e44e16d19b343a4182736865"
+      },
+      "stgnn_actual_F2L_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_actual_F2L_s2.npz",
+        "sha256": "b84932d04e00d10e6f7ed73845e564e559adb7240014515fa041140f92c8825b"
+      },
+      "stgnn_summary_F2L_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_summary_F2L_s0.npz",
+        "sha256": "000a2ddb664ad86d5b4f204f834aa382ae332b1ff3c664e3c71bfe06fe82021e"
+      },
+      "stgnn_summary_F2L_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_summary_F2L_s1.npz",
+        "sha256": "c08354d5ba1192db506426e3610af16f15f4154e97edb869246a12b7a08242e1"
+      },
+      "stgnn_summary_F2L_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_summary_F2L_s2.npz",
+        "sha256": "35826cfaa8685ae4ffefee9b930ae51e1828bbd883231e0489abc6a97d695369"
+      },
+      "stgnn_actual_L2F_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_actual_L2F_s0.npz",
+        "sha256": "61aa10f819c245c1a80577cef1fbcaef865a064044a30270f30f1aed7373101e"
+      },
+      "stgnn_actual_L2F_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_actual_L2F_s1.npz",
+        "sha256": "51ddc85de5ea81facaa4daf4d7b9091498d8f1816a8a451e18f0251c0452987b"
+      },
+      "stgnn_actual_L2F_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_actual_L2F_s2.npz",
+        "sha256": "833e21f4d7e640b3a846da3ad0513f680c684998fbe2b8423232389e081c1af6"
+      },
+      "stgnn_summary_L2F_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_summary_L2F_s0.npz",
+        "sha256": "e2de07b880e871c93f50e88e40d8dca855933b096dc6fdab432cd94fe9068241"
+      },
+      "stgnn_summary_L2F_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_summary_L2F_s1.npz",
+        "sha256": "8732dc1cd3fd278075bae6abb9ba2f54f1607fb774ff7de7a1be86f1d6a2c4dc"
+      },
+      "stgnn_summary_L2F_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/stgnn_summary_L2F_s2.npz",
+        "sha256": "fa9bdf3fabb63d8db7c0a87c9f537545a97fd3962585859ae629ee4df6ec1d5a"
+      },
+      "flow_actual_F2L_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_actual_F2L_s0.npz",
+        "sha256": "704c732eac53d64f95acfa16e786ae4f376f5ab7be36f071207975b3e13f7699"
+      },
+      "flow_actual_F2L_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_actual_F2L_s1.npz",
+        "sha256": "abb844428662656f6589b9139557b1df4bee880a4a226c3031dea7b7f88c4ee6"
+      },
+      "flow_actual_F2L_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_actual_F2L_s2.npz",
+        "sha256": "962d1418b17795f8e864cf0fb6f1593bb09a283342ff000d96a68045ecde0c0e"
+      },
+      "flow_summary_F2L_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_summary_F2L_s0.npz",
+        "sha256": "513baa27a63a38c6657f0d841684caeb8c0cdd3645b38807aff3523fabf440d4"
+      },
+      "flow_summary_F2L_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_summary_F2L_s1.npz",
+        "sha256": "b0a8fd70edae0d9212bf1e160f4c9dd21dd7d32dfb0bdd389304f687927fe9c6"
+      },
+      "flow_summary_F2L_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_summary_F2L_s2.npz",
+        "sha256": "b3c2953cf1c9de4e3adb3cd7d7f13f2328527848383d6a29806ebbfae660f7e5"
+      },
+      "flow_actual_L2F_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_actual_L2F_s0.npz",
+        "sha256": "ead2d350f319a6325c8b469eadee03dff44a8cbd22c966be7f3e098524e21800"
+      },
+      "flow_actual_L2F_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_actual_L2F_s1.npz",
+        "sha256": "1a73c357a7145a121d979924b31f0fe70dc53c0659fb0431eabcf32b5e332873"
+      },
+      "flow_actual_L2F_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_actual_L2F_s2.npz",
+        "sha256": "b1f6abb52228737ceefafdf67d53b303773c2e1e13b4ad23bea399603ad676d3"
+      },
+      "flow_summary_L2F_s0": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_summary_L2F_s0.npz",
+        "sha256": "089a61b80bbd1280d0fb367c35b097fd861d94dfa5edc6ab76f4d03e7adfd4f9"
+      },
+      "flow_summary_L2F_s1": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_summary_L2F_s1.npz",
+        "sha256": "07b72af64c9fbcbed590f8615b900a7f2e180a371dac22f655aeb72103252cf0"
+      },
+      "flow_summary_L2F_s2": {
+        "path": "/vast/users/mingming.jiang/work/slipstreamflow-freeze-20261202/artifacts/test_eval/full/val/flow_summary_L2F_s2.npz",
+        "sha256": "cf2ae3f34023b4b8ab734578261a8dc34e8ec59d8d97694e0cdec570af202d87"
+      }
+    },
+    "source_sha256": {
+      "PREREGISTRATION.md": "aa8f03cf1bbe8bf352cc928171545a45320bcc476a22b2e424c821a28f66dec7",
+      "src/config.py": "23f60d70f8ea12a798650e5d5380b256691202787a94b0e20c1fb917694d4bc4",
+      "src/data/progress.py": "b73c8b0791c53c4be8b8aa4facbf76c43b7ddaa9e2980ad9594dbb0cbe8a3052",
+      "src/data/geometry.py": "ec4710d72c984f2c35a1c0ca41befda988ebecb7e5d1a043316efd5e6c36195b",
+      "src/data/dataset.py": "fc7f54b4cc45b0260912db7c835a954339f0757506a245068a7808089b806b0b",
+      "src/data/encounters.py": "f883da71120520e8ae9efb42ae0ea3236667b1187f5125509975fe08ecfc1b48",
+      "src/models/registry.py": "9ed635f4de7f92fe543329eaa7ef68a23035a6a87595ea0b2a3d7e2b95660bfb",
+      "scripts/score_test.py": "65c76086e0801250d7728a27c5ca184814f5912d7d3ad3fbebbf1e8661f982a2",
+      "src/eval/metrics.py": "3443019d15595af5b4d1aff4c31abca5aafb4fa6b01a70cbb2d6d68e4ce64650",
+      "src/eval/frozen_future.py": "f4f7e43bb3a92b172ec76168b1b2b56389a2d91374f4a5b69b9c92a0990303b5",
+      "scripts/analyze_frozen_future.py": "b0fdf0806e9138fdd1386cbe15f2c006c113b4def60f82adcf2ab410e7cceb24"
+    },
+    "source_hash_meaning": "Current implementation and rule bytes; not an assertion these bytes produced legacy scores."
+  }
+}
