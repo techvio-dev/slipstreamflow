@@ -1,0 +1,7 @@
+JobID|JobName|State|ExitCode|Elapsed|MaxRSS|AllocTRES
+581444|ssf-completion-test|COMPLETED|0:0|00:00:50||billing=8,cpu=8,gres/gpu:mi210=2,gres/gpu=2,mem=64G,node=1
+581444.batch|batch|COMPLETED|0:0|00:00:50|2002052K|cpu=8,gres/gpu:mi210=2,gres/gpu=2,mem=64G,node=1
+581444.extern|extern|COMPLETED|0:0|00:00:50||billing=8,cpu=8,gres/gpu:mi210=2,gres/gpu=2,mem=64G,node=1
+581445|ssf-completion-analysis|FAILED|1:0|00:02:05||billing=8,cpu=8,gres/gpu:mi210=1,gres/gpu=1,mem=64G,node=1
+581445.batch|batch|FAILED|1:0|00:02:05|15780120K|cpu=8,gres/gpu:mi210=1,gres/gpu=1,mem=64G,node=1
+581445.extern|extern|COMPLETED|0:0|00:02:05||billing=8,cpu=8,gres/gpu:mi210=1,gres/gpu=1,mem=64G,node=1

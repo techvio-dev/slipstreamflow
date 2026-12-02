@@ -26,9 +26,17 @@ has the current status.*
 
 - **What it means so far.** SlipstreamFlow is the best family. Most of its apparent "rival
   gain" disappears against controls: matched placebo rivals help about as much, and a
-  non-interacting car further ahead helps at least as much. That points to shared track
-  context rather than interaction. Duel-outcome prediction still benefits from rival history.
+  non-interacting car further ahead helps at least as much. That is consistent with shared
+  track context; interaction remains unestablished. Duel-outcome prediction still benefits
+  from rival history.
 - **2025 test.** Locked until the team signs off on [`PREREGISTRATION.md`](PREREGISTRATION.md).
+
+The selected finalization scope compares the existing forecasting systems. Neural actual
+and summary models differ in both rival-history input and trajectory supervision, so their
+contrast does not isolate a history effect. The [final analysis candidate](PREREGISTRATION.md)
+fixes Flow F→L as primary and ten secondary tests; interaction attribution remains exploratory.
+The [finalization checklist](docs/finalization_checklist.md) tracks the complete 2024 rehearsal,
+input hashes, integration checks and final sign-off.
 
 The details are in [`PILOT_REPORT.md`](PILOT_REPORT.md) §7b.
 
@@ -136,6 +144,56 @@ To score, pass the selected checkpoint names to `scripts.score_test`, then run
 `scripts.analyze_test` on the same split. Use `--split val` while developing.
 **Run `--split test` only after the lead unlocks 2025** under
 [`PREREGISTRATION.md`](PREREGISTRATION.md).
+The scorer requires an explicit split and refuses existing outputs or attempt markers.
+Test scoring additionally requires `--signed-protocol`, `--quantiles` and `--diagnostics`;
+test analysis requires that manifest, the frozen calibration and completed scoring receipts.
+See the [single-pass requirements](docs/finalization_checklist.md#signed-analysis-entry-point).
+
+The analyzer requires all 75 runs used by its contrasts: the 36 core runs (seeds 0–2),
+30 placebo refits (donors 0–9 per family), and 9 ghost/subghost runs. It rejects invalid
+scores, ambiguous row indices, and mismatched actual/summary seeds before reporting inference.
+This checks the inputs to the implemented contrasts; it does not replace the team's
+pre-registration sign-off or the separate generative and NFE diagnostics.
+For the separate `transfer2026` plan in [PR #45](https://github.com/techvio-dev/slipstreamflow/pull/45),
+the required set is 45 runs: the same core and ghost/subghost runs, without placebo refits.
+
+For an exploratory check on a subset of validation runs, use:
+
+```bash
+python -m scripts.analyze_test --data full --split val --allow-incomplete
+```
+
+This writes `artifacts/test_eval/full/analysis_val_exploratory.json`, including the missing-run
+list, without replacing the complete analysis. Partial paired contrasts still need matching
+seeds. The flag also supports `holdout`, but is unavailable for the locked `test` split.
+
+The analyzer also reports paired outcome log loss/Brier, per-seed overtake average precision,
+joint variogram summaries and paired direction asymmetry. New hypothesis definitions and their
+combined Holm adjustment appear under `secondary_analysis` and `secondary_holm_draft`; the
+team must finalize the hypothesis family before treating these as confirmatory. Braking/gap
+subgroups remain descriptive until their comparison statistics are specified.
+
+Pass `--calibration artifacts/experiments/validation_calibration_2024.json` to apply the frozen
+parameters without refitting. Validation uses each race's held-out parameters; other splits
+use the all-2024 fit. Raw scores remain unchanged. `arena_evidence` keeps different models and
+training protocols separate and reports the gate as undetermined until a matching protocol is
+explicitly adopted. `--arena-full-schedule PATH` adds the aggregate CSV from PR #44.
+
+To exercise these modules using only the released 2024 predictions, without loading telemetry:
+
+```bash
+python -m scripts.evaluate_validation_readiness \
+  --predictions /path/to/slipstreamflow_val_predictions_2024.npz \
+  --output artifacts/experiments/evaluation_readiness_2024.json
+```
+
+The [committed dry run](artifacts/experiments/evaluation_readiness_2024.json) uses all 36 core
+runs on 112,748 windows from 24 validation races. It additionally loads PR #44's CSV with
+`--arena-full-schedule` (commit `8f47bd4`, file
+`artifacts/experiments/arena_families_full_schedule.csv`). Its source hashes identify the exact
+inputs. The released export lacks joint variogram arrays, track metadata and control runs;
+their absence is reported, not filled with inferred results. The compact calibration artifact
+now retains the already-fitted held-out temperatures needed to reproduce outcome calibration.
 
 ## Demos
 

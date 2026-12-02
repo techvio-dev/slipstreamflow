@@ -353,6 +353,14 @@ multi-seed sweeps or a larger flow model.
 
 ## 7b. Full-study status (started after the pilot, as authorised)
 
+**Interpretation for finalization.** The neural actual systems receive rival history and
+joint supervision, while their summary counterparts receive ego-only supervision. Historical
+"rival gain" labels below therefore denote a full-system performance contrast, not an
+isolated history effect. The selected [final analysis candidate](PREREGISTRATION.md) uses
+that narrower estimand. Donor, ghost and Arena results are exploratory evidence about shared
+context; their present designs do not establish interaction attribution. Final sign-off and
+the complete 2024 rehearsal remain prerequisites to the locked 2025 pass.
+
 **Data.** 171 of 173 races (2018–2025) were ingested in 58 min. Two are unusable: 2018 Bahrain
 has no telemetry in the archive, 2018 Australia has no positions.
 
@@ -399,14 +407,67 @@ Two v1 problems were found and fixed first; the 50 affected runs are archived as
   beat summary-only for SlipstreamFlow by about 2.5%.
 * **Ghost car (ghost subset).** The ghost's history helps SlipstreamFlow (+2.1%) and
   Kin-XGBoost (+1.8%) at least as much as the rival's (−0.9% and −0.5%).
-* **Reading.** The validation "rival gain" is mostly shared context, not interaction.
+* **Reading.** The validation gains and controls are consistent with shared context;
+  they establish neither interaction nor its absence.
   Duel-outcome prediction still benefits from rival history (Kin-XGBoost log loss 0.937 vs
   0.955; base rate 1.106).
 * **Clipping (Takáč).** Clipped SlipstreamFlow 0.275 ± 0.005 against unclipped 0.283 ± 0.006
   (3 seeds each).
 * **Locked test.** Pending team confirmation of `PREREGISTRATION.md`.
 
+### 2024 finalization rehearsal (2 December 2026)
+
+The selected forecasting-system plan has been rehearsed on all **75 required existing
+checkpoints** on CAMD: 36 core, 30 donor refits and nine ghost/subghost controls. No new
+models were trained and no 2025 data were accessed. Core outputs cover the exact 112,748
+quality-passing, every-fourth windows in 24 validation races. Ghost outputs contain 94,684
+windows; individual donor outputs contain 112,560–112,596. The common donor comparison
+uses 111,418 windows per family, with the 1,330 excluded core rows explicitly recorded.
+See the [complete analysis](artifacts/experiments/freeze_validation_20261202/analysis.json),
+[row/score audit](artifacts/experiments/freeze_validation_20261202/output_audit.json), and
+[execution evidence](artifacts/experiments/freeze_validation_20261202/verification.json).
+
+The fixed Flow F→L primary has mean fair ES gain **0.00648818** (descriptive relative gain
+**2.27364%**), a race-cluster bootstrap 95% interval **[-0.00046913, 0.01548106]**, and
+one-sided race-cluster sign-flip **p=0.06304685**. It does not meet the planned .05 threshold
+in this validation rehearsal. Windows receive equal weight; races are the inference
+clusters. The actual and summary models differ in both history inputs and supervision,
+so this is a forecasting-system comparison, not an isolated interaction effect.
+
+All ten two-sided secondary tests are retained in one Holm family:
+
+| Secondary contrast | Holm-adjusted p |
+|---|---:|
+| Kin-XGBoost F→L ES | 0.597770 |
+| ST-GNN F→L ES | 0.000500 |
+| Kin-XGBoost L→F ES | 0.000500 |
+| ST-GNN L→F ES | 0.173091 |
+| Flow L→F ES | 0.023199 |
+| Kin-XGBoost F→L log loss | 0.000500 |
+| Kin-XGBoost F→L Brier | 0.000500 |
+| Kin-XGBoost L→F log loss | 0.000500 |
+| Kin-XGBoost L→F Brier | 0.000500 |
+| Flow directional asymmetry | 0.633968 |
+
+The significant ST-GNN F→L ES contrast favors summary (mean summary-minus-actual gain
+−0.01335766), so significance alone must not be described as a rival-history benefit.
+These are validation results; confirmatory test scoring remains locked.
+
+This recovery uses ROCm samples with the frozen weights, temperatures, K=20, batch size
+512, stride 4 and Flow NFE=10. The released CUDA core export's Flow F→L relative gain was
+2.33592%, compared with 2.27364% here. Per-run and per-race numerical differences are
+reported descriptively in the audit; no bitwise equality or prespecified numerical
+equivalence threshold is claimed. The old export and historical reports remain intact.
+Available joint variograms, track groups, calibration, Arena and donor/ghost diagnostics
+are descriptive or exploratory as specified in the unsigned finalization plan.
+
 ### 7c. Validation re-scored with the fixed scorer (2024, 23 Nov 2026)
+
+This section preserves the historical exploratory outputs. Its Holm results cover the
+five ES secondary contrasts, and its donor p-values use the existing race-mixed
+randomization procedure. They are not the final ten-test analysis or an established exact
+conditional-randomization guarantee. The complete 75-run rehearsal will record results
+under the revised analysis code separately.
 
 All 78 runs were re-scored on 2024 validation with `scripts.score_test --split val --diagnostics
 --quantiles`, after the scorer fixes in PR #29 (outcome labels) and PR #30 (scalers). The protocol
@@ -447,16 +508,16 @@ races. The 2025 test was not touched. Results: `artifacts/test_eval/full/val_sum
   * **Refit placebo:** the actual rival beats its 10 matched substitutes for SlipstreamFlow (+2.1%,
     p = 0.012), and for ST-GNN-SSM (+1.3%, p = 0.10); Kin-XGBoost shows nothing (−0.2%).
   * **Ghost car** (seed 0, 94,684 windows): it helps SlipstreamFlow more than the rival does (+2.8% vs
-    +1.3%), so the rule still reads this as shared context. ST-GNN-SSM's ghost anomaly persists
+    +1.3%), a pattern consistent with shared context. ST-GNN-SSM's ghost anomaly persists
     (−18.8%, #10).
   * **Signatures:** the gain concentrates where a braking zone is ahead (+3.9% vs +1.1%). The two
     directions are similar (follower → leader +2.3%, leader → follower +2.0%).
   * **Secondary contrasts** (Holm): SlipstreamFlow leader → follower +2.0% (p = 0.02); Kin-XGBoost
     leader → follower +1.1% (p < 0.001); ST-GNN-SSM is worse with the rival in both directions.
-* **Reading.** With all windows there is a first sign of rival-specific information for
-  SlipstreamFlow: beyond matched substitutes, and concentrated in braking zones. But a
-  non-interacting car ahead still helps more, and the primary contrast is just short of
-  significance. The locked 2025 test decides.
+* **Reading.** The donor and braking-zone patterns are exploratory. A non-interacting car
+  ahead still helps more, and the historical primary contrast is just short of significance.
+  These results do not isolate rival history or establish interaction. The selected 2025
+  analysis will test forecasting-system performance after its final sign-off.
 
 ### 7d. Exploratory GNN topology and ghost-position experiments
 

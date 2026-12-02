@@ -1,0 +1,44 @@
+Verified source, 75 checkpoints, eight pretest inputs, and unchanged 75 score files.
+{"status": "exploratory_validation_only", "populations": {"original": {"n_windows": 112748, "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca", "n_labelled": 112748, "n_overtake": 2610}, "retained": {"n_windows": 112421, "row_sha256": "b5a79f8ff06a325e99a0f1ffd20ebda24195fc4a9a40282e28a720cbba66bf86", "n_labelled": 112421, "n_overtake": 2417}, "dropped": {"n_windows": 327, "row_sha256": "72dfe93f4c61e21caca611c5ee9d316273e43d95c83e9b2c5cf738c04529e5cd", "n_labelled": 327, "n_overtake": 193}}}
+{
+ "selected_family": "flow",
+ "primary": {
+  "mean_gain": 0.006488181376750971,
+  "rel_gain_pct": 2.2736388608480285,
+  "ci95": [
+   -0.0004691299117883624,
+   0.015481062050115036
+  ],
+  "p_two_sided": 0.12509374531273437,
+  "p_one_sided": 0.06304684765761712,
+  "n_windows": 112748,
+  "n_clusters": 24,
+  "battle_clustered_p_two_sided": 4.999750012499375e-05
+ },
+ "refit_placebo_crt": {
+  "kinxgb": {
+   "M": 10,
+   "gain_vs_placebo_mean": -0.000740329940162979,
+   "rel_gain_pct": -0.20207624734437546,
+   "p_one_sided": 0.9368031598420079,
+   "status": "exploratory"
+  },
+  "stgnn": {
+   "M": 10,
+   "gain_vs_placebo_mean": 0.003940822376838579,
+   "rel_gain_pct": 1.328840346637769,
+   "p_one_sided": 0.10489475526223689,
+   "status": "exploratory"
+  },
+  "flow": {
+   "M": 10,
+   "gain_vs_placebo_mean": 0.005702095406397448,
+   "rel_gain_pct": 2.031654845210785,
+   "p_one_sided": 0.015399230038498074,
+   "status": "exploratory"
+  }
+ }
+}
+Traceback (most recent call last):
+  File "<stdin>", line 7, in <module>
+AssertionError: ['candidate_protocol', 'arena_evidence']

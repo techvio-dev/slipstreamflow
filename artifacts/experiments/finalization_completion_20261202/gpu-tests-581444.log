@@ -1,0 +1,18 @@
+"/vast/users/mingming.jiang/slipstreamflow-rocm-smoke.HhfT65/.venv-rocm/bin/python" -m pytest -q tests/
+........................................................................ [ 15%]
+........................................................................ [ 30%]
+......................................................... [ 43%]
+............................ [ 49%]
+........................................................................ [ 64%]
+........................................................................ [ 79%]
+........................................................................ [ 95%]
+......................                                                   [100%]
+=============================== warnings summary ===============================
+tests/test_models_smoke.py::test_flow_actual_and_summary
+tests/test_models_smoke.py::test_flow_actual_and_summary
+tests/test_models_smoke.py::test_flow117_conditioning_checkpoint_roundtrip
+  /vast/users/mingming.jiang/slipstreamflow-rocm-smoke.HhfT65/.venv-rocm/lib/python3.11/site-packages/torch/nn/modules/transformer.py:382: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+467 passed, 3 warnings, 203 subtests passed in 33.64s
