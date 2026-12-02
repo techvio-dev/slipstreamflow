@@ -23,7 +23,9 @@ import numpy as np
 
 from src.rl import game as G
 
-ALPHAS = (0.3, 1.0, 3.0)
+ALPHAS = (0.1, 0.3, 1.0, 3.0)
+EVAL_SEED = 90001   # reported episodes
+VAL_SEED = 70001    # alpha selection only: pool defenders, training rule, never reported as a result
 
 
 def stage_check(out: Path, n: int):
@@ -77,10 +79,16 @@ def evaluate(tr, attackers: dict, n: int) -> dict:
         rec = {}
         for rule_name, rule in (("train_rule", G.TRAIN_RULE), ("unseen_rule", G.UNSEEN_RULE)):
             for j, d in enumerate(defenders):
-                r = G.play(tr, att, d, n, 90001 + j, rule)
+                r = G.play(tr, att, d, n, EVAL_SEED + j, rule)
                 rec[(rule_name, d.name)] = {k: r[k].astype(float) for k in ("payoff_m", "ahead", "overshoot", "passes")}
         out[name] = rec
     return out
+
+
+def validation_pool_payoff(tr, att, n: int) -> float:
+    """Mean payoff against the pool defenders on the validation game seeds (training rule)."""
+    return float(np.mean([G.play(tr, att, d, n, VAL_SEED + j, G.TRAIN_RULE)["payoff_m"].mean()
+                          for j, d in enumerate(G.POOL)]))
 
 
 def summarise(rec: dict) -> dict:
@@ -122,7 +130,7 @@ def stage_run(out: Path, a):
     t0 = time.time()
     data, beh_stats = make_data(tr, a.n_per_pair, dev)
     res = {"config": {"n_per_pair": a.n_per_pair, "transitions": int(data["obs"].shape[0]), "eval_episodes": a.n_eval,
-                      "seeds": a.seeds, "K": a.K, "alphas": list(ALPHAS), "gamma": A.GAMMA, "expectile": a.expectile,
+                      "seeds": a.seeds, "K": a.K, "alphas": list(ALPHAS), "eval_seed": EVAL_SEED, "val_seed": VAL_SEED, "gamma": A.GAMMA, "expectile": a.expectile,
                       "steps": {"bc": a.bc_steps, "critic": a.q_steps, "one_step": a.pi_steps},
                       "game": {"scrub": G.SCRUB, "lock_s": G.LOCK_S, "tol": G.TOL, "tow": G.TOW, "dirty": G.DIRTY,
                                "win_bonus_m": G.WIN_BONUS_M, "train_rule": vars(G.TRAIN_RULE) | {},
@@ -134,7 +142,7 @@ def stage_run(out: Path, a):
     res["scripted"] = {k: summarise(v) for k, v in scripted.items()}
     best_name = max(res["scripted"], key=lambda k: res["scripted"][k]["train_rule"]["pool_payoff_m"])
     res["best_scripted_on_pool"] = best_name
-    learned, per_seed = {}, []
+    learned, per_seed, alpha_selection = {}, [], []
     for seed in range(a.seeds):
         t = time.time()
         bc = A.train_bc(data, a.bc_steps, seed, dev)
@@ -143,10 +151,18 @@ def stage_run(out: Path, a):
         att = {"bc": A.Learned("bc", "bc", dev, bc=bc, seed=seed),
                "tier1_rerank_behaviour_q": A.Learned("t1", "rerank", dev, bc=bc, q=qb, K=a.K, seed=seed),
                "tier2_rerank_iql_q": A.Learned("t2r", "rerank", dev, bc=bc, q=qi, K=a.K, seed=seed)}
+        mus = {}
         for al in ALPHAS:
-            mu = A.train_one_step(data, bc, qi, al, a.pi_steps, seed, dev)
-            att[f"tier2_one_step_alpha{al:g}"] = A.Learned("t2", "one_step", dev, mu=mu, seed=seed)
+            mus[al] = A.train_one_step(data, bc, qi, al, a.pi_steps, seed, dev)
+            att[f"tier2_one_step_alpha{al:g}"] = A.Learned("t2", "one_step", dev, mu=mus[al], seed=seed)
+        # separate policy objects, so validation rollouts do not advance the reported policies' sampler
+        val = {al: validation_pool_payoff(tr, A.Learned("t2v", "one_step", dev, mu=mus[al], seed=seed), a.n_eval)
+               for al in ALPHAS}
+        chosen = max(val, key=val.get)
+        alpha_selection.append({"seed": seed, "validation_pool_payoff_m": {f"{k:g}": round(v, 2) for k, v in val.items()},
+                                "chosen_alpha": chosen})
         rec = evaluate(tr, att, a.n_eval)
+        rec["tier2_one_step_selected"] = rec[f"tier2_one_step_alpha{chosen:g}"]   # same episodes, no re-roll
         row = {"seed": seed}
         for name, r in rec.items():
             row[name] = {"summary": summarise(r),
@@ -176,6 +192,9 @@ def stage_run(out: Path, a):
                 "by_defender_payoff_m": {d: float(np.mean([r[n]["summary"][rule]["by_defender_payoff_m"][d] for r in per_seed]))
                                          for d in per_seed[0][n]["summary"][rule]["by_defender_payoff_m"]}}
     res["learned"] = agg
+    res["alpha_selection"] = {"rule": "per training seed, best mean payoff against the pool defenders on validation game seeds "
+                                       f"{VAL_SEED}+j (training rule); results are reported on {EVAL_SEED}+j",
+                              "per_seed": alpha_selection}
     res["episode_level_se_example_seed0"] = {n: per_seed[0][n]["vs_bc"]["train_rule"] for n in names}
     res["wall_s"] = round(time.time() - t0)
     (out / "arena_rl_results.json").write_text(json.dumps(res, indent=1))
