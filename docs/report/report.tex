@@ -52,7 +52,7 @@ other look predictive, because they share the track, and some intuitive tests ra
 to 100\% of non-interacting simulations. We therefore pre-registered a narrow confirmatory claim,
 a comparison of two forecasting systems, and report donor placebos, a ghost car and the simulator as
 exploratory evidence. On 2024 validation the flow model with the rival is 2.3\% better (one-sided
-$p=0.063$, 24 race clusters); on the locked 2025 season it is \tbd{gain, $p$}. A 2026 regulation-change
+$p=0.063$, 24 race clusters); on the locked 2025 season it is 1.6\% better (one-sided $p=0.034$), meeting the pre-registered test. A 2026 regulation-change
 season tests transfer. Code, aggregate results and checkpoints are public in our repository.
 \end{abstract}
 
@@ -245,16 +245,53 @@ ST-GNN-SSM and 0.1\,ms for Kin-XGBoost. From four steps on it is the most accura
 \section{Locked 2025 test}\label{sec:test}
 
 The analysis plan was signed and frozen (code, 75 checkpoint hashes, input hashes and calibration)
-before any 2025 window was scored, and the season was scored once on the GPUs that trained the models.
+before any 2025 window was scored. Each of the 75 required runs was scored once (115,602 windows in 24
+races); no run was retried and no model was reselected. For capacity, the 13 exploratory ST-GNN-SSM
+placebo and ghost runs were scored on a second (ROCm) cluster; every confirmatory run used the signed
+environment, and all receipts carry the same code, protocol and data hashes.
 
-\paragraph{Primary.} SlipstreamFlow F$\to$L, actual against summary system: \tbd{mean gain, relative
-gain, 95\% CI, one-sided $p$, number of windows and races}.
+\paragraph{Primary.} SlipstreamFlow F$\to$L, actual against summary system: the energy score falls from
+0.2692 to 0.2649, a gain of 0.0043 (\textbf{+1.60\%}, race-cluster 95\% CI 0.0003 to 0.0091,
+\textbf{one-sided $p=0.034$}, 24 races). The pre-registered claim holds: the forecasting system that sees
+the rival's actual history forecasts the leader better than the one that sees only a summary.
 
-\paragraph{Secondary (Holm over ten).} \tbd{table of the ten adjusted $p$-values with direction of
-effect}.
+\paragraph{Secondary (Holm over ten).} Table~\ref{tab:sec}. The rival helps Kin-XGBoost's outcome
+probabilities in both directions and its L$\to$F trajectories, but it hurts ST-GNN-SSM in both
+directions, so significance alone is not evidence of a rival-history benefit.
 
-\paragraph{Exploratory.} \tbd{refit placebo rank, ghost car, braking-zone signature, calibrated
-coverage, generative diagnostics}.
+\begin{table}[t]
+  \centering\small
+  \caption{2025 secondary tests: two-sided, Holm-adjusted together. Gains are summary minus actual;
+    positive favours the system that sees the rival.}
+  \label{tab:sec}
+  \begin{tabular}{lrr}
+    \toprule
+    Hypothesis & Effect & Holm $p$ \\
+    \midrule
+    ST-GNN-SSM F$\to$L ES & $-6.75\%$ (favours summary) & 0.0005 \\
+    Kin-XGBoost F$\to$L outcome log loss & 0.943 $\to$ 0.921 & 0.0005 \\
+    Kin-XGBoost F$\to$L outcome Brier & 0.554 $\to$ 0.542 & 0.0005 \\
+    Kin-XGBoost L$\to$F outcome log loss & 0.939 $\to$ 0.920 & 0.0005 \\
+    Kin-XGBoost L$\to$F outcome Brier & 0.553 $\to$ 0.542 & 0.0005 \\
+    Kin-XGBoost L$\to$F ES & $+1.22\%$ & 0.009 \\
+    ST-GNN-SSM L$\to$F ES & $-3.92\%$ (favours summary) & 0.030 \\
+    Kin-XGBoost F$\to$L ES & $-0.19\%$ & 0.39 \\
+    SlipstreamFlow L$\to$F ES & $+0.52\%$ & 0.66 \\
+    SlipstreamFlow direction asymmetry & $+0.0030$ & 0.66 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Calibration.} The frozen 2024 calibration transfers: SlipstreamFlow's interval coverage
+rises from 57\% to 72\% against a benchmark of 72\%, and its outcome log loss falls from 1.02 to 0.97.
+
+\paragraph{Exploratory.} Against the mean of ten donor refits, which swap in another driver's history,
+SlipstreamFlow's seed-0 actual system is 1.8\% better (unadjusted $p=0.006$, anti-conservative because
+refit variability is ignored). On the ghost-car windows its rival and ghost gains (+0.5\%, $-0.2\%$) do
+not differ ($p=0.77$), so the ghost control cannot separate interaction from shared context.
+ST-GNN-SSM degrades by 24\% with the ghost car, repeating its 2024 instability. SlipstreamFlow's gain is
+larger with a braking zone ahead (+2.5\% against +0.9\%) and at gaps under 0.3\,s (+4.0\%), the pattern
+interaction would predict; these splits are descriptive.
 
 \section{Transfer to the 2026 regulations}
 
@@ -262,14 +299,21 @@ The 2026 season changed the cars substantially and removed DRS. With its analysi
 before any 2026 data was downloaded and nothing refitted, all three families' energy scores roughly
 double (ratios 1.9--2.1; the typical race is 1.4--1.5 times worse than 2024), while the SlipstreamFlow
 F$\to$L system gain is +9.1\% (one-sided $p=0.002$, 20 races). Compared with 2024 the change is not
-statistically detectable (interval $-1.9$ to $+15.0$ points). \tbd{comparison with 2025}.
+statistically detectable (interval $-1.9$ to $+15.0$ points). Across the three seasons the gain is
++2.3\% (2024 validation), +1.6\% (2025 test) and +9.1\% (2026): consistently positive, with 2025 inside
+the 2024 interval.
 
 \section{Discussion and limitations}
 
 Our simulator shows that ``seeing the rival helps'' is weak evidence of interaction: shared track
 context and selection produce it on their own, and one of our three model families produces it
 without any interaction. The honest confirmatory claim is therefore about forecasting systems, and
-attribution rests on converging exploratory evidence. \tbd{interpretation of the 2025 result}.
+attribution rests on converging exploratory evidence. On 2025 the confirmatory test passes with a
+modest 1.6\% gain. The exploratory evidence points the same way but does not settle it: the donor
+placebo favours the real rival, and the gain concentrates where cars brake close together, yet the ghost
+car does not separate the two and the simulator warns that context alone can produce such gains. We read
+the result as: an F1 forecaster is measurably better with its rival's trajectory, and the gain is
+consistent with interaction, but not proven to be caused by it.
 
 Limitations: the data are longitudinal only; actual and summary neural systems differ in supervision;
 the placebo test is too coarse for confirmation with ten refits; the simulator is a reference for its
