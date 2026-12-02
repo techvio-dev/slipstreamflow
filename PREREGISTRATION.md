@@ -41,6 +41,9 @@ described in the finalization checklist; it is outside this finalization route.
   The scorer's sampling RNG seed is the batch-start offset (0, 512, ...), reset for every
   checkpoint. These sampling seeds differ from the three model/training seeds. Batch size
   matters because it affects sampling seed groups.
+  Record the GPU/runtime and PyTorch, HIP or CUDA versions for the authorized scoring
+  environment before that pass. The CAMD rehearsal documents ROCm/CUDA numerical
+  differences; it does not authorize choosing a runtime after seeing test results.
 - Require 75 runs: 36 core, 30 donor refits and nine ghost/subghost controls. Report exact
   per-run row coverage and donor/ghost subset attrition. The three no-clip runs support the
   existing validation ablation and are outside this required 75-run set.
@@ -106,8 +109,8 @@ These are outside the Holm family and must not be presented as extra confirmator
 - Braking and initial-gap groups. State the actual braking definition: reference offsets
   0, 25, ..., 175 m ahead of the leader, interpolated braking indicator greater than .5.
   This is not a continuous check through 200 m. Use gap groups [0,.3), [.3,.6), [.6,1.0]
-  seconds and report excluded rows. Reconcile the legacy analyzer's upper bound 1.01
-  before sign-off; the proposed secondary implementation already uses 1.0.
+  seconds and report excluded rows. The protocol-driven analyzer and secondary summaries
+  both use the upper bound 1.0; historical outputs with 1.01 retain their original definition.
 - Overtake stepwise average precision, calculated per seed then averaged. Do not call
   trapezoidal PR-AUC or AP of ensemble probabilities the same metric.
 - Joint variogram scores for models with joint predictions. Document the implemented
