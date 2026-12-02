@@ -2,7 +2,7 @@
 Resumable (cached sessions are skipped). Optionally removes tif1's raw HTTP cache afterwards,
 since every session is already converted to parquet (logged in data_cache/CACHE_CLEANUP.md).
 
-usage: python -m scripts.ingest_full --workers 3 [--clean_tif1_cache]
+usage: python -m scripts.ingest_full --workers 3 [--clean_tif1_cache] [--events transfer2026]
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import shutil
 import time
 from concurrent.futures import ProcessPoolExecutor, as_completed
 
-from src.config import ART, CACHE, TIF1_CACHE, full_events
+from src.config import ART, CACHE, TIF1_CACHE, events
 
 
 def _one(ev) -> dict:
@@ -38,8 +38,9 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--clean_tif1_cache", action="store_true")
+    ap.add_argument("--events", default="full", choices=["full", "transfer2026"])
     a = ap.parse_args()
-    evs = full_events()
+    evs = events(a.events)
     t = time.time()
     rows = []
     with ProcessPoolExecutor(a.workers) as ex:
@@ -47,11 +48,11 @@ if __name__ == "__main__":
             r = f.result()
             rows.append(r)
             print(json.dumps(r), flush=True)
-    out = ART / "full"
+    out = ART / a.events
     out.mkdir(parents=True, exist_ok=True)
     summ = {"n_events": len(evs), "ok_R": sum("error_R" not in r for r in rows),
             "ok_Q": sum("error_Q" not in r for r in rows), "wall_s": round(time.time() - t, 1), "rows": rows}
-    (out / "ingestion_full.json").write_text(json.dumps(summ, indent=1))
+    (out / f"ingestion_{a.events}.json").write_text(json.dumps(summ, indent=1))
     if a.clean_tif1_cache:
         size = sum(f.stat().st_size for f in TIF1_CACHE.rglob("*") if f.is_file()) / 1e9
         shutil.rmtree(TIF1_CACHE, ignore_errors=True)

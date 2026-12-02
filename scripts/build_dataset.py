@@ -1,7 +1,7 @@
 """Build race grids -> prefix-only windows -> model tensors for a set of events, then
 concatenate per split.  Per-race parts are cached (resumable).
 
-usage: python -m scripts.build_dataset --events pilot|full --workers 16
+usage: python -m scripts.build_dataset --events pilot|full|transfer2026 --workers 16
 """
 from __future__ import annotations
 
@@ -70,7 +70,7 @@ if __name__ == "__main__":
     summ = {"events": a.events, "n_races": len(evs), "errors": [r for r in rows if "error" in r],
             "windows_by_split": wbs,
             "wall_s": round(time.time() - t, 1)}
-    out = ART / ("full" if a.events == "full" else "stage2_placebo")
+    out = ART / (a.events if a.events in ("full", "transfer2026") else "stage2_placebo")
     out.mkdir(parents=True, exist_ok=True)
     (out / f"dataset_build_{a.events}.json").write_text(json.dumps({**summ, "rows": rows}, indent=1, default=str))
     print(json.dumps(summ, default=str))
