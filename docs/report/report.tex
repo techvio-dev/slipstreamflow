@@ -200,26 +200,26 @@ no sign of memorisation. Both neural families beat the base rate for duel outcom
 \begin{table}[t]
   \centering\small
   \caption{2024 validation, F$\to$L, mean of 3 seeds, 112,748 windows in 24 races. ES: fair energy score
-    (lower is better). Coverage of interpolated 10--90\% intervals; with 20 samples a calibrated model
-    covers 72\%.}
+    (lower is better), window mean. Coverage of interpolated 10--90\% intervals and outcome log loss are
+    equal-race means; with 20 samples a calibrated model covers 72\%.}
   \label{tab:val}
   \begin{tabular}{llcccc}
     \toprule
     Family & System & ES & Coverage & Calibrated cov. & Outcome log loss \\
     \midrule
-    SlipstreamFlow & actual  & \textbf{0.279} & 0.59 & 0.73 & 1.030 \\
-                   & summary & 0.285 & 0.55 & --   & --    \\
-    ST-GNN-SSM     & actual  & 0.298 & 0.72 & 0.73 & 1.021 \\
-                   & summary & 0.285 & 0.72 & --   & --    \\
-    Kin-XGBoost    & actual  & 0.369 & 0.72 & 0.73 & \textbf{0.934} \\
-                   & summary & 0.368 & 0.72 & --   & 0.954 \\
+    SlipstreamFlow & actual  & \textbf{0.279} & 0.60 & 0.75 & 1.021 \\
+                   & summary & 0.285 & 0.56 & --   & --    \\
+    ST-GNN-SSM     & actual  & 0.298 & 0.73 & 0.73 & 1.014 \\
+                   & summary & 0.285 & 0.73 & --   & --    \\
+    Kin-XGBoost    & actual  & 0.369 & 0.73 & 0.73 & \textbf{0.927} \\
+                   & summary & 0.368 & 0.73 & --   & 0.948 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\paragraph{Calibration.} SlipstreamFlow's raw intervals are too narrow (58\% coverage against 72\%).
+\paragraph{Calibration.} SlipstreamFlow's raw intervals are too narrow (60\% coverage against 72\%, equal-race mean).
 Scaling interval widths and outcome temperatures, fitted while holding out each 2024 race in turn,
-brings coverage to 73\% and lowers its outcome log loss from 1.02 to 0.97. These calibration parameters
+brings coverage to 75\% and lowers its outcome log loss from 1.02 to 0.97. These calibration parameters
 are frozen for 2025.
 
 \paragraph{Rehearsal of the signed analysis.} Running the frozen analysis on 2024, the SlipstreamFlow
