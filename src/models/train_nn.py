@@ -122,17 +122,20 @@ def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs
 def timed_sampling(sample_fn, prep: Prep, V: View, use_rival: bool, device, K: int = 20, bs: int = 256,
                    max_windows: int = 4096, seed: int = 0) -> tuple[np.ndarray, dict]:
     import torch
-    torch.manual_seed(seed)
-    idx_all = np.arange(min(len(V), max_windows))
-    outs = []
-    if device.type == "cuda":
-        torch.cuda.synchronize(device)
-    t0 = time.time()
-    for i in range(0, len(idx_all), bs):
-        b = prep.batch(V, idx_all[i:i + bs], use_rival, device)
-        outs.append(sample_fn(b, K).float().cpu().numpy())
-    if device.type == "cuda":
-        torch.cuda.synchronize(device)
-    wall = time.time() - t0
-    return np.concatenate(outs, 0), {"windows": int(len(idx_all)), "wall_s": wall,
-                                     "ms_per_window_K": 1e3 * wall / len(idx_all)}
+    # manual_seed touches every visible CUDA generator, even for CPU sampling.
+    # fork_rng also restores CPU state and unwinds safely if batching/sampling fails.
+    with torch.random.fork_rng(devices=list(range(torch.cuda.device_count()))):
+        torch.manual_seed(seed)
+        idx_all = np.arange(min(len(V), max_windows))
+        outs = []
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        t0 = time.time()
+        for i in range(0, len(idx_all), bs):
+            b = prep.batch(V, idx_all[i:i + bs], use_rival, device)
+            outs.append(sample_fn(b, K).float().cpu().numpy())
+        if device.type == "cuda":
+            torch.cuda.synchronize(device)
+        wall = time.time() - t0
+        return np.concatenate(outs, 0), {"windows": int(len(idx_all)), "wall_s": wall,
+                                         "ms_per_window_K": 1e3 * wall / len(idx_all)}

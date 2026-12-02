@@ -1,0 +1,52 @@
+{
+  "source_commit": "bd80cef8fa36ac0e2a2aeabcacfa90cb41b7beeb",
+  "job_id": "580533",
+  "torch": "2.7.1+rocm6.3",
+  "hip": "6.3.42131-fa1d09cbd",
+  "visible_gpus": 2,
+  "devices": [
+    "AMD Instinct MI210",
+    "AMD Instinct MI210"
+  ],
+  "tests": {
+    "tests": 61,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "test_2025_accessed": false,
+  "new_scientific_training_runs": 0,
+  "date": "2026-12-02",
+  "timezone": "Asia/Dubai",
+  "slurm": {
+    "job_id": 580533,
+    "state": "COMPLETED",
+    "exit_code": "0:0",
+    "elapsed_seconds": 53,
+    "partition": "faculty",
+    "qos": "gtqos",
+    "allocated_gpus": 2,
+    "allocated_cpus": 4,
+    "memory_gb": 8
+  },
+  "command": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 make test PYTHON=$CAMD_PYTHON",
+  "cuda_rng_cases": {
+    "count": 6,
+    "sampling_devices": [
+      "cpu",
+      "cuda"
+    ],
+    "paths": [
+      "success",
+      "batching_exception",
+      "sampling_exception"
+    ],
+    "restores_cpu_state": true,
+    "restores_all_visible_cuda_states": true
+  },
+  "warnings": 3,
+  "test_report_sha256": "cd0eb2a736c2065abf4b53b4f51dcbad6ebb1aa51ab4042d92862becae8704e3",
+  "log_sha256": "b126664ed6eb11c4b6f9266884f8bdf508fe2187e56f796688d76f50bd8cfbb3",
+  "runner_sha256": "3f40dc4b8b982561505a29371c358767ef596770035785c807a85292d6daede4",
+  "scope": "Full main-based test suite, including synthetic training regressions and two-visible-GPU RNG restoration; no scientific checkpoint was retrained or replaced."
+}
