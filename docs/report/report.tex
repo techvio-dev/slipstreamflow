@@ -99,7 +99,10 @@ laps. We split by season: train 2018--2023 (1.84M windows), validation 2024 (448
 (461k, locked), with the Spanish GP held out of every season as a circuit-transfer check. No battle
 crosses a split, prefixes rebuilt from telemetry cut at the window start match the stored ones to
 $1.5\times10^{-5}$\,m, and every scaler and threshold is fitted on training data only. A validity filter
-drops the 0.2--0.3\% of windows with physically impossible kinematics, identically in every split.
+drops 0.61\% of windows with physically impossible kinematics, identically in every split. Two
+independent rebuilds trace them to bad qualifying reference laps in three races (51\%), a 105\,m/s
+speed threshold on the fastest straights (24\%), lap-offset jumps near pit stops and safety-car laps
+(20\%) and red-flag restarts (1\%).
 
 \begin{figure}[t]
   \centering
