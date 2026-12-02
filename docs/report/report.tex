@@ -1,0 +1,294 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage{lmodern}
+  \usepackage{textcomp}
+\else
+  \usepackage{fontspec}
+\fi
+\usepackage[a4paper,margin=24mm]{geometry}
+\usepackage[raggedright]{titlesec}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[section,above]{placeins}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt,parsep=0pt}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={SlipstreamFlow: Do Formula 1 Rivals Predict Each Other?},
+  pdfauthor={Abdelmonaim Bounite, Leonard Jiang Mingming, Mohamed Hamdan Abdelhalim Farag Farrag},
+  pdfsubject={AI2210 custom project report, team Formula-minus-one}}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\hyphenation{Slip-stream-Flow Abdel-halim}
+% Placeholder for numbers from the single signed 2025 pass (#14); remove once filled in.
+\newcommand{\tbd}[1]{\textcolor{red}{[2025: #1]}}
+
+\title{\textit{SlipstreamFlow}: Do Formula 1 Rivals Predict Each Other?\\[4pt]
+  \large Probabilistic forecasting of racing duels with controlled multi-agent validation}
+\author{Abdelmonaim Bounite \and Leonard Jiang Mingming \and Mohamed Hamdan Abdelhalim Farag Farrag}
+\date{Team \textit{Formula-minus-one}\\[2pt]
+  \small AI2210 --- Deep Learning \& Neural Networks, Custom Project Report\\[2pt]
+  December 2026 \quad\textcolor{red}{(draft: 2025 test numbers pending)}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+In a close Formula~1 duel, does a forecaster that sees the rival predict a car's next eight seconds
+better than one that sees only the car itself and the shared situation? We build a public-telemetry
+dataset of 2.8 million encounter windows from 2018--2025, train three model families from scratch
+(a gradient-boosted kinematic baseline, a graph state-space network and a conditional flow-matching
+transformer) and compare each with and without the rival, on races held out by season. A controlled
+racing simulator shows why this question is subtle: two cars that do not interact at all still make each
+other look predictive, because they share the track, and some intuitive tests raise false alarms in up
+to 100\% of non-interacting simulations. We therefore pre-registered a narrow confirmatory claim,
+a comparison of two forecasting systems, and report donor placebos, a ghost car and the simulator as
+exploratory evidence. On 2024 validation the flow model with the rival is 2.3\% better (one-sided
+$p=0.063$, 24 race clusters); on the locked 2025 season it is \tbd{gain, $p$}. A 2026 regulation-change
+season tests transfer. Code, aggregate results and checkpoints are public in our repository.
+\end{abstract}
+
+\section{Introduction}
+
+Formula~1 duels look interactive: a follower closes in, the leader defends, and one of them brakes
+first. Yet in urban trajectory forecasting, models that can see neighbouring agents barely use
+them \cite{makansi}. We ask whether racers, too, ``drive alone'' over a few seconds of close racing.
+
+The question is harder than it looks. Two cars on the same stretch of track react to the same corners,
+the same wind and the same yellow flags, so one car's history can help predict the other's even when
+neither reacts to the other. Cars also stay close precisely because they are similarly fast, which is a
+selection effect. Comparing a model that sees the rival with one that does not measures all of this
+together. Our contributions are:
+\begin{itemize}
+  \item a measured, causal dataset of close encounters from public telemetry, with a gap accuracy of
+        0.036\,s against Formula~1's timing loops (Section~\ref{sec:data});
+  \item three from-scratch model families covering gradient boosting, graph and state-space sequence
+        models, and generative flow matching (Section~\ref{sec:models});
+  \item a controlled simulator that shows which tests of ``rival information'' are valid when the cars do
+        not interact, and evidence that common choices are not (Section~\ref{sec:controls});
+  \item a pre-registered, single-pass test on the 2025 season, plus a 2026 transfer study
+        (Sections~\ref{sec:val}--\ref{sec:test}).
+\end{itemize}
+
+\section{Data and measurement}\label{sec:data}
+
+\paragraph{Sources.} We use the public FastF1-format timing and telemetry archive mirrored by
+TracingInsights (\texttt{tif1}) for 2018--2025, OpenF1 for 2023 onward, and TUMFTM track outlines.
+FastF1 itself requires an F1\,TV login since October 2026, so we use the mirror. 171 of 173 races were
+usable; 2018 Bahrain lacks telemetry and 2018 Australia lacks positions.
+
+\paragraph{Measurement audit.} All cars are resampled to the same instants at 4.17\,Hz. Our fused
+estimate of the gap between two cars agrees with the official timing loops to 0.036\,s median
+(about 2.7\,m), and 85\% of 289 loop-confirmed passes appear as a single clean sign change of the
+gap (Figure~\ref{fig:gap}). Lateral position turned out to be snapped to a reference line: two cars side
+by side during real passes are 2.7\,cm apart. The study is therefore longitudinal only, the fallback the
+proposal planned for this case.
+
+\paragraph{Windows and splits.} A window is four seconds of history for the pair (both cars' position
+along the track, speed and channels such as throttle, brake and DRS) and the next eight seconds as
+the target. Windows start whenever two cars are within one second on green-flag
+laps. We split by season: train 2018--2023 (1.84M windows), validation 2024 (448k), test 2025
+(461k, locked), with the Spanish GP held out of every season as a circuit-transfer check. No battle
+crosses a split, prefixes rebuilt from telemetry cut at the window start match the stored ones to
+$1.5\times10^{-5}$\,m, and every scaler and threshold is fitted on training data only. A validity filter
+drops the 0.2--0.3\% of windows with physically impossible kinematics, identically in every split.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.95\linewidth]{fig/pilot_gap_audit.png}
+  \caption{Measurement audit: our gap between two cars minus the gap from Formula~1's timing loops,
+    in seconds (left) and metres (right). The fused estimate is accurate to about 0.035\,s; the causal
+    version uses only past data, as the models do.}
+  \label{fig:gap}
+\end{figure}
+
+\section{Question and estimand}\label{sec:controls}
+
+For each window we forecast one car's (the ``ego'') future gap and speed trajectory, as 20 samples. We
+compare an \emph{actual} system, which sees the rival's four-second history, with a \emph{summary}
+system, which sees only the ego's history and the shared situation at the start: track position, initial
+gap and closing speed. We study both directions: follower history $\to$ leader future (F$\to$L, the
+pressure a follower exerts) and leader $\to$ follower (L$\to$F).
+
+\paragraph{Why naive tests fail.} We built a three-regime racing simulator in which the cars either do
+not interact (regime~A), interact, or share a hidden track condition, with realistic speed profiles and
+selection into close encounters. In regime~A any measured rival benefit is a false alarm by construction.
+Misspecified linear forecasters use the rival as a sensor of where the ego is in the lap and reject the
+true null in 50--100\% of replications; spliced placebo inputs that a flexible model has never seen in
+training are rejected 100\% of the time. With the full training schedule, ST-GNN-SSM still raises false
+alarms in 16 of 20 non-interacting replications, while Kin-XGBoost and SlipstreamFlow raise none
+(0/20 each; Table~\ref{tab:arena}).
+
+\paragraph{Controls.} Three controls probe shared context on real races:
+(i) \emph{refit placebos}, where the actual model is retrained ten times with the rival history replaced
+by a matched donor's (same circuit phase, similar ego history, different battle and drivers); the donors
+pass a classifier two-sample test (AUC 0.53--0.60, against 0.98 for naive matching); (ii) a \emph{ghost
+car}, the car four to fifteen seconds ahead on the same lap, which drives the same corners but cannot
+interact with the ego; and (iii) the simulator reference above.
+
+\paragraph{What we can claim.} In the neural families the actual model is also trained to predict the
+rival's future, while the summary model predicts only the ego. The actual--summary contrast therefore
+compares two forecasting \emph{systems}; it does not isolate the effect of rival history. We
+considered making the refit placebo the primary test, since it matches supervision, but a valid version
+must rank the actual model among eleven trained models, so its smallest possible $p$-value is $1/11$.
+Our signed plan therefore keeps the system comparison as the single confirmatory test and labels
+all attribution evidence as exploratory.
+
+\begin{table}[t]
+  \centering\small
+  \caption{Simulator regime A (no interaction), F$\to$L, full training schedule, 20 replications per
+    family. A valid test should raise about 1 false alarm in 20.}
+  \label{tab:arena}
+  \begin{tabular}{lccc}
+    \toprule
+    Family & False alarms ($p<0.05$) & Mean gain & 95th-percentile gain \\
+    \midrule
+    Kin-XGBoost    & 0/20  & $-0.40\%$ & $-0.32\%$ \\
+    ST-GNN-SSM     & 16/20 & $+0.94\%$ & $+2.28\%$ \\
+    SlipstreamFlow & 0/20  & $-3.95\%$ & $-2.57\%$ \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Models}\label{sec:models}
+
+All three families predict a residual on top of a constant-speed kinematic forecast and are trained from
+scratch on the university GPU cluster. Each has an actual and a summary variant, three seeds and both
+directions: 36 core runs, plus 30 placebo refits and 9 ghost runs.
+
+\paragraph{Kin-XGBoost.} Gradient-boosted trees on hand-built kinematic features and a PCA of the
+residual future, with resampled training errors as the predictive distribution and a direct four-class
+duel-outcome classifier (who leads, and whether the order swaps).
+
+\paragraph{ST-GNN-SSM.} Each car is a node in a two-node graph with attention messages between
+them; a diagonal linear state-space recurrence (LRU/S4D style) encodes each car's history and rolls
+the forecast forward with messages at every step. Probabilistic samples come from a learned noise
+model.
+
+\paragraph{SlipstreamFlow.} A conditional flow-matching transformer \cite{lipman}: a history encoder
+conditions a diffusion-transformer decoder with adaLN-Zero blocks and QK-normalised attention, which
+maps Gaussian noise to the joint future of both cars in 10 integration steps. Training in bf16 diverged
+at scale (gradient norms up to $10^{18}$); fp32, QK-norm and a $10^{-4}$ learning rate fixed it.
+Gradient clipping improves accuracy by about 3\% and reduces seed variance on heavy-tailed windows.
+
+\paragraph{Evaluation.} The main score is the fair energy score of the 20 samples \cite{gneiting}, in
+directional, training-fitted units (lower is better). We also report the variogram score, 80\% interval
+coverage, four-class log loss and Brier score for duel outcomes, and generative diagnostics (speed
+and gap Wasserstein distances, braking-onset timing, motif statistics, diversity and nearest-training
+novelty). We score every fourth window within each battle and cluster all inference by race.
+
+\section{Validation results (2024)}\label{sec:val}
+
+Table~\ref{tab:val} summarises 2024 validation. SlipstreamFlow is the most accurate family and was
+selected for the primary test before the test season was opened. Its generated speeds are realistic
+(Wasserstein distance 0.22\,m/s), it times braking against the rival best (0.07--0.09\,s), and its
+samples are no closer to training futures than real held-out futures are (novelty ratio 1.02), so there is
+no sign of memorisation. Both neural families beat the base rate for duel outcomes after a label fix
+(1.02--1.03 against 1.12); Kin-XGBoost's direct classifier is best (0.93).
+
+\begin{table}[t]
+  \centering\small
+  \caption{2024 validation, F$\to$L, mean of 3 seeds, 112,748 windows in 24 races. ES: fair energy score
+    (lower is better). Coverage of interpolated 10--90\% intervals; with 20 samples a calibrated model
+    covers 72\%.}
+  \label{tab:val}
+  \begin{tabular}{llcccc}
+    \toprule
+    Family & System & ES & Coverage & Calibrated cov. & Outcome log loss \\
+    \midrule
+    SlipstreamFlow & actual  & \textbf{0.279} & 0.59 & 0.73 & 1.030 \\
+                   & summary & 0.285 & 0.55 & --   & --    \\
+    ST-GNN-SSM     & actual  & 0.298 & 0.72 & 0.73 & 1.021 \\
+                   & summary & 0.285 & 0.72 & --   & --    \\
+    Kin-XGBoost    & actual  & 0.369 & 0.72 & 0.73 & \textbf{0.934} \\
+                   & summary & 0.368 & 0.72 & --   & 0.954 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\paragraph{Calibration.} SlipstreamFlow's raw intervals are too narrow (58\% coverage against 72\%).
+Scaling interval widths and outcome temperatures, fitted while holding out each 2024 race in turn,
+brings coverage to 73\% and lowers its outcome log loss from 1.02 to 0.97. These calibration parameters
+are frozen for 2025.
+
+\paragraph{Rehearsal of the signed analysis.} Running the frozen analysis on 2024, the SlipstreamFlow
+F$\to$L system gain is 2.27\% (race-cluster 95\% CI $-0.16\%$ to $+5.4\%$, one-sided $p=0.063$),
+just short of the 0.05 threshold. Clustering by battle instead of race would give $p=5\times10^{-5}$,
+which shows how much race-level dependence matters. Exploratory controls point to shared context:
+the ghost car helps SlipstreamFlow more than the rival does (+2.8\% against +1.3\%), and the actual rival
+ranks 4th of 11 among placebo refits. The gain concentrates where a braking zone lies ahead (+3.9\%
+against +1.1\%).
+
+\paragraph{Accuracy against cost.} SlipstreamFlow's accuracy flattens after about eight integration steps
+(Figure~\ref{fig:nfe}); at 10 steps it costs about 6\,ms per window on one GPU, against 0.23\,ms for
+ST-GNN-SSM and 0.1\,ms for Kin-XGBoost. From four steps on it is the most accurate family.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.62\linewidth]{fig/nfe_pareto.png}
+  \caption{Energy score against sampling cost on 2024 validation (3 seeds). SlipstreamFlow at 1--32
+    integration steps; the single-pass baselines are shown for reference.}
+  \label{fig:nfe}
+\end{figure}
+
+\section{Locked 2025 test}\label{sec:test}
+
+The analysis plan was signed and frozen (code, 75 checkpoint hashes, input hashes and calibration)
+before any 2025 window was scored, and the season was scored once on the GPUs that trained the models.
+
+\paragraph{Primary.} SlipstreamFlow F$\to$L, actual against summary system: \tbd{mean gain, relative
+gain, 95\% CI, one-sided $p$, number of windows and races}.
+
+\paragraph{Secondary (Holm over ten).} \tbd{table of the ten adjusted $p$-values with direction of
+effect}.
+
+\paragraph{Exploratory.} \tbd{refit placebo rank, ghost car, braking-zone signature, calibrated
+coverage, generative diagnostics}.
+
+\section{Transfer to the 2026 regulations}
+
+The 2026 season changed the cars substantially and removed DRS. With its analysis plan committed
+before any 2026 data was downloaded and nothing refitted, all three families' energy scores roughly
+double (ratios 1.9--2.1; the typical race is 1.4--1.5 times worse than 2024), while the SlipstreamFlow
+F$\to$L system gain is +9.1\% (one-sided $p=0.002$, 20 races). Compared with 2024 the change is not
+statistically detectable (interval $-1.9$ to $+15.0$ points). \tbd{comparison with 2025}.
+
+\section{Discussion and limitations}
+
+Our simulator shows that ``seeing the rival helps'' is weak evidence of interaction: shared track
+context and selection produce it on their own, and one of our three model families produces it
+without any interaction. The honest confirmatory claim is therefore about forecasting systems, and
+attribution rests on converging exploratory evidence. \tbd{interpretation of the 2025 result}.
+
+Limitations: the data are longitudinal only; actual and summary neural systems differ in supervision;
+the placebo test is too coarse for confirmation with ten refits; the simulator is a reference for its
+own contrast, not a guarantee for real races; and tyre, fuel and strategy effects are out of scope.
+A supervision-matched design with more refits and more simulator replications would support a
+stronger attribution claim, and it is the natural next step toward a paper.
+
+\section*{Contributions}
+\small
+\textbf{Abdelmonaim Bounite}: SlipstreamFlow, test and placebo design, speed--accuracy study, final
+analysis sign-off and 2025 scoring.
+\textbf{Leonard Jiang Mingming}: ST-GNN-SSM experiments, data pipeline audit, calibration, the frozen
+analysis protocol and its 2024 rehearsal.
+\textbf{Mohamed Hamdan Abdelhalim Farag Farrag}: Kin-XGBoost, simulator false-alarm checks, validity
+filter investigation and the 2026 transfer study.
+
+\begin{thebibliography}{9}\small
+\bibitem{makansi} O.~Makansi et al. You mostly walk alone: Analyzing feature attribution in trajectory
+  prediction. \textit{ICLR}, 2022.
+\bibitem{lipman} Y.~Lipman et al. Flow matching for generative modeling. \textit{ICLR}, 2023.
+\bibitem{gneiting} T.~Gneiting and A.~E.~Raftery. Strictly proper scoring rules, prediction, and
+  estimation. \textit{JASA}, 102(477):359--378, 2007.
+\end{thebibliography}
+
+\end{document}
