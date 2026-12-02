@@ -1,13 +1,14 @@
-# Final analysis candidate — NOT SIGNED
+# Final analysis plan — SIGNED
 
-The selected finalization route is a forecasting-system performance study with one primary
-and ten secondary tests. This candidate is not a record of final team/lead approval of the
-code, input manifest or locked 2025 analysis.
-The 2025 test remains locked. The team must adopt the final scope in
-[#5](https://github.com/techvio-dev/slipstreamflow/issues/5), and the lead must commit the
-approved plan and input manifest before the single scoring pass coordinated in
-[#14](https://github.com/techvio-dev/slipstreamflow/issues/14). A passing preflight does not
-grant this authorization.
+The lead signed this plan on 2 December 2026 after the team handed the decision to the lead
+([decision](https://github.com/techvio-dev/slipstreamflow/issues/5#issuecomment-7348306385)).
+The signed manifest is [`artifacts/freeze/signed_protocol.json`](artifacts/freeze/signed_protocol.json);
+it freezes `src/` and `scripts/` at `3b66296cfbc1ceeb9863fc6e36f12d67c358d9a2`, the 75 checkpoint
+hashes, the train/validation/donor input hashes and the calibration artifact. The tests below
+are unchanged from the candidate. The frozen-future sensitivity is not adopted. The single 2025
+scoring pass ([#14](https://github.com/techvio-dev/slipstreamflow/issues/14)) runs on the MBZUAI
+student cluster (NVIDIA RTX 5000 Ada, CUDA 12.8, `requirements-hpc.lock`), the environment that
+trained the checkpoints.
 
 ## Selected scientific scope
 
