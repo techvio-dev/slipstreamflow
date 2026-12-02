@@ -343,6 +343,8 @@ def signed(candidate, monkeypatch):
         with np.load(path) as saved:
             record = dict(saved)
         n = len(record["idx"])
+        if "_actual_" in path.stem:
+            record["probs"] = np.full((n, 4), .25)
         record.update(q8=np.tile([0., 1., 2.], (n, 1)), y8=np.ones(n), quantiles=np.array([.1, .5, .9]))
         np.savez(test_scores / path.name, **record)
     candidate["score_root"] = test_scores
@@ -384,10 +386,20 @@ def signed(candidate, monkeypatch):
                         contract.load_signed(path, run_root, runs, cache_root, data, source_root=source_root))
     candidate.update(cache=cache, source_root=source_root, git_state=git_state)
     calibration = root / "frozen_calibration.json"
-    calibration.write_text('{"synthetic":true}')
+    calibrated_runs, scales = {}, {}
+    for name in p["required_runs"]:
+        if len(name.split("_")) != 4:
+            continue
+        family, variant, direction, _ = name.split("_")
+        group = f"{family}_{direction}"
+        calibrated_runs[name] = {"group": group}
+        if family == "kinxgb" or variant == "actual":
+            calibrated_runs[name]["all_races_temperature"] = 1.
+        scales[group] = {"all_races": 1.}
+    calibration.write_text(json.dumps({"coverage_benchmark": .8, "races": ["2024_a", "2024_b"],
+                                       "runs": calibrated_runs, "interval_scales": scales}))
     p["calibration_sha256"] = contract.file_sha256(calibration)
     candidate["calibration"] = calibration
-    monkeypatch.setattr(analysis, "analyze_calibration", lambda *args: {"synthetic": True})
     candidate["path"].write_text(json.dumps(p))
     candidate["D"]["meta"]["race_id"] = "2025_" + candidate["D"]["meta"]["race_id"].astype(str)
     for name in p["required_runs"]:
@@ -439,6 +451,8 @@ def test_signed_synthetic_test_uses_same_frozen_flow_and_ten_tests(signed, monke
     assert set(evidence["runtime_test_data"]["sha256"]) == {"meta.parquet", "tensors.npz"}
     assert evidence["provenance_complete"] is False  # Declared approval is not authenticated by this code.
     assert evidence["scoring_receipts"]["complete_runs"] == 75
+    assert result["calibration"]["runs"]["flow_summary_F2L_s0"]["outcome"]["status"] == "unavailable"
+    assert result["calibration"]["runs"]["flow_actual_F2L_s0"]["outcome"]["status"] == "available"
     assert "candidate_protocol" not in result
     assert not (signed["score_root"].parent / "analysis_test.json").exists()
 
@@ -448,6 +462,15 @@ def test_signed_report_requires_calibration_before_input_reads(monkeypatch):
     monkeypatch.setattr(analysis, "load_signed", lambda *args: pytest.fail("require calibration before reads"))
     with pytest.raises(SystemExit, match="2"):
         analysis.main()
+
+
+def test_signed_matching_hash_cannot_hide_missing_calibration_parameters(signed, monkeypatch):
+    signed["calibration"].write_text(json.dumps({"coverage_benchmark": .8, "races": ["2024_a", "2024_b"],
+                                               "runs": {}, "interval_scales": {}}))
+    signed["protocol"]["calibration_sha256"] = contract.file_sha256(signed["calibration"])
+    monkeypatch.setattr(analysis, "load_scores", lambda *args: pytest.fail("must require fitted parameters first"))
+    with pytest.raises(ValueError, match="requires the core run"):
+        invoke_signed(signed, monkeypatch)
 
 
 def test_signed_report_requires_complete_receipts_before_score_load(signed, monkeypatch):

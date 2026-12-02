@@ -17,7 +17,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
+import re
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -36,6 +39,24 @@ GHOST_RUNS = {f"{f}_{v}_F2L_s0_{tag}" for f in FAMILIES for v, tag in
 REQUIRED_RUNS = CORE_RUNS | GHOST_RUNS
 
 
+def checked_input(root, relative):
+    """Reject links below configured cache/artifact roots before reading a split."""
+    path = Path(root).resolve()
+    for part in Path(relative).parts:
+        path = path / part
+        if path.is_symlink():
+            raise ValueError("transfer inputs must not follow symlinks into another split")
+    return path
+
+
+def validate_split_metadata(meta, split):
+    year = {"val": "2024_", TRANSFER_SPLIT: "2026_"}.get(split)
+    if (year is None or not len(meta) or not {"race_id", "split"} <= set(meta.columns)
+            or not meta["split"].eq(split).all()
+            or not meta["race_id"].map(lambda x: isinstance(x, str) and x.startswith(year)).all()):
+        raise ValueError(f"{split}: metadata must identify the expected year and split")
+
+
 def row_summary(rows):
     rows = np.asarray(rows, dtype="<i8")
     return {"n_windows": len(rows), "row_sha256": hashlib.sha256(rows.tobytes()).hexdigest()}
@@ -47,6 +68,7 @@ def validate_population(S, D, split):
     if missing:
         raise ValueError(f"{split}: missing required transfer-protocol runs: {', '.join(missing)}")
     meta = D["meta"]
+    validate_split_metadata(meta, split)
     if not np.array_equal(meta.index.to_numpy(), np.arange(len(meta))):
         raise ValueError(f"{split}: full metadata index must equal original positional row IDs")
     if "has_ghost" not in meta or meta["has_ghost"].dtype.kind != "b":
@@ -112,10 +134,25 @@ def input_provenance(root, dataset_root, ref_split):
         "scope": "Hashes attest analyzed inputs, not checkpoint identity or prospective protocol sign-off."}
 
 
-def output_path(root, ref_split, excluded_races):
+def output_path(root, ref_split, excluded_races, provenance):
     if ref_split != "val":
         raise ValueError("Only the val reference is supported; 2025 test remains locked")
-    return root / f"transfer2026_summary_ref_{ref_split}_complete_v1{'_excl' if excluded_races else ''}.json"
+    identity = {"reference_split": ref_split, "excluded_races": sorted(set(excluded_races)),
+                "input_and_source_sha256": provenance["sha256"]}
+    digest = hashlib.sha256(json.dumps(identity, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+    return root / f"transfer2026_summary_ref_{ref_split}_complete_v1_{digest[:20]}.json"
+
+
+def publish_report(path, report):
+    """Never replace a completed analysis, including later rounds or other exclusions."""
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, prefix=".transfer-", delete=False) as stream:
+        staged = Path(stream.name)
+        try:
+            stream.write(json.dumps(report, indent=1, default=float, allow_nan=False))
+            stream.flush()
+            os.link(staged, path)
+        finally:
+            staged.unlink()
 
 
 def historical_holm(contrasts):
@@ -199,13 +236,25 @@ def main(argv=None):
     if a.ref_split != "val":
         ap.error("Only --ref-split val is supported. The 2025 test remains locked; "
                  "a future explicit transfer-reference protocol is required before any test inputs may be loaded.")
+    if not re.fullmatch(r"[A-Za-z0-9_-][A-Za-z0-9_.-]*", a.data):
+        ap.error("--data must be a single dataset directory name")
     root = ART / "test_eval" / a.data
     dataset_root = CACHE / "dataset" / a.data
+    # Resolve directories and individual score/data files before any parquet/NPZ reads.
+    for split in (TRANSFER_SPLIT, a.ref_split):
+        score_dir = checked_input(ART, f"test_eval/{a.data}/{split}")
+        for path in score_dir.glob("*.npz"):
+            checked_input(ART, f"test_eval/{a.data}/{split}/{path.name}")
+        for name in ("meta.parquet", "tensors.npz"):
+            checked_input(CACHE, f"dataset/{a.data}/{split}/{name}")
+    checked_input(CACHE, f"dataset/{a.data}/train/meta.parquet")
+    for split in (TRANSFER_SPLIT, a.ref_split):
+        validate_split_metadata(pd.read_parquet(dataset_root / split / "meta.parquet"), split)
     S26, Sref = load_scores(root / TRANSFER_SPLIT), load_scores(root / a.ref_split)
     D26, Dref = DS.load(dataset_root / TRANSFER_SPLIT), DS.load(dataset_root / a.ref_split)
     populations = {split: validate_population(S, D, split)
                    for split, S, D in ((TRANSFER_SPLIT, S26, D26), (a.ref_split, Sref, Dref))}
-    excl = [r for r in a.exclude_races.split(",") if r]
+    excl = sorted(set(r for r in a.exclude_races.split(",") if r))
     res = {"reference_split": a.ref_split, "excluded_races_exploratory": excl,
            "runs_scored": {"transfer": len(S26), "reference": len(Sref)},
            "cohort_provenance": populations, "provenance": input_provenance(root, dataset_root, a.ref_split),
@@ -219,6 +268,9 @@ def main(argv=None):
                                  "each transfer subset compared with the entire reference cohort.",
                "no_frozen_future": "Excludes frozen-future windows independently in both years.",
                "T1_like": "System contrast; neural actual/summary also differ in supervision, so not an isolated history effect."}}
+    target = output_path(root, a.ref_split, excl, res["provenance"])
+    if target.exists() or target.is_symlink():
+        raise FileExistsError(f"completed transfer analysis already exists: {target}")
 
     # ---- data quality and input checks -------------------------------------------------------
     q26, qref = DS.quality_mask(D26), DS.quality_mask(Dref)
@@ -293,8 +345,7 @@ def main(argv=None):
                                       "per_race_es": {k: float(v) for k, v in g["act"].items()},
                                       "per_race_gain_pct": {k: float(v) for k, v in gain.items()}}
     res["exploratory_by_race"] = by_race
-    p = output_path(root, a.ref_split, excl)
-    p.write_text(json.dumps(res, indent=1, default=float, allow_nan=False))
+    publish_report(target, res)
     print(json.dumps({"quality": res["quality"], "all": {k: out["all"][k] for k in ("T2_gain_change", "T3_es_ratio")}},
                      indent=1, default=float))
 

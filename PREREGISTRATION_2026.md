@@ -119,13 +119,17 @@ secondary plan above are **not all included** in that five-test family. It is ne
 correction for all planned secondary comparisons nor the main study's ten-test family.
 No historical output is relabelled or rewritten in place.
 
-New aggregate files use `transfer2026_summary_ref_val_complete_v1.json` and
-`transfer2026_summary_ref_val_complete_v1_excl.json`. They record source, score-file and
+New aggregate files use `transfer2026_summary_ref_val_complete_v1_<identity>.json`.
+The identity hashes the reference split, sorted exclusion set and source/input hashes;
+publication is exclusive, preserving earlier runs and later-round versions separately.
+They record source, score-file and
 dataset SHA-256 hashes and expected/observed row counts and hashes. These attest the inputs
 analyzed, not checkpoint identity or prospective protocol approval. The historical
 `transfer2026_summary.json` and `transfer2026_summary_excl.json` remain untouched.
 `--ref-split test` (including the older `--ref_split` spelling) is rejected before any score,
 dataset or provenance read; future test-reference support needs an explicit protocol.
+Input directory/file symlinks are rejected before reading, and metadata must identify
+2024/val or 2026/transfer2026 before tensors or scores are loaded.
 
 The original cross-year statistics and groups are retained. Raw 80% coverage is the fraction
 of windows within the inclusive 10th–90th percentile interval at 8 seconds, averaged over the

@@ -26,6 +26,44 @@ def _number(value, name, *, allow_zero=False):
     return float(value)
 
 
+def require_test_calibration_parameters(calibration, required_runs):
+    """Final signed reports require the frozen parameters for every promised core output."""
+    if not isinstance(calibration, dict) or calibration.get("coverage_benchmark") != .8:
+        raise ValueError("signed calibration requires the frozen 80% interval benchmark")
+    races = calibration.get("races")
+    if (not isinstance(races, list) or len(races) < 2
+            or any(not isinstance(r, str) or not r.startswith("2024_") for r in races)
+            or len(set(races)) != len(races)):
+        raise ValueError("signed calibration requires distinct 2024 fitting races")
+    runs, scales = calibration.get("runs"), calibration.get("interval_scales")
+    if not isinstance(runs, dict) or not isinstance(scales, dict):
+        raise ValueError("signed calibration requires core runs and interval scales")
+    for name in required_runs:
+        match = _CORE_RUN.fullmatch(name)
+        if match is None:
+            continue
+        family, variant, direction, _ = match.groups()
+        group = f"{family}_{direction}"
+        fitted, scale = runs.get(name), scales.get(group)
+        if (not isinstance(fitted, dict) or fitted.get("group") != group
+                or not isinstance(scale, dict) or "all_races" not in scale):
+            raise ValueError(f"{name}: signed calibration requires the core run and all_races interval scale")
+        _number(scale["all_races"], f"{name}: signed interval scale", allow_zero=True)
+        if family == "kinxgb" or variant == "actual":
+            _number(fitted.get("all_races_temperature"), f"{name}: signed outcome temperature")
+
+
+def require_complete_test_calibration(report):
+    """A completed signed report cannot replace promised calibrated metrics with unavailable."""
+    if report.get("counts", {}).get("core_runs") != 36:
+        raise ValueError("signed calibration requires all 36 core results")
+    for name, row in report["runs"].items():
+        needed = ["interval"] + (["outcome"] if row["family"] == "kinxgb" or row["variant"] == "actual" else [])
+        for metric in needed:
+            if row[metric]["status"] != "available":
+                raise ValueError(f"{name}: signed {metric} calibration is unavailable: {row[metric]['reason']}")
+
+
 def _finite_array(value, shape, name):
     array = np.asarray(value)
     if array.shape != shape or array.dtype.kind not in "fiu" or not np.isfinite(array).all():

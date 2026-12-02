@@ -32,7 +32,8 @@ from src.data.dataset import REF_OFFS
 from src.eval.metrics import (base_rate, brier_score, cluster_signflip_pvalue, multiclass_log_loss,
                               paired_cluster_bootstrap, placebo_randomization_pvalue)
 from src.eval.arena_reference import load_arena_evidence
-from src.eval.calibration import analyze_calibration
+from src.eval.calibration import (analyze_calibration, require_complete_test_calibration,
+                                 require_test_calibration_parameters)
 from src.eval.secondary import analyze_secondary
 from src.eval.candidate_protocol import (attest_loaded_test_data, load_candidate, load_signed,
                                          validate_cohorts, validate_secondary_family)
@@ -215,6 +216,8 @@ def main():
         if actual_hash != protocol.get("calibration_sha256"):
             raise ValueError("candidate calibration SHA-256 mismatch")
         calibration = json.loads(calibration_raw)
+        if a.signed_protocol:
+            require_test_calibration_parameters(calibration, protocol["required_runs"])
         provenance["calibration"] = {"status": "applied_verified_hash",
                                      "declared_sha256": protocol["calibration_sha256"],
                                      "applied_sha256": actual_hash}
@@ -400,6 +403,8 @@ def main():
     if a.calibration:
         res["calibration"] = analyze_calibration(
             S, meta, calibration if protocol else json.loads(a.calibration.read_text()), a.split)
+        if a.signed_protocol:
+            require_complete_test_calibration(res["calibration"])
     # outcomes
     outc = {}
     for k, v in S.items():
