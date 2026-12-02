@@ -1,0 +1,370 @@
+{
+ "recorded_utc": "2026-12-02T20:07:10.407999+00:00",
+ "source": "CAMD MI210, Slurm array 585294 (issue #56)",
+ "runs": {
+  "stgnn_actual_F2L_s0_ghost": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_ghost",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "bf6e4548fe3738a7864ea2842bf64e9c017e1c6b31ba67dbc5d4d75ffbd69d6e",
+   "attempt_id": "a6d2deccaf5a49868061b380b47111ee",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_ghost.npz",
+     "sha256": "260b3861d0eb9370bae6cac14f39f5dd6c9e2835a132e9eedb134cf52cc23e01"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_ghost_diagnostics.json",
+     "sha256": "16b246d323a8709d774156da034f6504ecfe184299ce95392b9961f2c27f2ce3"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo0": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo0",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "1be30b466aa6d6ed7167b99871341fe2a7d0e8a4fd1987d99a648a1cecace17a",
+   "attempt_id": "66d17982bff7483e81ab23b030bcde19",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo0.npz",
+     "sha256": "1c3cd9aaae28f72fe816d28b4f4a2bf9845a439f4f8123d065fdffbe857cd6e1"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo0_diagnostics.json",
+     "sha256": "bfe0f568434290e526d0eb8fc36438fb65b164bc916c186996419ffbbeb99d0a"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo1": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo1",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "8a5e141af413f351b64a8db9e456bb226b7ce4371127237c6798f16ffe9c69cd",
+   "attempt_id": "f1866fad234f4cfa9c6f81d269e4f603",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo1.npz",
+     "sha256": "47cb2d8a2bd38dc5561c8f147b55086412ae534e54678a1303e9a550899b29b8"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo1_diagnostics.json",
+     "sha256": "2161693649e9eda6a271780123de85a6c6be52e63501a34c524a732f5c53daab"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo2": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo2",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "e3214715a7e8f2f6ad3cccaba56c60293156be5d3bbe84a8726636e84bf1738d",
+   "attempt_id": "6b7e4d96a7434d739e54a571ebc16fec",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo2.npz",
+     "sha256": "c20a90cc8ff95cead3ae78780e971dde3326ff95f9dcc0165e45561608349691"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo2_diagnostics.json",
+     "sha256": "a18676a0f812bbdfce214a3b196d55944c0a9d0d127281b5ba5fea42c68c35ca"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo3": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo3",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "bdccefed42a7f73ab9d11a580dd1e75c07d0f413f18d92909724ab5ce8154551",
+   "attempt_id": "61d95f5b0aa849fd9944f1a0b303867d",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo3.npz",
+     "sha256": "f299e62870f8d932abbebdff9dec33c0288c91bd9a9179c724526463ea0251f1"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo3_diagnostics.json",
+     "sha256": "2fc67afd793d88f29f123c79749024049f74a9e89860430da2405930342c2143"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo4": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo4",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "7fc4868f249805e4d85da4178e05f95e2c9cfc98170393273fed7681114e3f20",
+   "attempt_id": "d7ece06c3b2e4c2281a24562f40280ee",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo4.npz",
+     "sha256": "0267817716b78d51a63d5520e5776a85861529613d8d073ebd7e70f63d61922e"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo4_diagnostics.json",
+     "sha256": "35c4999e3e92e8ae3cb0a96b0fef91efdcdf2044f1c30d541142f29e32ba30c6"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo5": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo5",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "ca3d9e12c5c3b173687d0fd3c22f0e945ee95c014194004a4043c5a1cebd108b",
+   "attempt_id": "f7171a1a8fcb4379be22a44fb3486433",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo5.npz",
+     "sha256": "9eb74b4d6bb9d2483e63ef7051464c05a3bf918665d34246c7bdd878ba5f0be3"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo5_diagnostics.json",
+     "sha256": "adbfc08da4cbc92f5ae55a74eb836529436e4e5459879ab083e88954f64be408"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo6": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo6",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "76b723ad48cbd23ae0a2f0a78fa32304848da63515bb7159c6b3346d57b923c6",
+   "attempt_id": "a41f2fd058904aeea38633b73382946e",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo6.npz",
+     "sha256": "62bc70b5680e2f4433c756de0a19857ff0042730f54ec22e9dde156111111f94"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo6_diagnostics.json",
+     "sha256": "ba83b60c04f48ad513b1376f6a6344c6a19c89fb13943d2a261abb1aa1115e19"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo7": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo7",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "20387298d0c6b62ab8552d50c4acb6f99677cc644905f535294df2f1e5f60951",
+   "attempt_id": "c1150e806468492699877801996562cd",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo7.npz",
+     "sha256": "424f8bd4b574ea2aa871428c7c105e9be9858732c95db7ed6e378633ed46bab9"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo7_diagnostics.json",
+     "sha256": "418e765cda4ff69968c67297220b16390dfdfab28a15f7d7ed591699235629b0"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo8": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo8",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "b76f79762ae090b5aca41cdb3d60b7a193b083d084f67819b442a2ebd8a14224",
+   "attempt_id": "2d80b27942be46aeaa7a16fcd677467e",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo8.npz",
+     "sha256": "6d2f1f70e7b78ab90858c1de583f934d97488161cdea34bb4ae68691fd33a321"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo8_diagnostics.json",
+     "sha256": "90c2c643b8834ea0cd7d9cfffaee92115fb08605cc48002a54a9df982bb3a461"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_placebo9": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_placebo9",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "210b2de74f26c3c96bf28d5bc4c1c39ea8347f4484b041e09c9c9c83c1ed8d48",
+   "attempt_id": "5aa2c5e59875436a988820c4bb22a52f",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_placebo9.npz",
+     "sha256": "ac583cce48bff9441fc7e373d04940695f5a2e12025ad9691225040e9a3ce8c1"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_placebo9_diagnostics.json",
+     "sha256": "726da67e044d0e9886547fc6a909e28c5e08204ab08c6e6c018566d51ceaefc1"
+    }
+   }
+  },
+  "stgnn_actual_F2L_s0_subghost": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_actual_F2L_s0_subghost",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "63b1b3082243eb150355095a41aec67bb00a9283a09f88ea39865a03050f1989",
+   "attempt_id": "3853913bdd244a96a8f715d53248c807",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_actual_F2L_s0_subghost.npz",
+     "sha256": "201ad3a670a5acbef3b963a83cb60b0b828e6b035a3b58d0fbef1afca62f64d3"
+    },
+    "diagnostics": {
+     "file": "stgnn_actual_F2L_s0_subghost_diagnostics.json",
+     "sha256": "96409ce20d4a469a16bdf275198b10ac66695fb469c740b95ad5044234aa5bcb"
+    }
+   }
+  },
+  "stgnn_summary_F2L_s0_subghost": {
+   "replaced_marker": {
+    "status": "reserved_external",
+    "run": "stgnn_summary_F2L_s0_subghost",
+    "split": "test",
+    "reserved_for": "CAMD MI210 (ROCm) scoring, see GitHub issue",
+    "reserved_utc": "2026-12-02T19:35:03.949259+00:00",
+    "note": "Placeholder so the student-cluster job cannot score this run; remove only when importing the CAMD receipt."
+   },
+   "receipt_sha256": "6fe19136fc1a1e3db8528e00866ca8a2af6a9ce27f66d4857c191f16eb503d57",
+   "attempt_id": "c28fc8ebba434cddb33573315a44d7f6",
+   "runtime": {
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "cuda": null,
+    "device": "cuda"
+   },
+   "outputs": {
+    "scores": {
+     "file": "stgnn_summary_F2L_s0_subghost.npz",
+     "sha256": "a55e4d2c52a91e44e5c263578e36cdbb0b23cf210e920c34be2a778828b8d969"
+    },
+    "diagnostics": {
+     "file": "stgnn_summary_F2L_s0_subghost_diagnostics.json",
+     "sha256": "04de48db55e83b9ccac60e692f7739b8fb49bf3e44be8cf14d7888ac0351097b"
+    }
+   }
+  }
+ }
+}

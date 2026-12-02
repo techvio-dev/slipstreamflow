@@ -1,0 +1,152 @@
+start 2026-12-02T18:28:41+04:00 host ws-l2-012 commit 17a5c83d2ef30e2cacb32dc2f2787478d378ae0f
+NVIDIA RTX 5000 Ada Generation, 570.195.03, 32760 MiB
+torch 2.11.0+cu128 cuda 12.8 NVIDIA RTX 5000 Ada Generation
+donor rebuild (461074, 20) int64 identical_to_cache True
+=== score flow/core 2026-12-02T18:29:19+04:00: flow_actual_F2L_s0,flow_actual_F2L_s1,flow_actual_F2L_s2,flow_actual_L2F_s0,flow_actual_L2F_s1,flow_actual_L2F_s2,flow_summary_F2L_s0,flow_summary_F2L_s1,flow_summary_F2L_s2,flow_summary_L2F_s0,flow_summary_L2F_s1,flow_summary_L2F_s2
+/home/abdelmonaim.bounite/f1-project/src/models/slipstream_flow.py:86: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.encoder = nn.TransformerEncoder(enc, enc_layers, norm=final_norm)
+{"run": "flow_actual_F2L_s0", "n": 115602, "es": 0.2627614474348715, "temp": 1.0, "wall_s": 871.5}
+{"run": "flow_actual_F2L_s1", "n": 115602, "es": 0.27123376093396484, "temp": 1.0, "wall_s": 784.5}
+{"run": "flow_actual_F2L_s2", "n": 115602, "es": 0.2606117098462644, "temp": 1.0, "wall_s": 812.5}
+{"run": "flow_actual_L2F_s0", "n": 115602, "es": 0.26573170395457474, "temp": 1.0, "wall_s": 831.3}
+{"run": "flow_actual_L2F_s1", "n": 115602, "es": 0.25300689187874376, "temp": 1.0, "wall_s": 813.6}
+{"run": "flow_actual_L2F_s2", "n": 115602, "es": 0.2610295430925119, "temp": 1.0, "wall_s": 790.9}
+{"run": "flow_summary_F2L_s0", "n": 115602, "es": 0.2715303386097095, "temp": 1.0, "wall_s": 724.9}
+{"run": "flow_summary_F2L_s1", "n": 115602, "es": 0.26651910249320016, "temp": 1.0, "wall_s": 732.4}
+{"run": "flow_summary_F2L_s2", "n": 115602, "es": 0.2694776018664242, "temp": 1.0, "wall_s": 721.6}
+{"run": "flow_summary_L2F_s0", "n": 115602, "es": 0.2630493969901704, "temp": 1.0, "wall_s": 726.2}
+{"run": "flow_summary_L2F_s1", "n": 115602, "es": 0.26105982722687876, "temp": 1.0, "wall_s": 724.9}
+{"run": "flow_summary_L2F_s2", "n": 115602, "es": 0.2597212619135423, "temp": 1.0, "wall_s": 721.2}
+=== score flow/placebo 2026-12-02T21:04:30+04:00: flow_actual_F2L_s0_placebo0,flow_actual_F2L_s0_placebo1,flow_actual_F2L_s0_placebo2,flow_actual_F2L_s0_placebo3,flow_actual_F2L_s0_placebo4,flow_actual_F2L_s0_placebo5,flow_actual_F2L_s0_placebo6,flow_actual_F2L_s0_placebo7,flow_actual_F2L_s0_placebo8,flow_actual_F2L_s0_placebo9
+/home/abdelmonaim.bounite/f1-project/src/models/slipstream_flow.py:86: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.encoder = nn.TransformerEncoder(enc, enc_layers, norm=final_norm)
+{"run": "flow_actual_F2L_s0_placebo0", "n": 115290, "es": 0.2677105090316151, "temp": 1.0, "wall_s": 911.0}
+{"run": "flow_actual_F2L_s0_placebo1", "n": 115281, "es": 0.262154402246925, "temp": 1.0, "wall_s": 824.5}
+{"run": "flow_actual_F2L_s0_placebo2", "n": 115288, "es": 0.26510189090502484, "temp": 1.0, "wall_s": 851.2}
+{"run": "flow_actual_F2L_s0_placebo3", "n": 115259, "es": 0.26862752161964465, "temp": 1.0, "wall_s": 833.4}
+{"run": "flow_actual_F2L_s0_placebo4", "n": 115291, "es": 0.26823270255822057, "temp": 1.0, "wall_s": 852.9}
+{"run": "flow_actual_F2L_s0_placebo5", "n": 115291, "es": 0.2753464034332259, "temp": 1.0, "wall_s": 831.8}
+{"run": "flow_actual_F2L_s0_placebo6", "n": 115270, "es": 0.2678983037309546, "temp": 1.0, "wall_s": 839.2}
+{"run": "flow_actual_F2L_s0_placebo7", "n": 115290, "es": 0.2663146416722185, "temp": 1.0, "wall_s": 841.4}
+{"run": "flow_actual_F2L_s0_placebo8", "n": 115284, "es": 0.2629466846655123, "temp": 1.0, "wall_s": 842.7}
+{"run": "flow_actual_F2L_s0_placebo9", "n": 115289, "es": 0.26497312559825387, "temp": 1.0, "wall_s": 894.7}
+=== score flow/ghost 2026-12-02T23:26:56+04:00: flow_actual_F2L_s0_ghost,flow_actual_F2L_s0_subghost,flow_summary_F2L_s0_subghost
+/home/abdelmonaim.bounite/f1-project/src/models/slipstream_flow.py:86: UserWarning: enable_nested_tensor is True, but self.use_nested_tensor is False because encoder_layer.norm_first was True
+  self.encoder = nn.TransformerEncoder(enc, enc_layers, norm=final_norm)
+{"run": "flow_actual_F2L_s0_ghost", "n": 100538, "es": 0.2674668593712841, "temp": 1.0, "wall_s": 912.4}
+{"run": "flow_actual_F2L_s0_subghost", "n": 100538, "es": 0.2654901349265439, "temp": 1.0, "wall_s": 683.3}
+{"run": "flow_summary_F2L_s0_subghost", "n": 100538, "es": 0.26684838777121517, "temp": 1.0, "wall_s": 628.9}
+=== score stgnn/core 2026-12-03T00:04:23+04:00: stgnn_actual_F2L_s0,stgnn_actual_F2L_s1,stgnn_actual_F2L_s2,stgnn_actual_L2F_s0,stgnn_actual_L2F_s1,stgnn_actual_L2F_s2,stgnn_summary_F2L_s0,stgnn_summary_F2L_s1,stgnn_summary_F2L_s2,stgnn_summary_L2F_s0,stgnn_summary_L2F_s1,stgnn_summary_L2F_s2
+{"run": "stgnn_actual_F2L_s0", "n": 115602, "es": 0.28289688902128496, "temp": 1.0, "wall_s": 128.3}
+{"run": "stgnn_actual_F2L_s1", "n": 115602, "es": 0.29367903268053197, "temp": 0.8, "wall_s": 88.7}
+{"run": "stgnn_actual_F2L_s2", "n": 115602, "es": 0.2833857070846763, "temp": 1.0, "wall_s": 88.5}
+{"run": "stgnn_actual_L2F_s0", "n": 115602, "es": 0.2811099198472944, "temp": 0.8, "wall_s": 126.1}
+{"run": "stgnn_actual_L2F_s1", "n": 115602, "es": 0.2756527848586537, "temp": 0.8, "wall_s": 88.3}
+{"run": "stgnn_actual_L2F_s2", "n": 115602, "es": 0.28133510903053116, "temp": 0.8, "wall_s": 89.1}
+{"run": "stgnn_summary_F2L_s0", "n": 115602, "es": 0.2671434401291649, "temp": 1.0, "wall_s": 18.4}
+{"run": "stgnn_summary_F2L_s1", "n": 115602, "es": 0.26947663444228576, "temp": 1.0, "wall_s": 18.5}
+{"run": "stgnn_summary_F2L_s2", "n": 115602, "es": 0.26898269865256735, "temp": 1.0, "wall_s": 18.5}
+{"run": "stgnn_summary_L2F_s0", "n": 115602, "es": 0.26578084792769113, "temp": 0.8, "wall_s": 18.2}
+{"run": "stgnn_summary_L2F_s1", "n": 115602, "es": 0.2731583530653577, "temp": 1.0, "wall_s": 18.0}
+{"run": "stgnn_summary_L2F_s2", "n": 115602, "es": 0.267516050799033, "temp": 0.8, "wall_s": 18.1}
+=== score stgnn/placebo 2026-12-03T00:17:18+04:00: stgnn_actual_F2L_s0_placebo0,stgnn_actual_F2L_s0_placebo1,stgnn_actual_F2L_s0_placebo2,stgnn_actual_F2L_s0_placebo3,stgnn_actual_F2L_s0_placebo4,stgnn_actual_F2L_s0_placebo5,stgnn_actual_F2L_s0_placebo6,stgnn_actual_F2L_s0_placebo7,stgnn_actual_F2L_s0_placebo8,stgnn_actual_F2L_s0_placebo9
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 232, in <module>
+    main()
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 105, in main
+    reserve_scoring_runs(out, names, a.split)
+  File "/home/abdelmonaim.bounite/f1-project/src/eval/scoring_contract.py", line 62, in reserve_scoring_runs
+    raise ValueError(f"{name}: an output or scoring attempt already exists; investigate before any retry")
+ValueError: stgnn_actual_F2L_s0_placebo0: an output or scoring attempt already exists; investigate before any retry
+SCORING FAILED stgnn/placebo rc=1
+=== score stgnn/ghost 2026-12-03T00:17:32+04:00: stgnn_actual_F2L_s0_ghost,stgnn_actual_F2L_s0_subghost,stgnn_summary_F2L_s0_subghost
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 232, in <module>
+    main()
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 105, in main
+    reserve_scoring_runs(out, names, a.split)
+  File "/home/abdelmonaim.bounite/f1-project/src/eval/scoring_contract.py", line 62, in reserve_scoring_runs
+    raise ValueError(f"{name}: an output or scoring attempt already exists; investigate before any retry")
+ValueError: stgnn_actual_F2L_s0_ghost: an output or scoring attempt already exists; investigate before any retry
+SCORING FAILED stgnn/ghost rc=1
+=== score kinxgb/core 2026-12-03T00:17:47+04:00: kinxgb_actual_F2L_s0,kinxgb_actual_F2L_s1,kinxgb_actual_F2L_s2,kinxgb_actual_L2F_s0,kinxgb_actual_L2F_s1,kinxgb_actual_L2F_s2,kinxgb_summary_F2L_s0,kinxgb_summary_F2L_s1,kinxgb_summary_F2L_s2,kinxgb_summary_L2F_s0,kinxgb_summary_L2F_s1,kinxgb_summary_L2F_s2
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 232, in <module>
+    main()
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 105, in main
+    reserve_scoring_runs(out, names, a.split)
+  File "/home/abdelmonaim.bounite/f1-project/src/eval/scoring_contract.py", line 62, in reserve_scoring_runs
+    raise ValueError(f"{name}: an output or scoring attempt already exists; investigate before any retry")
+ValueError: kinxgb_actual_F2L_s0: an output or scoring attempt already exists; investigate before any retry
+SCORING FAILED kinxgb/core rc=1
+=== score kinxgb/placebo 2026-12-03T00:18:01+04:00: kinxgb_actual_F2L_s0_placebo0,kinxgb_actual_F2L_s0_placebo1,kinxgb_actual_F2L_s0_placebo2,kinxgb_actual_F2L_s0_placebo3,kinxgb_actual_F2L_s0_placebo4,kinxgb_actual_F2L_s0_placebo5,kinxgb_actual_F2L_s0_placebo6,kinxgb_actual_F2L_s0_placebo7,kinxgb_actual_F2L_s0_placebo8,kinxgb_actual_F2L_s0_placebo9
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 232, in <module>
+    main()
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 105, in main
+    reserve_scoring_runs(out, names, a.split)
+  File "/home/abdelmonaim.bounite/f1-project/src/eval/scoring_contract.py", line 62, in reserve_scoring_runs
+    raise ValueError(f"{name}: an output or scoring attempt already exists; investigate before any retry")
+ValueError: kinxgb_actual_F2L_s0_placebo0: an output or scoring attempt already exists; investigate before any retry
+SCORING FAILED kinxgb/placebo rc=1
+=== score kinxgb/ghost 2026-12-03T00:18:15+04:00: kinxgb_actual_F2L_s0_ghost,kinxgb_actual_F2L_s0_subghost,kinxgb_summary_F2L_s0_subghost
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 232, in <module>
+    main()
+  File "/home/abdelmonaim.bounite/f1-project/scripts/score_test.py", line 105, in main
+    reserve_scoring_runs(out, names, a.split)
+  File "/home/abdelmonaim.bounite/f1-project/src/eval/scoring_contract.py", line 62, in reserve_scoring_runs
+    raise ValueError(f"{name}: an output or scoring attempt already exists; investigate before any retry")
+ValueError: kinxgb_actual_F2L_s0_ghost: an output or scoring attempt already exists; investigate before any retry
+SCORING FAILED kinxgb/ghost rc=1
+=== analyze 2026-12-03T00:18:30+04:00
+{
+ "selected_family": "flow",
+ "primary": {
+  "mean_gain": 0.004306708251411042,
+  "rel_gain_pct": 1.5999618671252067,
+  "ci95": [
+   0.0002704999718040909,
+   0.009127470178256247
+  ],
+  "p_two_sided": 0.0671466426678666,
+  "p_one_sided": 0.034098295085245735,
+  "n_windows": 115602,
+  "n_clusters": 24,
+  "battle_clustered_p_two_sided": 4.999750012499375e-05
+ },
+ "refit_placebo_crt": {
+  "kinxgb": {
+   "M": 10,
+   "gain_vs_placebo_mean": -0.0013513772187307472,
+   "rel_gain_pct": -0.38050173585457886,
+   "p_one_sided": 0.9993500324983751,
+   "status": "exploratory"
+  },
+  "stgnn": {
+   "M": 10,
+   "gain_vs_placebo_mean": 0.0051975181784836046,
+   "rel_gain_pct": 1.8418678773261568,
+   "p_one_sided": 0.012049397530123494,
+   "status": "exploratory"
+  },
+  "flow": {
+   "M": 10,
+   "gain_vs_placebo_mean": 0.004649655443346784,
+   "rel_gain_pct": 1.7564422438657534,
+   "p_one_sided": 0.005949702514874256,
+   "status": "exploratory"
+  }
+ }
+}
+ALL DONE 2026-12-03T00:20:22+04:00 rc=0

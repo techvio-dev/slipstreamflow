@@ -195,6 +195,36 @@ inputs. The released export lacks joint variogram arrays, track metadata and con
 their absence is reported, not filled with inferred results. The compact calibration artifact
 now retains the already-fitted held-out temperatures needed to reproduce outcome calibration.
 
+## Where the reported numbers come from
+
+Commands that produce the report's tables and figures. This list covers the simulator
+false-alarm check, the 2026 transfer study and the validity-filter audit; the other owners add
+their rows under [#21](https://github.com/techvio-dev/slipstreamflow/issues/21). Run everything
+from the repository root with the `.venv-hpc` interpreter. None of these commands reads 2025.
+
+| Reported result | Command | Output |
+|---|---|---|
+| Simulator false alarms per family, full training schedule (report Table 2; `PILOT_REPORT.md` §7h–7i context) | `python -m scripts.run_arena_families --reps 20 --families kinxgb,stgnn,flow --n_train 5960 --n_test 2400 --n_val 200 --out OUT` | one JSON per family and replication in `OUT`; the committed aggregate is `artifacts/experiments/arena_families_full_schedule.csv` |
+| Simulator false-alarm figure | `python -m scripts.plot_arena_families` | `artifacts/experiments/arena_families_regimeA.png`, drawn from the CSV above |
+| 2026 windows (20 races, 348,970 windows) | `python -m scripts.ingest_full --events transfer2026 --workers 3`, then `python -m scripts.build_dataset --events transfer2026 --workers 5` | `artifacts/transfer2026/ingestion_transfer2026.json`, `artifacts/transfer2026/dataset_build_transfer2026.json` |
+| 2026 rival-history gain and secondary contrasts (`PILOT_REPORT.md` §7j, T1) | score the 45 runs with `python -m scripts.score_test --data full --split transfer2026 --runs RUNS --quantiles`, then `python -m scripts.analyze_test --data full --split transfer2026` | `artifacts/test_eval/full/analysis_transfer2026.json` |
+| 2026 against 2024: gain change, energy-score ratio, coverage, data quality (§7j, T2 and T3) | score the same 45 runs with `--split val`, then `python -m scripts.analyze_transfer` (add `--exclude-races 2026_Bahrain,2026_Hungarian` for the exploratory version) | the reported files are `artifacts/test_eval/full/transfer2026_summary.json` and `transfer2026_summary_excl.json`; the current script writes a new `transfer2026_summary_ref_val_complete_v1_*.json` and never replaces them |
+| Validity-filter and frozen-future counts per race (report data section) | `python -m scripts.audit_window_quality RACE_ID --dataset full`, with cached sessions and per-race tensors | printed counts; the per-race tables and cause breakdown are in PR #40 and [#20](https://github.com/techvio-dev/slipstreamflow/issues/20) |
+
+Notes:
+- `RUNS` is the 36 core runs (three families, actual and summary, both directions, seeds 0–2)
+  plus the nine seed-0 ghost and subghost runs. Checkpoints and the training split come from the
+  [`full-study-data-checkpoints`](https://github.com/techvio-dev/slipstreamflow/releases/tag/full-study-data-checkpoints)
+  release.
+- The scorer reads the 2026 windows from `dataset/full/transfer2026`. After the build, link it:
+  `ln -s "$F1_CACHE/dataset/transfer2026/transfer2026" "$F1_CACHE/dataset/full/transfer2026"`.
+- Re-scoring 2024 validation with the released checkpoints reproduces the 12 seed-mean energy
+  scores in `artifacts/test_eval/full/val_summary.json` to five decimals. Check this before
+  trusting a new 2026 score.
+- The simulator runs took about 1 hour per SlipstreamFlow replication, 35 minutes per ST-GNN-SSM
+  replication and under 20 minutes per Kin-XGBoost replication on one RTX 5000 Ada. The runner
+  skips replications whose JSON already exists.
+
 ## Demos
 
 ![Pilot forecast of the lap 25 Bottas–Albon overtake at the 2024 Italian GP](artifacts/figures/img/demo_overtake.gif)

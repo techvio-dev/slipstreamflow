@@ -1,0 +1,58 @@
+{
+  "protocol_sha256": "f2420a9756c50381fd6fdbee8f43784a2867cde7c8243672f69f6581dbc07c44",
+  "integrated_code_sha": "3b66296cfbc1ceeb9863fc6e36f12d67c358d9a2",
+  "checkpoint_sha256": "188f8acd5ea67ce4df6100f4a38a26cf394e3ec62ff9f1d9435f6a3657f63409",
+  "run_metadata_sha256": "67f45f8720de2c05134d6f4106bed10fb5d7099759518d384c83509a7e68d388",
+  "sampling": {
+    "seed_role": "model/training seeds",
+    "rng_seed_policy": "batch-start offset within each scored run: 0, 512, ...",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "K": 20,
+    "stride": 4,
+    "batch_size": 512,
+    "flow_nfe": 10,
+    "temperature": "stored validation-selected value for each checkpoint"
+  },
+  "selected_temperature": 1.0,
+  "runtime_test_data": {
+    "status": "runtime_hashes_recorded_after_load",
+    "sha256": {
+      "meta.parquet": "0ccff9d47e25c169a4a63ca6dc6b2e3d688762bd1904cff702a2c45ddf5e96ac",
+      "tensors.npz": "d31388d1a6349ac6e75c88365d621d2f67f7862d5537c9522f7f51d34dfbbd58"
+    },
+    "predeclared_test_hash_match": false
+  },
+  "test_donor_sha256": "b45a79f02e0c122343842da43f5df19043472dda91dc60e3ef3fa3d534be0fc6",
+  "runtime": {
+    "torch": "2.11.0+cu128",
+    "hip": null,
+    "cuda": "12.8",
+    "device": "cuda"
+  },
+  "status": "complete",
+  "run": "flow_actual_F2L_s0_placebo6",
+  "split": "test",
+  "attempt_id": "8cc56d78a3b64d969aa3febe4f154fe9",
+  "started_utc": "2026-12-02T17:04:46.253600+00:00",
+  "schema_version": 1,
+  "rows": {
+    "n_windows": 115270,
+    "row_sha256": "8a630b67bd342006a945690e605edd1f642a48017850774824fd791ed29be5c3"
+  },
+  "outputs": {
+    "scores": {
+      "file": "flow_actual_F2L_s0_placebo6.npz",
+      "sha256": "6cfc32cb1d1db53a90b96ab845e01dcd363cc6c21a2d44b556b3fb44ae380344"
+    },
+    "diagnostics": {
+      "file": "flow_actual_F2L_s0_placebo6_diagnostics.json",
+      "sha256": "bb56889f5ed01a4f94ec6ca17ad2e6c2473055bd7bb6f3dfbf031b2ab6dc2dcf"
+    }
+  },
+  "completed_utc": "2026-12-02T18:43:57.137984+00:00",
+  "tool_authorization_granted": false
+}

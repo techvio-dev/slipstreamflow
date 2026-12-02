@@ -1,0 +1,58 @@
+{
+  "protocol_sha256": "f2420a9756c50381fd6fdbee8f43784a2867cde7c8243672f69f6581dbc07c44",
+  "integrated_code_sha": "3b66296cfbc1ceeb9863fc6e36f12d67c358d9a2",
+  "checkpoint_sha256": "1623a67ad3ea761c85ccda86b5ea20fce84ebfbbb8d2ade79460a76d42a2c4db",
+  "run_metadata_sha256": "21d32177292c5f29cd694a5b58cd4334860a40aa1027f68f0bf2cb92ea716a68",
+  "sampling": {
+    "seed_role": "model/training seeds",
+    "rng_seed_policy": "batch-start offset within each scored run: 0, 512, ...",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "K": 20,
+    "stride": 4,
+    "batch_size": 512,
+    "flow_nfe": 10,
+    "temperature": "stored validation-selected value for each checkpoint"
+  },
+  "selected_temperature": 1.0,
+  "runtime_test_data": {
+    "status": "runtime_hashes_recorded_after_load",
+    "sha256": {
+      "meta.parquet": "0ccff9d47e25c169a4a63ca6dc6b2e3d688762bd1904cff702a2c45ddf5e96ac",
+      "tensors.npz": "d31388d1a6349ac6e75c88365d621d2f67f7862d5537c9522f7f51d34dfbbd58"
+    },
+    "predeclared_test_hash_match": false
+  },
+  "test_donor_sha256": null,
+  "runtime": {
+    "torch": "2.11.0+cu128",
+    "hip": null,
+    "cuda": "12.8",
+    "device": "cuda"
+  },
+  "status": "complete",
+  "run": "kinxgb_summary_L2F_s2",
+  "split": "test",
+  "attempt_id": "1dc897438ae940b69171bb05cd514bd6",
+  "started_utc": "2026-12-02T19:16:57.490979+00:00",
+  "schema_version": 1,
+  "rows": {
+    "n_windows": 115602,
+    "row_sha256": "9c86cde55d8da035f8e4bfc699a27a4ee029ca31719c5239bc855b46383628ad"
+  },
+  "outputs": {
+    "scores": {
+      "file": "kinxgb_summary_L2F_s2.npz",
+      "sha256": "ea6e5f6513c24fb0b728ed825d1d5b310c2d9052e50d551b1c3c8402c14f90cc"
+    },
+    "diagnostics": {
+      "file": "kinxgb_summary_L2F_s2_diagnostics.json",
+      "sha256": "f2144306250ceaa7466149591ada6abd1b09805e4fcaf968eed486c9f5984f38"
+    }
+  },
+  "completed_utc": "2026-12-02T19:40:11.816563+00:00",
+  "tool_authorization_granted": false
+}
