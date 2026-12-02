@@ -8,19 +8,46 @@ It separates technical work from the decisions the team must record in
 
 | Work | Evidence | Remaining action |
 |---|---|---|
-| Full-study training | 78 run summaries on main; published `full-study-data-checkpoints` release | Verify and reuse existing checkpoint bytes |
+| Full-study training | 78 run summaries on main; published `full-study-data-checkpoints` release; required 75 checkpoint hashes verified on CAMD | Reuse existing weights; no new training needed for the selected scope |
 | Generative diagnostics, #6 | 78 validation diagnostic JSONs; report section 7c | Reuse with stated populations; no new validation run needed |
 | NFE / latency and clipping, #7 | `artifacts/nfe_study/full/nfe_study.json`, three seeds, RTX 5000 Ada | Preserve same-device comparison; disclose heavy-tail definition |
-| Evaluation readiness | PR #46; 206 CAMD tests passed and 360 existing validation values reproduced within 9.8e-10 | Integrate after review; complete control/joint exports |
-| Training reproducibility | PR #47; 61 CAMD tests passed on two MI210 GPUs | Integrate for future runs; do not replace frozen checkpoints |
+| Evaluation readiness | PR #46; 306 branch tests; complete 75-run 2024 scoring and integrated tests below | Review for merge; retain the full rehearsal evidence |
+| Training reproducibility | PR #47; all six RNG hardware checks passed on two MI210 GPUs, including in the integrated suite | Integrate for future runs; do not replace frozen checkpoints |
 | 2026 transfer | PR #45; 45 runs, 20 built races, 83,330 windows | Review and integrate under its separate protocol |
 | Graph validation, #13 | Existing direction, prefix, independent-history and ghost-replacement studies | Describe exact architectures; proposed deferral of absent full matrix |
 
-The CAMD test results above verify separate revisions, not the eventual combined branch.
-The previous 36-core-run export does not include donor/ghost scores, joint variograms or
-track metadata. The next compute task is **75-run 2024 scoring from existing weights**.
-It is not new training. Release assets contain train 2018–2023 and validation 2024 only;
-download them on a connected host, verify SHA-256, then transfer to CAMD.
+PRs #46/#47/#48 have been combined on `integration/finalization-verification`. The frozen
+source commit `b554bf69b1373c6a13cc0632502865950f98e2b9` passed **352 tests and 203 subtests
+locally**, with six GPU skips, and **358 tests and 203 subtests on two CAMD MI210 GPUs**,
+with zero skips. Both suites reported three existing PyTorch warnings. The deployed
+`d9b2cc4f95f0f9f9fdd9fb3f308b68a40ea26035` differs only in documentation/manifest content.
+See [code verification](../artifacts/experiments/freeze_code_verification_20261202.json).
+This verifies the combined source; the individual PRs remain unmerged and unsigned.
+
+The **75-run 2024 scoring from existing weights is complete**: 36 core, 30 donor and nine
+ghost/subghost runs. Core predictions cover the exact 112,748 expected windows in 24 races;
+ghost runs cover 94,684, and individual donor runs cover 112,560–112,596. Each family's
+joint donor-comparison cohort has 111,418 windows, excluding 1,330 core rows. The independent
+audit checks donor eligibility against the verified cache; the analyzer records intersections
+and attrition without independently establishing donor eligibility.
+Train 2018–2023, validation 2024 and donor-cache bytes have been
+verified against the candidate's eight input hashes. Assets were transferred through a
+connected host; CAMD does not need GitHub access. The scorer and its numerical dependencies
+are unchanged in the combined source, as recorded in the
+[source comparison](../artifacts/experiments/freeze_scoring_source_equivalence_20261202.json).
+
+The [complete analysis](../artifacts/experiments/freeze_validation_20261202/analysis.json)
+retains all ten secondary tests, controls, ordered quantiles, available joint variograms,
+track subgroups and frozen held-out-race calibration. The
+[score audit](../artifacts/experiments/freeze_validation_20261202/output_audit.json) preserves
+per-run file hashes and exact expected row checks. The report preflight initially mistook
+three Arena rejection-summary objects for scalar p-values; a narrow path-aware fix and
+regressions resolve that format collision without changing scoring or inference.
+See [execution evidence](../artifacts/experiments/freeze_validation_20261202/verification.json)
+and [preflight](../artifacts/experiments/freeze_validation_20261202/preflight.json).
+The evidence directory also preserves the executed audit/input-verification scripts and
+GPU JUnit report. Those script snapshots retain the original CAMD paths and revisions;
+the reusable analysis/preflight entry points are the commands below.
 
 PR #45's historical transfer output adjusts five ES tests, not this plan's ten tests or
 every secondary comparison named in the transfer plan. Preserve and label that historical
@@ -95,14 +122,17 @@ a dataset audit or an authorization mechanism. It does not require weights or GP
 - Use PR #46's protocol path for fixed primary identity, exact core coverage, one
   authoritative ten-test Holm output and reconciled gap endpoints. Any adopted
   frozen-future sensitivity still needs its own implementation and tests.
-- Review and integrate the chosen evaluation, reproducibility and protocol changes, then
-  run `make test` on that exact combined commit. Record local and GPU coverage accurately.
+- Review and merge the chosen evaluation, reproducibility and protocol changes. The combined
+  source has passed `make test` locally and on CAMD; rerun relevant checks if source changes
+  during review or integration.
 - Verify the candidate's populated checkpoint, dataset/donor and integrated-code hashes,
   preprocessing/scales and scoring configuration. `integrated_code_sha` identifies the
   tested `src/` and `scripts/` tree; later documentation/manifest-only commits may follow.
   Recorded input identity is not a signed freeze.
 - Record team adoption and the lead's final commit/tag in #5. Keep the explicit 2025 lock
   until that occurs. #14 coordinates the single scoring pass and its promised diagnostics.
+  Record its scoring hardware/runtime before the pass; the observed ROCm/CUDA differences
+  are not a basis for selecting between test results from different environments.
 - Produce the final report with a source artifact and code revision for every table/figure;
   report all planned results, deviations and unavailable descriptive outputs.
 

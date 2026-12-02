@@ -1,0 +1,42 @@
+{
+  "scope": "Integrated code verification; full 75-run validation results are recorded separately.",
+  "integrated_source_commit": "b554bf69b1373c6a13cc0632502865950f98e2b9",
+  "deployed_commit": "d9b2cc4f95f0f9f9fdd9fb3f308b68a40ea26035",
+  "component_code_commits": {
+    "evaluation": "a1e0a64c4524f3dd999cf02ae432fc16b24e546d",
+    "training_reproducibility": "121d1ada9b75ef3124dabf447df0fcb196cdd334",
+    "protocol_preflight": "916f99f2df8f8966338df80e4a1eff8383dfd36a"
+  },
+  "local_tests": {
+    "passed": 352,
+    "skipped": 6,
+    "subtests_passed": 203,
+    "warnings": 3,
+    "skip_reason": "CUDA/ROCm hardware unavailable locally",
+    "command_template": "OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 PYTHONDONTWRITEBYTECODE=1 make test PYTHON=/path/to/local/venv/bin/python"
+  },
+  "camd_tests": {
+    "job_id": "581406",
+    "passed": 358,
+    "subtests_passed": 203,
+    "junit_tests_including_subtests": 561,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0,
+    "warnings": 3,
+    "warning_category": "Existing PyTorch Transformer nested-tensor warnings",
+    "devices": [
+      "AMD Instinct MI210",
+      "AMD Instinct MI210"
+    ],
+    "torch": "2.7.1+rocm6.3",
+    "hip": "6.3.42131-fa1d09cbd",
+    "junit_sha256": "01e4c6a020b8eef9fcaa1eeab9c6a21de7d03ad2ad772a1d5cb9ad19fac73fb4",
+    "isolated_empty_cache_and_artifacts": true,
+    "junit_artifact": "artifacts/experiments/freeze_validation_20261202/gpu_tests.xml"
+  },
+  "candidate_protocol_sha256": "abd0fc1fb1facc12e989357fdf7910c3b61a3976e8ce017d869f9cd3e90b51c1",
+  "frozen": false,
+  "test_2025_accessed": false,
+  "new_scientific_training_runs": 0
+}

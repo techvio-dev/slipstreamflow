@@ -415,6 +415,52 @@ Two v1 problems were found and fixed first; the 50 affected runs are archived as
   (3 seeds each).
 * **Locked test.** Pending team confirmation of `PREREGISTRATION.md`.
 
+### 2024 finalization rehearsal (2 December 2026)
+
+The selected forecasting-system plan has been rehearsed on all **75 required existing
+checkpoints** on CAMD: 36 core, 30 donor refits and nine ghost/subghost controls. No new
+models were trained and no 2025 data were accessed. Core outputs cover the exact 112,748
+quality-passing, every-fourth windows in 24 validation races. Ghost outputs contain 94,684
+windows; individual donor outputs contain 112,560–112,596. The common donor comparison
+uses 111,418 windows per family, with the 1,330 excluded core rows explicitly recorded.
+See the [complete analysis](artifacts/experiments/freeze_validation_20261202/analysis.json),
+[row/score audit](artifacts/experiments/freeze_validation_20261202/output_audit.json), and
+[execution evidence](artifacts/experiments/freeze_validation_20261202/verification.json).
+
+The fixed Flow F→L primary has mean fair ES gain **0.00648818** (descriptive relative gain
+**2.27364%**), a race-cluster bootstrap 95% interval **[-0.00046913, 0.01548106]**, and
+one-sided race-cluster sign-flip **p=0.06304685**. It does not meet the planned .05 threshold
+in this validation rehearsal. Windows receive equal weight; races are the inference
+clusters. The actual and summary models differ in both history inputs and supervision,
+so this is a forecasting-system comparison, not an isolated interaction effect.
+
+All ten two-sided secondary tests are retained in one Holm family:
+
+| Secondary contrast | Holm-adjusted p |
+|---|---:|
+| Kin-XGBoost F→L ES | 0.597770 |
+| ST-GNN F→L ES | 0.000500 |
+| Kin-XGBoost L→F ES | 0.000500 |
+| ST-GNN L→F ES | 0.173091 |
+| Flow L→F ES | 0.023199 |
+| Kin-XGBoost F→L log loss | 0.000500 |
+| Kin-XGBoost F→L Brier | 0.000500 |
+| Kin-XGBoost L→F log loss | 0.000500 |
+| Kin-XGBoost L→F Brier | 0.000500 |
+| Flow directional asymmetry | 0.633968 |
+
+The significant ST-GNN F→L ES contrast favors summary (mean summary-minus-actual gain
+−0.01335766), so significance alone must not be described as a rival-history benefit.
+These are validation results; confirmatory test scoring remains locked.
+
+This recovery uses ROCm samples with the frozen weights, temperatures, K=20, batch size
+512, stride 4 and Flow NFE=10. The released CUDA core export's Flow F→L relative gain was
+2.33592%, compared with 2.27364% here. Per-run and per-race numerical differences are
+reported descriptively in the audit; no bitwise equality or prespecified numerical
+equivalence threshold is claimed. The old export and historical reports remain intact.
+Available joint variograms, track groups, calibration, Arena and donor/ghost diagnostics
+are descriptive or exploratory as specified in the unsigned finalization plan.
+
 ### 7c. Validation re-scored with the fixed scorer (2024, 23 Nov 2026)
 
 This section preserves the historical exploratory outputs. Its Holm results cover the
