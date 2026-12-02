@@ -85,7 +85,7 @@ TracingInsights (\texttt{tif1}) for 2018--2025, OpenF1 for 2023 onward, and TUMF
 FastF1 itself requires an F1\,TV login since October 2026, so we use the mirror. 171 of 173 races were
 usable; 2018 Bahrain lacks telemetry and 2018 Australia lacks positions.
 
-\paragraph{Measurement audit.} All cars are resampled to the same instants at 4.17\,Hz. Our fused
+\paragraph{Measurement audit.} All cars are resampled to the same instants every 4/15\,s (3.75\,Hz). Our fused
 estimate of the gap between two cars agrees with the official timing loops to 0.036\,s median
 (about 2.7\,m), and 85\% of 289 loop-confirmed passes appear as a single clean sign change of the
 gap (Figure~\ref{fig:gap}). Lateral position turned out to be snapped to a reference line: two cars side
@@ -128,7 +128,10 @@ Misspecified linear forecasters use the rival as a sensor of where the ego is in
 true null in 50--100\% of replications; spliced placebo inputs that a flexible model has never seen in
 training are rejected 100\% of the time. With the full training schedule, ST-GNN-SSM still raises false
 alarms in 16 of 20 non-interacting replications, while Kin-XGBoost and SlipstreamFlow raise none
-(0/20 each; Table~\ref{tab:arena}).
+(0/20 each; Table~\ref{tab:arena}, Figure~\ref{fig:arena}). SlipstreamFlow's result depends on the training budget: with a
+four-epoch schedule it raised 13 of 20, and even the full schedule gives about 3,700 gradient steps in the
+simulator against about 53,000 in the real study. Zero of 20 also does not bound the rate below 10\%
+(the 95\% upper limit is about 17\%).
 
 \paragraph{Controls.} Three controls probe shared context on real races:
 (i) \emph{refit placebos}, where the actual model is retrained ten times with the rival history replaced
@@ -161,15 +164,23 @@ all attribution evidence as exploratory.
   \end{tabular}
 \end{table}
 
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.8\linewidth]{fig/arena_families_regimeA.png}
+  \caption{Simulator with no interaction, full training schedule: gain from rival history in each of 20
+    replications per family. The true gain is zero; filled dots are false alarms (one-sided $p<0.05$).}
+  \label{fig:arena}
+\end{figure}
+
 \section{Models}\label{sec:models}
 
-All three families predict a residual on top of a constant-speed kinematic forecast and are trained from
+All three families predict a residual on top of a kinematic forecast that follows the pace-scaled qualifying speed profile, and are trained from
 scratch on the university GPU cluster. Each has an actual and a summary variant, three seeds and both
 directions: 36 core runs, plus 30 placebo refits and 9 ghost runs.
 
 \paragraph{Kin-XGBoost.} Gradient-boosted trees on hand-built kinematic features and a PCA of the
 residual future, with resampled training errors as the predictive distribution and a direct four-class
-duel-outcome classifier (who leads, and whether the order swaps).
+duel-outcome classifier (no change, overtake completed, gap closed and held, or dropped back).
 
 \paragraph{ST-GNN-SSM.} Each car is a node in a two-node graph with attention messages between
 them; a diagonal linear state-space recurrence (LRU/S4D style) encodes each car's history and rolls
@@ -296,8 +307,10 @@ interaction would predict; these splits are descriptive.
 \section{Transfer to the 2026 regulations}
 
 The 2026 season changed the cars substantially and removed DRS. With its analysis plan committed
-before any 2026 data was downloaded and nothing refitted, all three families' energy scores roughly
-double (ratios 1.9--2.1; the typical race is 1.4--1.5 times worse than 2024), while the SlipstreamFlow
+before any 2026 data was downloaded and nothing refitted, all three families' pooled energy scores roughly
+double (ratios 1.9--2.1). A few races dominate: 5.8\% of 2026 windows fail the validity filter against
+0.19\% in 2024, and two races have broken position data; in an exploratory per-race view the median
+race is 1.3--1.5 times worse than in 2024. The DRS input is zero throughout 2026. The SlipstreamFlow
 F$\to$L system gain is +9.1\% (one-sided $p=0.002$, 20 races). Compared with 2024 the change is not
 statistically detectable (interval $-1.9$ to $+15.0$ points). Across the three seasons the gain is
 +2.3\% (2024 validation), +1.6\% (2025 test) and +9.1\% (2026): consistently positive, with 2025 inside
@@ -306,8 +319,8 @@ the 2024 interval.
 \section{Discussion and limitations}
 
 Our simulator shows that ``seeing the rival helps'' is weak evidence of interaction: shared track
-context and selection produce it on their own, and one of our three model families produces it
-without any interaction. The honest confirmatory claim is therefore about forecasting systems, and
+context and selection produce it on their own, and at least one of our three model families
+produces it without any interaction. The honest confirmatory claim is therefore about forecasting systems, and
 attribution rests on converging exploratory evidence. On 2025 the confirmatory test passes with a
 modest 1.6\% gain. The exploratory evidence points the same way but does not settle it: the donor
 placebo favours the real rival, and the gain concentrates where cars brake close together, yet the ghost
