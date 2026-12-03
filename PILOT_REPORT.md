@@ -933,6 +933,101 @@ python -m scripts.analyze_test --data full --split transfer2026
 python -m scripts.analyze_transfer [--exclude_races 2026_Bahrain,2026_Hungarian]
 ```
 
+### 7k. Offline RL in the corridor game (Track 2B, #23): tiers 1 and 2
+
+Simulator only: no real race data and no 2025 data are used, and no existing module is changed.
+The plan was posted on #23 before any training run. Tier 3, self-play and tournament or
+meta-Nash claims were not attempted (`amendments.md` D17).
+
+**Game** (`src/rl/game.py`). Two cars on the calibrated 2023 Bahrain speed profile, 40 s episodes,
+one decision every 4/15 s. The action is the desired longitudinal acceleration. Each corner has a
+hard speed limit with a hidden grip factor that is redrawn at every corner entry. A car above
+the limit runs wide: it loses speed, traction for 2 s, and at least 10 m. The car behind gets a tow
+on straights and a slightly lower limit in corners. It may pass only inside a braking zone with at
+least 2 m/s of speed advantage, or when the car ahead has run wide. The payoff is zero-sum: metres
+gained on the opponent plus 600 m for finishing ahead. The learner starts behind.
+
+**Two loopholes were found and closed before these results.** Both let a policy that never
+brakes win, because running wide, and then speed clipping at the limit, acted as free braking. The
+first was found with constant-action policies. The second was found when a first tier 1 policy
+scored +640 m and a behaviour trace showed it braking 3% of the time. In the final game a
+full-throttle policy scores −117 m and wins 4% of episodes, and a careful scripted driver runs wide
+0.02 times per episode.
+
+**Early check: failed.** The proposal asks to verify that the best response differs by opponent.
+With 12 scripted attackers (four pace margins, three dive levels) against four defenders and 6,000
+paired episodes each, the same attacker (3% margin, no dive) is best against every defender.
+Game versions in which the best response did differ relied on the second loophole. Within the
+strategies tested, this game rewards pace-and-risk judgement, not opponent-specific play. See
+[the table](artifacts/experiments/arena_rl/best_response_check.json).
+
+**Data and learners** (`src/rl/agents.py`). 10,000 logged episodes (1.5M transitions) from five
+scripted policies with action noise, each against each: cautious, nominal, pusher, diver, erratic.
+- Behaviour cloning: a flow-matching policy on the scalar action (10 Euler steps).
+- Tier 1: of 16 sampled actions, take the one with the highest Q of the behaviour policy.
+- Tier 2: an IQL critic (expectile 0.9), then a one-step policy trained to match the flow's
+  output from the same noise while maximising Q, following Flow Q-Learning (Park, Li & Levine,
+  2025). The distillation weight α is chosen per training seed among 0.1, 0.3, 1 and 3, by payoff
+  against the behaviour pool on separate validation game seeds (70001+j, training rule). The
+  results below use the evaluation seeds (90001+j), so the selection is not made on reported
+  episodes. Validation picks α = 0.3 for four seeds and α = 1 for one; α = 0.1 is clearly worse
+  (106 m against the pool on evaluation), so the optimum is inside the grid.
+
+**Evaluation.** 2,000 paired episodes per match-up, 5 training seeds, 95% t-intervals over seeds.
+"Pool" is the mean over the five behaviour policies as defenders. The reactive defender
+is not in the training data; it raises its corner speed when pressured. It was, however, one of the
+defenders in the early check used while tuning the game (see Limits).
+
+| Attacker | Pool payoff (m) | Reactive defender payoff (m) | Win rate, pool | Runs wide per episode |
+|---|---:|---:|---:|---:|
+| Best scripted (nominal) | 261 | 170 | 35% | 0.4 |
+| Behaviour cloning | 83 | −55 | 22% | 1.4 |
+| Tier 1: rerank, behaviour Q | 167 | 19 | 30% | 3.6 |
+| Tier 2: rerank, IQL Q | 137 | −10 | 28% | 3.7 |
+| Tier 2: one-step, α chosen on validation | 263 | 122 | 41% | 3.4 |
+
+| Paired difference (m, 95% interval) | Pool | Reactive defender |
+|---|---:|---:|
+| Tier 1 − behaviour cloning | +84 (46 to 123) | +73 (36 to 111) |
+| Tier 2 one-step − behaviour cloning | +181 (134 to 228) | +177 (135 to 219) |
+| Tier 1 − best scripted | −94 (−108 to −80) | −152 (−168 to −135) |
+| Tier 2 one-step − best scripted | +2 (−44 to 49) | −48 (−94 to −2) |
+
+Sensitivity to α (evaluation seeds, pool / reactive defender, m): α = 0.1: 106 / −4; α = 0.3: 260 / 120;
+α = 1: 239 / 91; α = 3: 178 / 35. Per-seed validation payoffs and choices are under
+`alpha_selection` in the results file. The rows for the three α values of the first run reproduce
+it on the same GPU type (RTX 5000 Ada; 2,750 s for five seeds).
+
+**Reading.**
+- Both tiers improve on behaviour cloning, and the gain holds against the defender not in the
+  training data and under the unseen pass rule (3.5 m/s in zones, 8 m/s on straights): +87 and +74 m
+  for tier 1, +201 and +195 m for tier 2. By the issue's criterion these gains count.
+- Neither tier beats the best scripted policy. Tier 2 matches it against the pool and is worse
+  against the reactive defender. **Highest tier reached: 2, as an improvement over behaviour
+  cloning only.**
+- Behaviour cloning is weak because it imitates a mixture that includes the erratic driver.
+- How tier 2 wins (trace of seed 0): it lunges into braking zones about 19 m/s faster than the
+  defender, completes a pass in about two thirds of episodes, then runs wide about four times per
+  episode and is often passed back. It covers less distance than the defender, yet against the pool
+  it finishes ahead more often than the best scripted policy (41% against 35%). The pass rule credits a pass even when the attacker cannot
+  hold the corner, so the arena is exploit-bounded, not exploit-free, as the proposal anticipated.
+- Reranking with the IQL critic is worse than with the behaviour critic, and less stable across
+  seeds.
+
+**Limits.** One circuit and one game design; the game settings were tuned by hand over eight
+versions, with the held-out defender among the defenders of the early check; single-step actions,
+not chunks; only the attacker is learned; opponents are scripted, so nothing is claimed about
+learned opponents or equilibria. Three settings differ from the plan posted on #23: the 600 m
+bonus for finishing ahead was added, the zone threshold is 2 m/s (plan: 3), and the unseen rule
+uses 3.5 m/s (plan: 5).
+
+Results: [`arena_rl_results.json`](artifacts/experiments/arena_rl/arena_rl_results.json).
+
+```bash
+python -m scripts.run_arena_rl --stage check --out artifacts/experiments/arena_rl
+python -m scripts.run_arena_rl --stage run --seeds 5 --out artifacts/experiments/arena_rl
+```
+
 ### 7l. Locked 2025 test: the single signed pass (#14, 2–3 December 2026)
 
 This is the confirmatory result. The plan was signed in #5 (`artifacts/freeze/signed_protocol.json`; code `3b66296`) before any 2025 forecast was scored. Every one of the 75 required runs was scored once: 115,602 every-fourth, quality-passing windows in 24 races of 2025. No run was retried, and nothing was reselected on 2025. The family is fixed to SlipstreamFlow by the protocol.
