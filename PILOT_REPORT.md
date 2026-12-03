@@ -413,7 +413,7 @@ Two v1 problems were found and fixed first; the 50 affected runs are archived as
   0.955; base rate 1.106).
 * **Clipping (Takáč).** Clipped SlipstreamFlow 0.275 ± 0.005 against unclipped 0.283 ± 0.006
   (3 seeds each).
-* **Locked test.** Pending team confirmation of `PREREGISTRATION.md`.
+* **Locked test.** Scored once on 2–3 December 2026 under the signed plan; see §7l.
 
 ### 2024 finalization rehearsal (2 December 2026)
 
@@ -1027,6 +1027,51 @@ Results: [`arena_rl_results.json`](artifacts/experiments/arena_rl/arena_rl_resul
 python -m scripts.run_arena_rl --stage check --out artifacts/experiments/arena_rl
 python -m scripts.run_arena_rl --stage run --seeds 5 --out artifacts/experiments/arena_rl
 ```
+
+### 7l. Locked 2025 test: the single signed pass (#14, 2–3 December 2026)
+
+This is the confirmatory result. The plan was signed in #5 (`artifacts/freeze/signed_protocol.json`; code `3b66296`) before any 2025 forecast was scored. Every one of the 75 required runs was scored once: 115,602 every-fourth, quality-passing windows in 24 races of 2025. No run was retried, and nothing was reselected on 2025. The family is fixed to SlipstreamFlow by the protocol.
+
+**Primary: met.** SlipstreamFlow F→L, actual against summary, seeds 0–2:
+
+| Gain ES(summary) − ES(actual) | Relative | Race-cluster 95% CI | One-sided p (sign flip, 24 races) |
+|---:|---:|---:|---:|
+| 0.004307 | **+1.60%** | [0.00027, 0.00913] | **0.034** |
+
+Seed-mean ES: actual 0.2649, summary 0.2692. The two-sided p is 0.067; the plan's test is one-sided. As before, this compares two forecasting systems. Rival history and joint supervision change together, so the result is not an attribution to interaction alone.
+
+**Ten secondaries (two-sided, Holm-adjusted together):**
+
+| Hypothesis | Result | Holm p |
+|---|---|---:|
+| ST-GNN-SSM F→L ES | −6.75%, **favours summary** | 0.0005 |
+| Kin-XGBoost F→L outcome log loss | 0.9209 against 0.9433, favours actual | 0.0005 |
+| Kin-XGBoost F→L outcome Brier | 0.5417 against 0.5545, favours actual | 0.0005 |
+| Kin-XGBoost L→F outcome log loss | 0.9202 against 0.9385, favours actual | 0.0005 |
+| Kin-XGBoost L→F outcome Brier | 0.5420 against 0.5527, favours actual | 0.0005 |
+| Kin-XGBoost L→F ES | +1.22%, favours actual | 0.009 |
+| ST-GNN-SSM L→F ES | −3.92%, **favours summary** | 0.030 |
+| Kin-XGBoost F→L ES | −0.19% | 0.39 |
+| SlipstreamFlow L→F ES | +0.52% | 0.66 |
+| SlipstreamFlow direction asymmetry (F→L minus L→F gain) | +0.0030, CI [−0.0018, 0.0090] | 0.66 |
+
+Seed-mean ES (F→L / L→F): ST-GNN-SSM actual 0.2867 / 0.2794 and summary 0.2685 / 0.2688; Kin-XGBoost actual 0.3599 / 0.3522 and summary 0.3592 / 0.3566; SlipstreamFlow L→F actual 0.2599 and summary 0.2613.
+
+**Calibration (frozen 2024 parameters, equal-race means).** SlipstreamFlow actual F→L coverage of the 10–90% interval rises from 0.566 to 0.722, against a finite-sample benchmark of 0.724, and its outcome log loss falls from 1.022 to 0.972. ST-GNN-SSM (0.704 → 0.707) and Kin-XGBoost (0.698 → 0.699) were already near the benchmark.
+
+**Exploratory (no confirmatory claim).**
+- Refit placebo (seed 0 actual against the mean of ten matched-donor refits): SlipstreamFlow +1.76% (p 0.006), ST-GNN-SSM +1.84% (p 0.012), Kin-XGBoost −0.38%. The p-values do not account for refit-seed variability and are anti-conservative (see §7c).
+- Ghost car (100,538 windows): SlipstreamFlow rival +0.51% and ghost −0.23% (difference p 0.77); Kin-XGBoost rival −0.03% and ghost +1.33%; ST-GNN-SSM rival −4.88% and **ghost −24.1%**. The ghost-car degradation in ST-GNN-SSM seen on 2024 (#10) is larger on 2025.
+- Signatures, SlipstreamFlow F→L: +2.54% with a braking zone ahead (46,297 windows) against +0.94% without; +4.04% at gaps under 0.3 s, +1.34% at 0.3–0.6 s and +1.27% at 0.6–1.0 s. These are descriptive only.
+
+**Across years (SlipstreamFlow F→L primary).** 2024 validation rehearsal: +2.27%, p 0.063. **2025 test: +1.60%, p 0.034.** 2026 transfer (§7j, new regulations): +9.1%, p 0.002. The 2025 gain is smaller than the 2024 validation estimate and well inside its interval.
+
+**How the pass ran, including deviations.** Job 347754 ran on one RTX 5000 Ada (torch 2.11.0+cu128) from commit `17a5c83`. The test donors were rebuilt with the frozen matcher and are bit-identical to the cache.
+1. Kin-XGBoost (25 runs) was scored in a second process on the same GPU and environment to save time. The batch script's own Kin-XGBoost steps then correctly refused those runs as already claimed.
+2. Two extra ST-GNN-SSM scorers were stopped during data loading, because job memory reached 92.5 of 96 GB. No run was scored by them. Their 25 claims are archived in `artifacts/freeze/test2025_recovery_stgnn_claims.json`.
+3. For capacity, the 13 exploratory ST-GNN-SSM placebo, ghost and subghost runs were scored on CAMD (MI210, torch 2.7.1+rocm6.3; #56). This was decided before any ST-GNN-SSM test score existed. The 12 core ST-GNN-SSM runs, which feed confirmatory secondaries, stayed on the signed environment. The import is recorded in `artifacts/freeze/test2025_camd_import.json`. The ST-GNN-SSM placebo and ghost comparisons therefore mix CUDA and ROCm outputs. The rehearsal measured that difference at about 0.06 percentage points of gain on the Flow primary (§7b).
+
+Every receipt carries the same code SHA, protocol hash, sampling settings and 2025 test-data hashes, and the analysis verified all 75 before writing. Results: [`analysis_test_signed.json`](artifacts/test_eval/full/analysis_test_signed.json). Receipts and diagnostics: `artifacts/test_eval/full/test/`. Logs: `artifacts/test_eval/full/test2025_logs/`. Per-window score files are not committed.
 
 ## 8. Reproduce
 

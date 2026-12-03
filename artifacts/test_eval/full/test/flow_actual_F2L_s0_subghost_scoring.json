@@ -1,0 +1,58 @@
+{
+  "protocol_sha256": "f2420a9756c50381fd6fdbee8f43784a2867cde7c8243672f69f6581dbc07c44",
+  "integrated_code_sha": "3b66296cfbc1ceeb9863fc6e36f12d67c358d9a2",
+  "checkpoint_sha256": "2d4062f4480532557e30bb16473599d9e7094972b66a50fbb845eca0812f5285",
+  "run_metadata_sha256": "ca8e11fb6d2f38bd3857d02ccc912bd022aa63dd170f8e96c5ae5354bb9daa1f",
+  "sampling": {
+    "seed_role": "model/training seeds",
+    "rng_seed_policy": "batch-start offset within each scored run: 0, 512, ...",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "K": 20,
+    "stride": 4,
+    "batch_size": 512,
+    "flow_nfe": 10,
+    "temperature": "stored validation-selected value for each checkpoint"
+  },
+  "selected_temperature": 1.0,
+  "runtime_test_data": {
+    "status": "runtime_hashes_recorded_after_load",
+    "sha256": {
+      "meta.parquet": "0ccff9d47e25c169a4a63ca6dc6b2e3d688762bd1904cff702a2c45ddf5e96ac",
+      "tensors.npz": "d31388d1a6349ac6e75c88365d621d2f67f7862d5537c9522f7f51d34dfbbd58"
+    },
+    "predeclared_test_hash_match": false
+  },
+  "test_donor_sha256": null,
+  "runtime": {
+    "torch": "2.11.0+cu128",
+    "hip": null,
+    "cuda": "12.8",
+    "device": "cuda"
+  },
+  "status": "complete",
+  "run": "flow_actual_F2L_s0_subghost",
+  "split": "test",
+  "attempt_id": "6fb6ab91bbec4e6b88de59e8285ed930",
+  "started_utc": "2026-12-02T19:27:11.326814+00:00",
+  "schema_version": 1,
+  "rows": {
+    "n_windows": 100538,
+    "row_sha256": "0e32e92e434e64f43009139a41fa0e6be7a6d9037219d179cded13b67cea5a1c"
+  },
+  "outputs": {
+    "scores": {
+      "file": "flow_actual_F2L_s0_subghost.npz",
+      "sha256": "5afa6a72691009275d028de8886ebce9cd707952d546c0c0bc339cc7e978cc10"
+    },
+    "diagnostics": {
+      "file": "flow_actual_F2L_s0_subghost_diagnostics.json",
+      "sha256": "0d523a91639ef0dad187a83b8fb95038588bb310a471823372c1e63961be7d6e"
+    }
+  },
+  "completed_utc": "2026-12-02T19:53:54.166409+00:00",
+  "tool_authorization_granted": false
+}
