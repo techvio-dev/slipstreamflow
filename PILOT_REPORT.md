@@ -967,40 +967,49 @@ scripted policies with action noise, each against each: cautious, nominal, pushe
 - Tier 1: of 16 sampled actions, take the one with the highest Q of the behaviour policy.
 - Tier 2: an IQL critic (expectile 0.9), then a one-step policy trained to match the flow's
   output from the same noise while maximising Q, following Flow Q-Learning (Park, Li & Levine,
-  2025). The distillation weight α was chosen among 0.3, 1 and 3 by payoff against the behaviour
-  pool only; 0.3, the smallest value tried, was best.
+  2025). The distillation weight α is chosen per training seed among 0.1, 0.3, 1 and 3, by payoff
+  against the behaviour pool on separate validation game seeds (70001+j, training rule). The
+  results below use the evaluation seeds (90001+j), so the selection is not made on reported
+  episodes. Validation picks α = 0.3 for four seeds and α = 1 for one; α = 0.1 is clearly worse
+  (106 m against the pool on evaluation), so the optimum is inside the grid.
 
 **Evaluation.** 2,000 paired episodes per match-up, 5 training seeds, 95% t-intervals over seeds.
-"Pool" is the mean over the five behaviour policies as defenders. The held-out reactive defender
-is not in the data; it raises its corner speed when pressured.
+"Pool" is the mean over the five behaviour policies as defenders. The reactive defender
+is not in the training data; it raises its corner speed when pressured. It was, however, one of the
+defenders in the early check used while tuning the game (see Limits).
 
-| Attacker | Pool payoff (m) | Held-out payoff (m) | Win rate, pool | Runs wide per episode |
+| Attacker | Pool payoff (m) | Reactive defender payoff (m) | Win rate, pool | Runs wide per episode |
 |---|---:|---:|---:|---:|
 | Best scripted (nominal) | 261 | 170 | 35% | 0.4 |
 | Behaviour cloning | 83 | −55 | 22% | 1.4 |
 | Tier 1: rerank, behaviour Q | 167 | 19 | 30% | 3.6 |
 | Tier 2: rerank, IQL Q | 137 | −10 | 28% | 3.7 |
-| Tier 2: one-step, α = 0.3 | 260 | 121 | 40% | 3.7 |
+| Tier 2: one-step, α chosen on validation | 263 | 122 | 41% | 3.4 |
 
-| Paired difference (m, 95% interval) | Pool | Held-out defender |
+| Paired difference (m, 95% interval) | Pool | Reactive defender |
 |---|---:|---:|
 | Tier 1 − behaviour cloning | +84 (46 to 123) | +73 (36 to 111) |
-| Tier 2 one-step − behaviour cloning | +177 (129 to 226) | +175 (133 to 218) |
+| Tier 2 one-step − behaviour cloning | +181 (134 to 228) | +177 (135 to 219) |
 | Tier 1 − best scripted | −94 (−108 to −80) | −152 (−168 to −135) |
-| Tier 2 one-step − best scripted | −1 (−53 to 51) | −50 (−98 to −1) |
+| Tier 2 one-step − best scripted | +2 (−44 to 49) | −48 (−94 to −2) |
+
+Sensitivity to α (evaluation seeds, pool / reactive defender, m): α = 0.1: 106 / −4; α = 0.3: 260 / 120;
+α = 1: 239 / 91; α = 3: 178 / 35. Per-seed validation payoffs and choices are under
+`alpha_selection` in the results file. The rows for the three α values of the first run reproduce
+it on the same GPU type (RTX 5000 Ada; 2,750 s for five seeds).
 
 **Reading.**
-- Both tiers improve on behaviour cloning, and the gain holds against the held-out defender and
-  under the unseen pass rule (3.5 m/s in zones, 8 m/s on straights): +87 and +74 m for tier 1, +200
-  and +196 m for tier 2. By the issue's criterion these gains count.
+- Both tiers improve on behaviour cloning, and the gain holds against the defender not in the
+  training data and under the unseen pass rule (3.5 m/s in zones, 8 m/s on straights): +87 and +74 m
+  for tier 1, +201 and +195 m for tier 2. By the issue's criterion these gains count.
 - Neither tier beats the best scripted policy. Tier 2 matches it against the pool and is worse
-  against the held-out defender. **Highest tier reached: 2, as an improvement over behaviour
+  against the reactive defender. **Highest tier reached: 2, as an improvement over behaviour
   cloning only.**
 - Behaviour cloning is weak because it imitates a mixture that includes the erratic driver.
 - How tier 2 wins (trace of seed 0): it lunges into braking zones about 19 m/s faster than the
   defender, completes a pass in about two thirds of episodes, then runs wide about four times per
   episode and is often passed back. It covers less distance than the defender, yet against the pool
-  it finishes ahead more often than the best scripted policy (40% against 35%). The pass rule credits a pass even when the attacker cannot
+  it finishes ahead more often than the best scripted policy (41% against 35%). The pass rule credits a pass even when the attacker cannot
   hold the corner, so the arena is exploit-bounded, not exploit-free, as the proposal anticipated.
 - Reranking with the IQL critic is worse than with the behaviour critic, and less stable across
   seeds.
