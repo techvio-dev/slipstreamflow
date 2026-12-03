@@ -405,6 +405,18 @@ statistically detectable (interval $-1.9$ to $+15.0$ points). Across the three s
 +2.3\% (2024 validation), +1.6\% (2025 test) and +9.1\% (2026): consistently positive, with 2025 inside
 the 2024 interval.
 
+\paragraph{Extension: offline reinforcement learning in the simulator.} As an exploratory extension, we
+built a two-car braking-and-gap game on the calibrated Bahrain speed profile, logged 10,000 episodes from
+five scripted drivers and trained the attacker offline. The policy chooses among flow-sampled actions with
+a learned value function (tier 1) or is distilled from the flow with an IQL critic (tier 2); the
+distillation weight is chosen on separate validation episodes. Over five seeds and 2,000 paired episodes
+per match-up, tier 2 gains 181\,m per 40\,s episode over behaviour cloning (95\% interval 134--228),
+including against a defender and a pass rule absent from the training data. It only matches the best
+scripted driver ($+2$\,m, $-44$ to $+49$), however, and is worse against the reactive defender
+($-48$\,m). It wins partly by exploiting a lenient pass rule. An early check also failed: the best scripted
+attacker was the same against every defender, so the game rewards pace-and-risk judgement rather than
+opponent-specific play.
+
 \section{Discussion and limitations}
 
 Our simulator shows that ``seeing the rival helps'' is weak evidence of interaction: shared track
@@ -438,7 +450,8 @@ conditioning experiments; evaluation integrity, reproducibility and implementati
 frozen analysis protocol; full 2024 rehearsal and 13 exploratory 2025 scoring runs; paper plan
 and interactive demos.
 \textbf{Mohamed Hamdan Abdelhalim Farag Farrag}: Kin-XGBoost, simulator false-alarm checks, validity
-filter investigation and the 2026 transfer study.
+filter investigation, the 2026 transfer study, and the offline reinforcement-learning
+extension.
 
 \begin{thebibliography}{9}\small
 \bibitem{makansi} O.~Makansi et al. You mostly walk alone: Analyzing feature attribution in trajectory
