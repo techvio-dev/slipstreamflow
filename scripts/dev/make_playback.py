@@ -26,7 +26,7 @@ from src.models.train_nn import Prep
 
 MODELS = [("flow", "actual"), ("stgnn", "actual"), ("kinxgb", "actual"), ("flow", "summary")]
 SPAN_S = 75.0     # seconds of racing exported per race
-K = 20
+K = 100   # more samples than scoring (20) so the displayed median is steadier
 
 
 def frozen_future(D: dict) -> np.ndarray:
@@ -156,6 +156,15 @@ def main():
                     q = np.percentile(ego[j], [10, 50, 90], axis=0) + base
                     per_car[G["drivers"][ego_car[j]]][j] = np.round(q, 1).tolist()
             out["forecasts"][key] = per_car
+        # physics baseline: the constant-pace kinematic extrapolation every model receives as input
+        per_car = {G["drivers"][i]: [None] * len(idx) for i in pair}
+        for direction in ("F2L", "L2F"):
+            V = make_view(D, direction)
+            ego_car = foll if direction == "F2L" else lead
+            for j, i in enumerate(idx):
+                kin = np.round(float(G["S"][ego_car[j], k0[j]]) + V.ctx[i, -H:].astype(float), 1).tolist()
+                per_car[G["drivers"][ego_car[j]]][j] = [kin, kin, kin]
+        out["forecasts"]["kinematic"] = per_car
         res = CACHE / "sessions" / f"{race}_R" / "results.parquet"
         colours = {}
         if res.exists():

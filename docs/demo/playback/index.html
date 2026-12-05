@@ -13,7 +13,7 @@
    COLOUR and TYPE: asphalt black, F1 red accent, one colour per forecaster; Titillium Web.
    LAYOUT: controls strip, the playback (panels or 3D) filling the screen, live gap chart, notes. */
 :root{color-scheme:dark;--bg:#0e0e12;--panel:#17171d;--line:#2a2a33;--ink:#f2f2f4;--dim:#9a9aa6;--red:#e10600;
---flow:#ff3d8b;--stgnn:#2ec5ff;--kinxgb:#ffb21e;--flowsum:#b49cff}
+--flow:#ff3d8b;--stgnn:#2ec5ff;--kinxgb:#ffb21e;--flowsum:#b49cff;--kin:#c9c9c9}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
 header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:end;padding:18px max(3vw,14px) 10px;border-bottom:3px solid var(--red)}
@@ -40,9 +40,17 @@ main{padding:12px max(3vw,14px) 24px}
 #v3{position:relative;height:min(74vh,760px);background:#000;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 #v3 canvas{display:block;width:100%;height:100%}
 .lab{position:absolute;transform:translate(-50%,-100%);font:700 13px "Titillium Web";padding:1px 7px;background:rgba(10,10,14,.8);border-bottom:2px solid var(--c);white-space:nowrap;pointer-events:none}
-.hud{position:absolute;left:12px;top:12px;display:grid;gap:5px}
-.hud div{background:rgba(10,10,14,.85);border-left:5px solid var(--c);padding:3px 12px;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.hud b{font-weight:900}
+.gtag{position:absolute;transform:translate(-50%,-100%);font:700 12px "Titillium Web";padding:0 6px;color:#0b0b0e;background:var(--c);border-radius:3px;white-space:nowrap;pointer-events:none;opacity:.92}
+.hud{position:absolute;left:12px;bottom:12px;top:auto;display:grid;gap:8px;width:min(520px,calc(100% - 24px))}
+.strip{background:rgba(10,10,14,.86);padding:6px 10px 8px;border-radius:4px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;border-left:5px solid var(--c);padding-left:8px;font-size:14px}.sh span{color:var(--dim);font-size:13px}
+.ruler{position:relative;height:30px;margin-top:2px;background:linear-gradient(90deg,transparent 4%,rgba(255,255,255,.18) 4%,rgba(255,255,255,.18) 96%,transparent 96%) 0 14px/100% 2px no-repeat}
+.ruler .zero{position:absolute;left:50%;top:4px;width:3px;height:22px;margin-left:-1px;background:#fff}
+.ruler .tk{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #0b0b0e;opacity:.95}
+.ruler .tk.out{border-radius:2px}
+.chips2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-variant-numeric:tabular-nums}.chips2 span{color:var(--c);white-space:nowrap}.chips2 i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}.chips2 b{color:#fff}
+.ruler .end{position:absolute;top:-4px;font-size:12px;color:var(--dim)}.ruler .l{left:0}.ruler .r{right:0}
+
 .tower{position:absolute;right:12px;top:12px;background:rgba(10,10,14,.85);font-size:14px;font-variant-numeric:tabular-nums;min-width:150px}
 .tower div{display:flex;justify-content:space-between;gap:12px;padding:2px 10px;border-left:4px solid var(--c)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -54,6 +62,7 @@ main{padding:12px max(3vw,14px) 24px}
 .notes h2{color:var(--ink);font-size:20px;margin:18px 0 4px}
 .notes li{margin:3px 0}
 #load{padding:40px;color:var(--dim)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:640px;width:100%;background:var(--panel)}th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-weight:600;font-size:14px}td.best{color:#7dff9a;font-weight:700}
 .hide{display:none!important}
 @media(max-width:600px){header p{font-size:14px}.pn{aspect-ratio:4/3}#v3{height:62vh}.tower{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
@@ -63,7 +72,7 @@ main{padding:12px max(3vw,14px) 24px}
 <header>
   <div>
     <h1>Real duels, raced against four forecasters' ghosts</h1>
-    <p>Each translucent car is where a model said the real car would be, made that many seconds earlier. The closer the ghost sits to the car, the better the forecast. Qatar 2026 was never seen by any model or analysis.</p>
+    <p>Each translucent ghost drives the path a model predicted at the moment its forecast was issued; then a fresh forecast starts again from the real car. The further the ghost drifts from its car, the worse the forecast. The grey ghost is plain physics: the qualifying-lap speed profile at the car's recent pace. Qatar 2026 was never seen by any model or analysis.</p>
   </div>
 </header>
 <div class="bar">
@@ -77,11 +86,13 @@ main{padding:12px max(3vw,14px) 24px}
   <button id="play">Play</button>
   <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Playback position">
   <span class="clock" id="clock">0.0 s</span>
-  <span class="lbl">Ghost made</span>
-  <div class="seg" id="hz" role="group" aria-label="Ghost horizon">
-    <button data-h="8" aria-pressed="false">2 s</button><button data-h="15" aria-pressed="true">4 s</button><button data-h="30" aria-pressed="false">8 s</button>
+  <div class="seg" id="gm" role="group" aria-label="Ghost mode">
+    <button data-g="replay" aria-pressed="true">Ghost runs one forecast</button><button data-g="rolling" aria-pressed="false">Rolling forecast</button>
   </div>
-  <span class="lbl">earlier</span>
+  <span class="lbl" id="hzl">new forecast every</span>
+  <div class="seg" id="hz" role="group" aria-label="Ghost horizon">
+    <button data-h="8" aria-pressed="false">2 s</button><button data-h="15" aria-pressed="false">4 s</button><button data-h="30" aria-pressed="true">8 s</button>
+  </div>
   <div class="seg" id="spd" role="group" aria-label="Speed">
     <button data-s="0.5" aria-pressed="false">½×</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button>
   </div>
@@ -99,12 +110,17 @@ main{padding:12px max(3vw,14px) 24px}
     <div id="v3"><div class="hud" id="hud"></div><div class="tower" id="tower"></div></div>
   </div>
   <div class="fig" id="gapfig" aria-label="Gap between the two duellists, real and forecast"><svg id="gapsvg"></svg></div>
+  <h2 style="margin:28px 0 4px;font-size:24px">How accurate are the ghosts?</h2>
+  <p id="verdict" style="margin:0 0 10px;color:var(--dim);max-width:75ch"></p>
+  <div class="scroll"><table id="score"></table></div>
 </main>
 <section class="notes">
   <h2>What you are watching</h2>
   <ul>
     <li><b>Real cars</b> are the actual 2024 or 2026 telemetry, replayed on each circuit's reference line. Team colours come from the official results.</li>
-    <li><b>Ghost cars</b>: at every moment, each frozen seed-0 model forecasts the next 8 s of both duellists from the previous 4 s (20 samples; the ghost is the median, and the faint bar at the ghost marks its 10–90% range). The ghost shown is the forecast made 2, 4 or 8 s earlier for this moment. Each car uses the model trained for its role (follower or leader).</li>
+    <li><b>Ghost cars</b>: every 0.27 s, each frozen seed-0 model forecasts the next 8 s of both duellists from the previous 4 s (100 samples; the ghost is the median, and the faint bar beside the ghost in the 2D view marks its 10–90% range). Each car uses the model trained for its role (follower or leader).</li>
+    <li><b>Ghost runs one forecast</b> (default) replays a single forecast smoothly for 2, 4 or 8 s, like a broadcast ghost car, then restarts at the real car with a new forecast. <b>Rolling forecast</b> shows, at each moment, the forecast made 2, 4 or 8 s earlier; because a different forecast is used every frame, that ghost looks jittery even when each forecast is reasonable.</li>
+    <li><b>Physics baseline</b> drives each car along the circuit's qualifying-lap speed profile, scaled to its recent pace, with braking and traction limits; it is the starting point every model is given, so the distance between the grey ghost and the coloured ones is what the models learned.</li>
     <li><b>SlipstreamFlow without rival</b> is the same model trained without the rival's trajectory: the study's summary contrast.</li>
     <li><b>The 2024 races</b> come from the validation season, which the team used to choose models, so they flatter the models. <b>Qatar 2026</b> (29 November) was downloaded for this replay only; no model, threshold or analysis has touched it. 2026 cars run without DRS under new rules.</li>
     <li><b>Lateral positions are illustrative.</b> The models forecast progress along the track only; cars are spread across the track when side by side so both are visible. Elevation in the 3D view comes from qualifying telemetry.</li>
@@ -116,10 +132,10 @@ main{padding:12px max(3vw,14px) 24px}
 <script>
 {
 const RACES=[["2026_Qatar","Lusail 2026 · unseen race"],["2024_Italian","Monza 2024"],["2024_Belgian","Spa-Francorchamps 2024"],["2024_Japanese","Suzuka 2024"]];
-const MODELS=[["flow_actual","SlipstreamFlow","--flow"],["stgnn_actual","ST-GNN-SSM","--stgnn"],["kinxgb_actual","Kin-XGBoost","--kinxgb"],["flow_summary","SlipstreamFlow, no rival","--flowsum"]];
+const MODELS=[["flow_actual","SlipstreamFlow","--flow"],["stgnn_actual","ST-GNN-SSM","--stgnn"],["kinxgb_actual","Kin-XGBoost","--kinxgb"],["flow_summary","SlipstreamFlow, no rival","--flowsum"],["kinematic","Physics baseline","--kin"]];
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const MC=Object.fromEntries(MODELS.map(m=>[m[0],css(m[2])]));
-const st={mode:"grid",race:RACES[0][0],model:"flow_actual",h:15,speed:1,playing:false,tau:0,cam:"chase",show:new Set(["flow_actual","stgnn_actual","kinxgb_actual"])};
+const st={mode:"grid",race:RACES[0][0],model:"flow_actual",h:30,gm:"replay",speed:1,playing:false,tau:0,cam:"chase",show:new Set(["flow_actual","stgnn_actual","kinxgb_actual","kinematic"])};
 const DATA={};const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -139,15 +155,18 @@ function at(d,S){ // progress (m) -> {x,y,z,hx,hy}
   return {x:g.x[lo]+dx*f,y:g.y[lo]+dy*f,z:g.z[lo]+(g.z[j]-g.z[lo])*f,hx:dx/n,hy:dy/n};
 }
 function realS(d,c,fr){const a=d.S[c];const i=Math.floor(fr),f=fr-i;const u=a[i],v=a[Math.min(i+1,d.F-1)];if(u==null)return null;if(v==null)return u;return u+(v-u)*f}
-function ghostAt(d,m,c,k){ // forecast made h frames before frame k (integer)
-  const fc=d.forecasts[m]&&d.forecasts[m][c];if(!fc)return null;
-  for(const dh of [0,1,-1,2,-2,3,-3]){const h=st.h+dh;if(h<1||h>d.H)continue;const j=d.anc.get(k-h);if(j!=null&&fc[j])return {p10:fc[j][0][h-1],p50:fc[j][1][h-1],p90:fc[j][2][h-1]}}
+function fcAt(d,m,c,a,k){const fc=d.forecasts[m]&&d.forecasts[m][c];const j=d.anc.get(a),h=k-a;if(j==null||!fc||!fc[j]||h<1||h>d.H)return null;return {p10:fc[j][0][h-1],p50:fc[j][1][h-1],p90:fc[j][2][h-1]}}
+function ghostAt(d,m,c,k){
+  if(st.gm==="replay"){ // one forecast runs for the whole period, then a fresh one starts at the car
+    const A0=d.anchors[0],P=st.h;let a=A0+Math.floor((k-1-A0)/P)*P;
+    for(let back=0;back<4;back++){const g=fcAt(d,m,c,a-back,k);if(g)return g}return null}
+  for(const dh of [0,1,-1,2,-2,3,-3]){const g=fcAt(d,m,c,k-(st.h+dh),k);if(g)return g}
   return null;
 }
 function ghostS(d,m,c,fr){const i=Math.floor(fr),f=fr-i;const a=ghostAt(d,m,c,i),b=ghostAt(d,m,c,i+1);if(!a)return b;if(!b)return a;return {p10:a.p10+(b.p10-a.p10)*f,p50:a.p50+(b.p50-a.p50)*f,p90:a.p90+(b.p90-a.p90)*f}}
 function lane(d,c,fr){const k=d.pair.indexOf(c);if(k<0)return 0;const g=Math.abs((realS(d,d.pair[0],fr)??0)-(realS(d,d.pair[1],fr)??0));const p=Math.max(0,Math.min(1,1-(g-8)/30));return (k?1:-1)*2.6*p}
-const frames=d=>d.F-1;const dur=()=>Math.max(...(st.mode==="circuits"?Object.values(DATA):[DATA[st.race]]).map(d=>(d.F-1-d.anchors[0]-st.h)*d.dt));
-const frameOf=d=>Math.min(st.tau/d.dt+d.anchors[0]+st.h,frames(d));
+const frames=d=>d.F-1;const dur=()=>Math.max(...(st.mode==="circuits"?Object.values(DATA):[DATA[st.race]]).map(d=>(d.F-1-d.anchors[0]-off())*d.dt));
+const off=()=>st.gm==="replay"?1:st.h;const frameOf=d=>Math.min(st.tau/d.dt+d.anchors[0]+off(),frames(d));
 
 /* ---------- 2D panels ---------- */
 function drawPanel(cv,d,m){
@@ -176,8 +195,8 @@ function drawPanel(cv,d,m){
   x.font="700 13px Titillium Web";labels.forEach(([c,[X,Y]])=>{const q=T.transformPoint(new DOMPoint(X,Y));const px=q.x/r,py=q.y/r;
     x.fillStyle="rgba(10,10,14,.85)";x.fillRect(px+14,py-10,36,19);x.fillStyle=d.colour(c);x.fillRect(px+14,py-10,3,19);x.fillStyle="#fff";x.fillText(c,px+20,py+4)});
 }
-const MAE={};function mae(d,m){const key=d.race_id+m+st.h;if(MAE[key]==null){let s=0,n=0;for(let k=0;k<d.F;k++)for(const c of d.pair){const g=ghostAt(d,m,c,k),r=d.S[c][k];if(g&&r!=null){s+=Math.abs(g.p50-r);n++}}MAE[key]=n?s/n:NaN}return MAE[key]}
-function errText(d,m){const fr=frameOf(d);return `<span style="color:var(--dim)">replay average ${mae(d,m).toFixed(1)} m</span><br>`+d.pair.map(c=>{const gs=ghostS(d,m,c,fr),s=realS(d,c,fr);if(!gs||s==null)return `${esc(c)} —`;const e=gs.p50-s;return `${esc(c)} ghost ${e>=0?"+":"−"}${Math.abs(e).toFixed(1)} m`}).join("<br>")}
+const SC={};function score(d,m,h){const key=d.race_id+m+h;if(SC[key]==null){let s=0,b=0,n=0;for(const c of d.pair)d.anchors.forEach((a,j)=>{const f=d.forecasts[m][c][j],r=d.S[c][a+h];if(f&&r!=null){const e=f[1][h-1]-r;s+=Math.abs(e);b+=e;n++}});SC[key]={mae:n?s/n:NaN,bias:n?b/n:NaN,n}}return SC[key]}
+function errText(d,m){const fr=frameOf(d);return `<span style="color:var(--dim)">typical miss at 4 s: ${score(d,m,15).mae.toFixed(1)} m</span><br>`+d.pair.map(c=>{const gs=ghostS(d,m,c,fr),s=realS(d,c,fr);if(!gs||s==null)return `${esc(c)} —`;const e=gs.p50-s;return `${esc(c)} ghost ${e>=0?"+":"−"}${Math.abs(e).toFixed(1)} m`}).join("<br>")}
 function buildGrid(){
   const G=$("#grid");const items=st.mode==="grid"?MODELS.map(m=>[st.race,m[0]]):RACES.map(r=>[r[0],st.model]);
   G.innerHTML=items.map(([r,m],i)=>{const name=st.mode==="grid"?MODELS.find(z=>z[0]===m)[1]:RACES.find(z=>z[0]===r)[1];
@@ -209,59 +228,131 @@ function drawGap(){
 
 /* ---------- 3D ---------- */
 let R3=null;
+const TAG={flow_actual:"FLOW",stgnn_actual:"GNN",kinxgb_actual:"XGB",flow_summary:"FLOW·NR",kinematic:"PHYS"};
+const SKY={"2026_Qatar":{top:"#050b1e",bot:"#27314f",fog:0x141a2e,ground:0x6b5a3e,run:0x8c7650,night:true},
+  "2024_Italian":{top:"#3d7cc9",bot:"#cfe2f3",fog:0xbcd3e6,ground:0x3f6b34,run:0x4b7b3c},
+  "2024_Belgian":{top:"#5f7f9f",bot:"#d5dde4",fog:0xc4ccd3,ground:0x35602e,run:0x40703a},
+  "2024_Japanese":{top:"#4a86c8",bot:"#dbe8f2",fog:0xc8d8e6,ground:0x3c6a33,run:0x4a7a3e}};
+function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);return t}
 function carMesh(col,ghost){
-  const g=new THREE.Group();const mat=ghost?new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.3,depthWrite:false}):new THREE.MeshStandardMaterial({color:col,metalness:.35,roughness:.35});
-  const dark=ghost?mat:new THREE.MeshStandardMaterial({color:0x111111,roughness:.6});
-  const box=(l,h,w,X,Y,m=mat)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(l,h,w),m);b.position.set(X,Y,0);g.add(b);
-    if(ghost){const e=new THREE.LineSegments(new THREE.EdgesGeometry(b.geometry),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.85}));e.position.copy(b.position);g.add(e)}};
-  box(3.4,.5,.85,0,.45);box(1.7,.28,.42,2.45,.35);box(1.9,.42,1.75,-.25,.42);box(1.1,.5,.5,-.7,.85);
-  box(.45,.07,2.0,3.15,.15,dark);box(.4,.06,1.5,-2.65,1.05,dark);box(.5,.55,.06,-2.6,.8,dark);
-  [[1.7,.9],[1.7,-.9],[-1.75,.88],[-1.75,-.88]].forEach(([u,v])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,ghost?.36:.4,ghost?10:18),dark);w.rotation.x=Math.PI/2;w.position.set(u,.36,v);g.add(w)});
+  const g=new THREE.Group();const parts=new THREE.Group();g.add(parts);
+  const body=ghost?new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending})
+                 :new THREE.MeshStandardMaterial({color:col,metalness:.45,roughness:.3});
+  const carbon=ghost?body:new THREE.MeshStandardMaterial({color:0x16161a,metalness:.2,roughness:.55});
+  const tyre=ghost?body:new THREE.MeshStandardMaterial({color:0x0b0b0b,roughness:.9});
+  const add=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=!ghost;parts.add(o);
+    if(ghost){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,35),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.9}));e.position.copy(o.position);e.rotation.copy(o.rotation);parts.add(e)}return o};
+  add(new THREE.CylinderGeometry(.3,.42,2.4,6),body,.35,.42,0,0,0,Math.PI/2);          // monocoque, tapering forward
+  add(new THREE.ConeGeometry(.3,1.5,6),body,2.25,.36,0,0,0,-Math.PI/2);                 // nose
+  add(new THREE.BoxGeometry(1.7,.42,1.55),body,-.35,.4,0);                              // sidepods
+  add(new THREE.CylinderGeometry(.18,.4,1.7,6),body,-1.55,.55,0,0,0,Math.PI/2);         // engine cover
+  add(new THREE.BoxGeometry(.5,.38,.34),body,-.35,.86,0);                               // airbox
+  add(new THREE.BoxGeometry(3.9,.05,1.5),carbon,-.2,.16,0);                             // floor
+  add(new THREE.BoxGeometry(.5,.05,2.0),carbon,3.0,.14,0);add(new THREE.BoxGeometry(.5,.25,.04),carbon,3.0,.24,1.0);add(new THREE.BoxGeometry(.5,.25,.04),carbon,3.0,.24,-1.0); // front wing
+  add(new THREE.BoxGeometry(.42,.05,1.45),carbon,-2.55,1.0,0);add(new THREE.BoxGeometry(.3,.04,1.45),carbon,-2.4,1.14,0);
+  add(new THREE.BoxGeometry(.6,.65,.04),carbon,-2.5,.78,.74);add(new THREE.BoxGeometry(.6,.65,.04),carbon,-2.5,.78,-.74); // rear wing
+  if(!ghost){add(new THREE.SphereGeometry(.17,12,10),new THREE.MeshStandardMaterial({color:0xf2f2f2,roughness:.3}),.35,.78,0);
+    add(new THREE.TorusGeometry(.33,.035,6,16,Math.PI),carbon,.55,.8,0,Math.PI/2,0,Math.PI/2)} // helmet + halo
+  const wheels=[];[[1.75,.86],[1.75,-.86],[-1.75,.84],[-1.75,-.84]].forEach(([u,v])=>{const hub=new THREE.Group();hub.position.set(u,.36,v);parts.add(hub);
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,v>0?.38:.38,ghost?10:20),tyre);w.rotation.x=Math.PI/2;w.castShadow=!ghost;hub.add(w);
+    if(!ghost){const rim=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.4,6),new THREE.MeshStandardMaterial({color:0x777777,metalness:.8,roughness:.3}));rim.rotation.x=Math.PI/2;hub.add(rim)}
+    else{const e=new THREE.LineSegments(new THREE.EdgesGeometry(w.geometry,35),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.9}));e.rotation.copy(w.rotation);hub.add(e)}
+    wheels.push(hub)});
+  g.userData.wheels=wheels;
+  if(ghost){const glow=new THREE.Mesh(new THREE.PlaneGeometry(7.5,3.4),new THREE.MeshBasicMaterial({map:GLOW,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+    glow.rotation.x=-Math.PI/2;glow.position.y=.05;g.add(glow)}
   return g;
 }
-function ribbon(d,half,lift,col,opts={}){
-  const g=d.geo,N=g.N,pos=[],idx=[];
+let GLOW=null;
+function ribbon(d,half,lift,mat,opts={}){
+  const g=d.geo,N=g.N,pos=[],uv=[],idx=[];
   for(let i=0;i<=N;i++){const k=i%N,j=(k+1)%N,p=(k+N-1)%N;let tx=g.x[j]-g.x[p],ty=g.y[j]-g.y[p];const n=Math.hypot(tx,ty)||1;tx/=n;ty/=n;
     const nx=-ty,ny=tx,o=opts.off||0;
-    pos.push(g.x[k]+nx*(o-half),g.z[k]+lift,-(g.y[k]+ny*(o-half)),g.x[k]+nx*(o+half),g.z[k]+lift,-(g.y[k]+ny*(o+half)));
+    if(opts.wall){pos.push(g.x[k]+nx*o,g.z[k]+lift,-(g.y[k]+ny*o),g.x[k]+nx*o,g.z[k]+lift+opts.wall,-(g.y[k]+ny*o))}
+    else pos.push(g.x[k]+nx*(o-half),g.z[k]+lift,-(g.y[k]+ny*(o-half)),g.x[k]+nx*(o+half),g.z[k]+lift,-(g.y[k]+ny*(o+half)));
+    const v=g.cum[i]/8;uv.push(0,v,1,v);
     if(i<N)idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}
-  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals();
-  return new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:col,roughness:.95,side:THREE.DoubleSide}));
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;return m;
+}
+function kerbs(d){ // red/white blocks only where the track bends (radius under ~120 m)
+  const g=d.geo,N=g.N,list=[];
+  for(let k=0;k<N;k++){const p=(k+N-2)%N,j=(k+2)%N;const a1=Math.atan2(g.y[k]-g.y[p],g.x[k]-g.x[p]),a2=Math.atan2(g.y[j]-g.y[k],g.x[j]-g.x[k]);
+    const da=Math.abs(((a2-a1+3*Math.PI)%(2*Math.PI))-Math.PI);const ds=Math.hypot(g.x[j]-g.x[p],g.y[j]-g.y[p])/2||1;if(da/ds>1/120)list.push(k)}
+  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.12,1.1),new THREE.MeshStandardMaterial({roughness:.6}),Math.max(1,list.length*2));const M=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();let n=0;
+  list.forEach(k=>{const j=(k+1)%N;const dx=g.x[j]-g.x[k],dy=g.y[j]-g.y[k],L=Math.hypot(dx,dy)||1;const nx=-dy/L,ny=dx/L;
+    for(const s of [-1,1]){M.compose(new THREE.Vector3(g.x[k]+dx/2+nx*s*7.6,g.z[k]+.03,-(g.y[k]+dy/2+ny*s*7.6)),q.setFromEuler(new THREE.Euler(0,Math.atan2(dy,dx),0)),new THREE.Vector3(L,1,1));
+      im.setMatrixAt(n,M);im.setColorAt(n,c.set(Math.floor(g.cum[k]/4)%2?0xc8000a:0xeeeeee));n++}});
+  im.count=n;im.receiveShadow=true;return im;
 }
 function init3D(){
-  const host=$("#v3");const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));host.prepend(ren.domElement);
-  const scene=new THREE.Scene();scene.background=new THREE.Color(0x9fb6c9);scene.fog=new THREE.Fog(0x9fb6c9,120,900);
-  const cam=new THREE.PerspectiveCamera(55,1,.3,3000);scene.add(new THREE.HemisphereLight(0xdfefff,0x2b3a1f,.9));
-  const sun=new THREE.DirectionalLight(0xffffff,.9);sun.position.set(200,400,100);scene.add(sun);
-  R3={ren,scene,cam,host,race:null,yaw:0,dist:22,labels:{}};
+  const host=$("#v3");const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
+  ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
+  host.prepend(ren.domElement);
+  const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(52,1,.3,4000);
+  const hemi=new THREE.HemisphereLight(0xdfefff,0x2b3a1f,.75);scene.add(hemi);
+  const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:400});sun.shadow.bias=-.0005;scene.add(sun,sun.target);
+  GLOW=canvasTex(128,64,(x,w,h)=>{const gr=x.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);gr.addColorStop(0,"rgba(255,255,255,.9)");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,w,h)});
+  R3={ren,scene,cam,host,hemi,sun,race:null,yaw:0,dist:22,labels:{},tags:{},paths:{}};
   let drag=null;ren.domElement.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];ren.domElement.setPointerCapture(e.pointerId)});
   ren.domElement.addEventListener("pointermove",e=>{if(drag&&st.cam==="orbit"){R3.yaw+=(e.clientX-drag[0])*.008;drag=[e.clientX,e.clientY]}});
   ren.domElement.addEventListener("pointerup",()=>drag=null);
   ren.domElement.addEventListener("wheel",e=>{if(st.cam==="orbit"){e.preventDefault();R3.dist=Math.max(8,Math.min(120,R3.dist*(e.deltaY>0?1.1:.9)))}},{passive:false});
 }
 function scene3D(){
-  const d=DATA[st.race];if(R3.race===st.race)return;const S=R3.scene;
+  const d=DATA[st.race];if(R3.race===st.race)return;const S=R3.scene,sk=SKY[st.race]||SKY["2024_Italian"];
   if(R3.world)S.remove(R3.world);const w=new THREE.Group();R3.world=w;S.add(w);
-  w.add(ribbon(d,45,-.15,0x3f6b34));w.add(ribbon(d,7,0,0x3b3b40));w.add(ribbon(d,.25,.02,0xeeeeee,{off:6.8}));w.add(ribbon(d,.25,.02,0xeeeeee,{off:-6.8}));
-  w.add(ribbon(d,.6,.01,0xcc2222,{off:7.4}));w.add(ribbon(d,.6,.01,0xcc2222,{off:-7.4}));
-  const gp=new THREE.Mesh(new THREE.PlaneGeometry(6000,6000),new THREE.MeshStandardMaterial({color:0x35552c,roughness:1}));gp.rotation.x=-Math.PI/2;gp.position.y=-1.2;w.add(gp);
+  S.background=canvasTex(4,256,(x,W,H)=>{const gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,sk.top);gr.addColorStop(1,sk.bot);x.fillStyle=gr;x.fillRect(0,0,W,H)});
+  S.background.encoding=THREE.sRGBEncoding;S.fog=new THREE.Fog(sk.fog,150,sk.night?650:1100);
+  R3.hemi.intensity=sk.night?.45:.75;R3.sun.intensity=sk.night?.9:1.15;R3.sun.color.set(sk.night?0xdfe6ff:0xfff4e0);
+  const asphalt=canvasTex(128,128,(x,W,H)=>{x.fillStyle="#3a3a3f";x.fillRect(0,0,W,H);for(let i=0;i<2600;i++){const v=40+Math.random()*40;x.fillStyle=`rgb(${v},${v},${v+4})`;x.fillRect(Math.random()*W,Math.random()*H,1.5,1.5)}});
+  asphalt.wrapS=asphalt.wrapT=THREE.RepeatWrapping;asphalt.repeat.set(2,1);
+  const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.95,side:THREE.DoubleSide},o));
+  w.add(ribbon(d,60,-.25,M(sk.ground)));w.add(ribbon(d,14,-.08,M(sk.run)));
+  w.add(ribbon(d,7,0,new THREE.MeshStandardMaterial({map:asphalt,roughness:.85,side:THREE.DoubleSide})));
+  w.add(ribbon(d,.18,.02,M(0xf2f2f2),{off:6.85}));w.add(ribbon(d,.18,.02,M(0xf2f2f2),{off:-6.85}));
+  w.add(kerbs(d));
+  for(const s of [-1,1]){w.add(ribbon(d,0,-.25,M(0xd9dde3,{roughness:.6}),{off:s*21,wall:1.1}));w.add(ribbon(d,0,.85,M(0x1d4fa0,{roughness:.6}),{off:s*21,wall:.25}))}
+  const sf=at(d,0),chk=canvasTex(64,8,(x,W,H)=>{for(let i=0;i<16;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?"#111":"#fff";x.fillRect(i*4,j*4,4,4)}});
+  const line=new THREE.Mesh(new THREE.PlaneGeometry(1.2,14),new THREE.MeshBasicMaterial({map:chk}));line.rotation.set(-Math.PI/2,0,Math.atan2(sf.hy,sf.hx));line.position.set(sf.x,sf.z+.03,-sf.y);w.add(line);
+  const gp=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),M(sk.ground));gp.rotation.x=-Math.PI/2;gp.position.y=-1.5;gp.receiveShadow=true;w.add(gp);
   R3.cars={};for(const c of d.drivers){const m=carMesh(new THREE.Color(d.colour(c)),false);w.add(m);R3.cars[c]=m}
-  R3.ghosts={};for(const [m] of MODELS)for(const c of d.pair){const g=carMesh(new THREE.Color(MC[m]),true);w.add(g);R3.ghosts[m+c]=g}
-  R3.host.querySelectorAll(".lab").forEach(e=>e.remove());R3.labels={};
+  R3.ghosts={};R3.paths={};for(const [m] of MODELS)for(const c of d.pair){const g=carMesh(new THREE.Color(MC[m]),true);w.add(g);R3.ghosts[m+c]=g;
+    const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(new Float32Array(31*3),3));
+    const ln=new THREE.Line(geo,new THREE.LineBasicMaterial({color:MC[m],transparent:true,opacity:.85}));w.add(ln);R3.paths[m+c]=ln}
+  R3.host.querySelectorAll(".lab,.gtag").forEach(e=>e.remove());R3.labels={};R3.tags={};
   for(const c of d.drivers){const e=document.createElement("div");e.className="lab";e.style.setProperty("--c",d.colour(c));e.textContent=c;R3.host.append(e);R3.labels[c]=e}
+  for(const [m] of MODELS)for(const c of d.pair){const e=document.createElement("div");e.className="gtag";e.style.setProperty("--c",MC[m]);R3.host.append(e);R3.tags[m+c]=e}
   R3.race=st.race;
 }
 function place(obj,d,S,c,fr){const p=at(d,S),q=at(d,S+3),o=lane(d,c,fr);const X=p.x-p.hy*o,Y=p.y+p.hx*o;obj.position.set(X,p.z+.02,-Y);
-  obj.rotation.set(0,Math.atan2(p.hy,p.hx),0);obj.rotateZ(Math.atan2(q.z-p.z,3));obj.visible=true;return obj.position}
+  obj.rotation.set(0,Math.atan2(p.hy,p.hx),0);obj.rotateZ(Math.atan2(q.z-p.z,3));obj.visible=true;
+  for(const w of obj.userData.wheels||[])w.rotation.z=-S/.36;return obj.position}
+function pathFor(d,m,c,fr){ // the forecast the ghost is currently running, from its issue point to its horizon
+  const k=Math.floor(fr);let a=null;
+  if(st.gm==="replay"){const A0=d.anchors[0],P=st.h;const a0=A0+Math.floor((k-1-A0)/P)*P;for(let b=0;b<4;b++)if(d.anc.has(a0-b)){a=a0-b;break}}
+  else{for(const dh of [0,1,-1,2,-2,3,-3])if(d.anc.has(k-(st.h+dh))){a=k-(st.h+dh);break}}
+  const j=a==null?null:d.anc.get(a),f=j==null?null:d.forecasts[m][c][j];if(!f)return null;
+  const n=st.gm==="replay"?st.h:Math.min(d.H,st.h+8);const S0=d.S[c][a];return [S0??f[1][0],...f[1].slice(0,n)];
+}
+function strip(d,c,fr){ // broadcast-style gap ruler: real car at 0, each ghost where its forecast puts it
+  const s=realS(d,c,fr);if(s==null)return "";const v=Math.max(((realS(d,c,fr+1)??s+60*d.dt)-s)/d.dt,1),R=40;
+  const ms=MODELS.filter(([m])=>st.show.has(m)).map(([m,n])=>{const g=ghostS(d,m,c,fr);return g?[m,g.p50-s]:null}).filter(Boolean).sort((a,b)=>a[1]-b[1]);
+  const dots=ms.map(([m,e])=>{const x=50+Math.max(-R,Math.min(R,e))/R*46;return `<i class="tk${Math.abs(e)>R?" out":""}" style="--c:${MC[m]};left:${x}%"></i>`}).join("");
+  const chips=ms.map(([m,e])=>`<span style="--c:${MC[m]}"><i></i>${TAG[m]} <b>${e>=0?"+":"−"}${Math.abs(e/v).toFixed(2)} s</b></span>`).join("");
+  return `<div class="strip"><div class="sh" style="--c:${d.colour(c)}"><b>${esc(c)}</b><span>where each ghost is vs the real car</span></div><div class="ruler"><span class="end l">${R} m behind</span><span class="zero"></span>${dots}<span class="end r">${R} m ahead</span></div><div class="chips2">${chips}</div></div>`;
+}
 function render3D(){
   if(!R3)init3D();scene3D();const d=DATA[st.race],{ren,cam,host}=R3;const W=host.clientWidth,Hh=host.clientHeight;
   if(ren.domElement.width!==Math.round(W*ren.getPixelRatio())){ren.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix()}
-  const fr=frameOf(d);const pos={};
+  const fr=frameOf(d);const pos={},gpos={};
   for(const c of d.drivers){const s=realS(d,c,fr);if(s==null){R3.cars[c].visible=false;continue}pos[c]=place(R3.cars[c],d,s,c,fr).clone()}
-  const hud=[];
-  for(const [m,name] of MODELS)for(const c of d.pair){const g=R3.ghosts[m+c],gs=st.show.has(m)?ghostS(d,m,c,fr):null;if(!gs){g.visible=false;continue}place(g,d,gs.p50,c,fr);
-    const s=realS(d,c,fr),v=((realS(d,c,fr+1)??s+60*d.dt)-s)/d.dt;const e=gs.p50-s;hud.push(`<div style="--c:${MC[m]}">${esc(c)} · ${esc(name)} <b>${e>=0?"+":"−"}${Math.abs(e/Math.max(v,1)).toFixed(2)} s</b> (${Math.abs(e).toFixed(1)} m ${e>=0?"ahead":"behind"})</div>`)}
-  $("#hud").innerHTML=hud.join("");
+  for(const [m] of MODELS)for(const c of d.pair){const g=R3.ghosts[m+c],ln=R3.paths[m+c],gs=st.show.has(m)?ghostS(d,m,c,fr):null;
+    if(!gs){g.visible=false;ln.visible=false;continue}gpos[m+c]=place(g,d,gs.p50,c,fr).clone();
+    const pth=pathFor(d,m,c,fr);ln.visible=!!pth;if(pth){const a=ln.geometry.attributes.position;const o=lane(d,c,fr);
+      for(let i=0;i<31;i++){const S=pth[Math.min(i,pth.length-1)],p=at(d,S);a.setXYZ(i,p.x-p.hy*o,p.z+.12,-(p.y+p.hx*o))}a.needsUpdate=true;ln.geometry.computeBoundingSphere()}}
+  $("#hud").innerHTML=d.pair.map(c=>strip(d,c,fr)).join("");
   const order=d.drivers.filter(c=>pos[c]).sort((a,b)=>realS(d,b,fr)-realS(d,a,fr));
   const ival=(ah,s)=>{const A=d.S[ah];for(let k=Math.floor(fr);k>0;k--){const u=A[k-1],w=A[k];if(u==null||w==null)break;if(u<=s){return fr-(k-1+(s-u)/Math.max(w-u,1e-6))}}return null};
   const pi=order.map((c,i)=>d.pair.includes(c)?i:-1).filter(i=>i>=0);const lo=Math.max(0,Math.min(...pi)-4),hi=Math.max(...pi)+4;
@@ -272,12 +363,25 @@ function render3D(){
     if(st.cam==="tv"){want=new THREE.Vector3(P.x-hy*45-hx*25,P.y+22,P.z+hx*45-hy*25);look=P}
     else if(st.cam==="orbit"){want=new THREE.Vector3(P.x+Math.cos(R3.yaw)*R3.dist,P.y+R3.dist*.35,P.z+Math.sin(R3.yaw)*R3.dist);look=P}
     else{want=new THREE.Vector3(P.x-hx*12,P.y+5.2,P.z-hy*12);look=new THREE.Vector3(P.x+hx*12,P.y+.5,P.z+hy*12)}
-    cam.position.lerp(want,R3.snap?1:.15);R3.snap=false;cam.lookAt(look)}
+    cam.position.lerp(want,R3.snap?1:.15);R3.snap=false;cam.lookAt(look);
+    R3.sun.position.set(P.x+60,P.y+120,P.z+40);R3.sun.target.position.copy(P)}
   ren.render(R3.scene,cam);
-  const v=new THREE.Vector3();for(const c of d.drivers){const e=R3.labels[c];if(!pos[c]){e.style.display="none";continue}v.copy(pos[c]);v.y+=1.8;v.project(cam);
-    const on=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1&&cam.position.distanceTo(pos[c])<260;e.style.display=on?"block":"none";e.style.left=((v.x+1)/2*W)+"px";e.style.top=((1-v.y)/2*Hh)+"px"}
+  const v=new THREE.Vector3(),proj=(p,lift)=>{v.copy(p);v.y+=lift;v.project(cam);return {ok:v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&cam.position.distanceTo(p)<260,x:(v.x+1)/2*W,y:(1-v.y)/2*Hh}};
+  for(const c of d.drivers){const e=R3.labels[c];if(!pos[c]){e.style.display="none";continue}const q=proj(pos[c],1.9);e.style.display=q.ok?"block":"none";e.style.left=q.x+"px";e.style.top=q.y+"px"}
+  const placed=[];for(const c of d.pair)for(const [m] of MODELS){const e=R3.tags[m+c];const p=gpos[m+c];if(!p){e.style.display="none";continue}const q=proj(p,1.3);
+    if(!q.ok){e.style.display="none";continue}let y=q.y;while(placed.some(([px,py])=>Math.abs(px-q.x)<70&&Math.abs(py-y)<17))y-=18;placed.push([q.x,y]);
+    e.style.display="block";e.style.left=q.x+"px";e.style.top=y+"px";e.textContent=`${TAG[m]} · ${c}`}
 }
 
+function renderScore(){
+  const H3=[[8,"2 s"],[15,"4 s"],[30,"8 s"]];const pooled=(m,h)=>{let s=0,n=0;RACES.forEach(([r])=>{const q=score(DATA[r],m,h);s+=q.mae*q.n;n+=q.n});return s/n};
+  const cols=[...H3.map(([h,l])=>["All four duels, "+l,m=>pooled(m,h)]),...RACES.map(([r,l])=>[l.replace(" · unseen race"," (unseen)")+", 4 s",m=>score(DATA[r],m,15).mae])];
+  const vals=MODELS.map(([m])=>cols.map(([,f])=>f(m)));const best=cols.map((_,i)=>Math.min(...vals.slice(0,4).map(v=>v[i])));
+  $("#score").innerHTML=`<thead><tr><th>Typical miss (mean distance, m)</th>${cols.map(c=>`<th>${esc(c[0])}</th>`).join("")}</tr></thead><tbody>`+
+   MODELS.map(([m,n],i)=>`<tr><td><span style="display:inline-block;width:10px;height:10px;background:${MC[m]};margin-right:8px"></span>${esc(n)}</td>${vals[i].map((v,k)=>`<td class="${i<4&&v===best[k]?"best":""}">${v.toFixed(1)}</td>`).join("")}</tr>`).join("")+"</tbody>";
+  const fa=pooled("flow_actual",15),fs=pooled("flow_summary",15),kin=pooled("kinematic",15),lm=MODELS.slice(0,4).map(([m])=>pooled(m,15)),lo=Math.min(...lm),hi=Math.max(...lm);
+  $("#verdict").textContent=`At 4 s, every learned model misses by ${lo.toFixed(0)}–${hi.toFixed(0)} m on average, against ${kin.toFixed(0)} m for the physics baseline: learning how drivers really brake and accelerate roughly halves the error. Between the learned models the gaps are small and change from circuit to circuit. ${fa<=fs?`Here SlipstreamFlow with the rival misses by ${fa.toFixed(1)} m against ${fs.toFixed(1)} m without it.`:`In these four duels SlipstreamFlow without the rival is even marginally closer (${fs.toFixed(1)} m against ${fa.toFixed(1)} m with it).`} That is not a contradiction: the study's edge from seeing the rival is about 1.6% (2025 test), measured on whole forecast distributions over thousands of windows, far too small to see in one duel, so treat these duels as illustrations, not a ranking. Green marks the best learned model in each column.`;
+}
 /* ---------- loop and controls ---------- */
 function render(){const D=dur();$("#scrub").value=Math.round(st.tau/D*1000);$("#clock").textContent=`${st.tau.toFixed(1)} / ${D.toFixed(0)} s`;
   if(st.mode==="ghost3d")render3D();else renderGrid();drawGap()}
@@ -289,7 +393,7 @@ function seg(id,key,attr,conv){document.querySelectorAll(`#${id} button`).forEac
 async function boot(){
   try{await Promise.all(RACES.map(async([r])=>{const res=await fetch(`data/${r}.json`);if(!res.ok)throw new Error(r);DATA[r]=prep(await res.json())}))}
   catch(e){$("#load").textContent="Could not load the race data ("+e.message+").";return}
-  $("#load").remove();
+  $("#load").remove();renderScore();
   $("#race").innerHTML=RACES.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join("");
   $("#model").innerHTML=MODELS.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join("");
   $("#ghostChips").innerHTML=MODELS.map(m=>`<label style="--c:${MC[m[0]]}"><input type="checkbox" value="${m[0]}" ${st.show.has(m[0])?"checked":""}><i></i>${esc(m[1])}</label>`).join("");
@@ -297,7 +401,7 @@ async function boot(){
   $("#race").addEventListener("change",e=>{st.race=e.target.value;st.tau=0;if(R3)R3.snap=true;setMode(st.mode)});
   $("#model").addEventListener("change",e=>{st.model=e.target.value;setMode(st.mode)});
   document.querySelectorAll("#modes button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.m)));
-  seg("hz","h","h",Number);seg("spd","speed","s",Number);seg("cam","cam","c",String);
+  seg("hz","h","h",Number);seg("gm","gm","g",String);document.querySelectorAll("#gm button").forEach(b=>b.addEventListener("click",()=>{$("#hzl").textContent=st.gm==="replay"?"new forecast every":"ghost made this long ago:"}));seg("spd","speed","s",Number);seg("cam","cam","c",String);
   $("#play").addEventListener("click",()=>{st.playing=!st.playing;$("#play").textContent=st.playing?"Pause":"Play"});
   $("#scrub").addEventListener("input",e=>{st.tau=e.target.value/1000*dur();if(R3)R3.snap=true;render()});
   addEventListener("keydown",e=>{if(e.key===" "&&e.target===document.body){e.preventDefault();$("#play").click()}});
