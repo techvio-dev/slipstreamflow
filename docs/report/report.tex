@@ -436,11 +436,19 @@ runs, so its rival contrasts are not evidence of rival information; part of the 
 exploratory runs) used a second, ROCm, environment; and tyre, fuel and strategy effects are out of scope.
 The exploratory full-backbone graph ablation on the same 112,748 validation windows
 (three seeds; \href{https://github.com/techvio-dev/slipstreamflow/blob/main/PILOT_REPORT.md\#7m-exploratory-full-backbone-graph-ablation-2024-only-13}{pilot report, \S7m})
-gave mean fair ES 0.2863 for ego-only, 0.3178 for one-way directed and 0.3223 for
-reciprocal graphs, against frozen actual/summary references of 0.298/0.285.
-Under a common three-hour cap these refits completed 30, 20 and 19 epochs respectively;
-unequal convergence and joint versus single-trajectory supervision prevent attributing
-the difference to graph structure. DRS-disabled laps as a natural experiment and the
+initially gave mean fair ES 0.2863 for ego-only, 0.3178 for one-way directed and 0.3223 for
+reciprocal graphs under a three-hour cap, completing 30, 20 and 19 epochs respectively.
+A full-budget follow-up (\href{https://github.com/techvio-dev/slipstreamflow/pull/61}{PR \#61})
+reused the completed ego runs and refit both two-node variants to 30 epochs:
+mean fair ES was 0.28630, 0.28799 and 0.29459 respectively, with across-seed sample SDs
+0.00106, 0.00059 and 0.00372. The frozen actual/summary references are 0.298/0.285 on the
+same windows. All nine completed 53,520 steps; the six new fits split the unchanged
+global batch of 1,024 across four devices. This removes early termination, but equal
+epochs do not ensure equal convergence; parallel reduction changes floating-point
+rounding, and ego versus two-node fits still differ in trajectory supervision.
+Model selection and reporting share the 2024 validation data, so the comparison remains
+exploratory, with no significance test or causal attribution to graph structure.
+DRS-disabled laps as a natural experiment and the
 third-node rival-plus-ghost extension remain future work.
 A supervision-matched design with more refits and more simulator replications would support a
 stronger attribution claim, and it is the natural next step toward a paper.

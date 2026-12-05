@@ -1,0 +1,518 @@
+{
+  "schema_version": 1,
+  "split": "2024 validation",
+  "status": "exploratory",
+  "direction": "F2L",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "metric": "fair energy score of the ego 8-second trajectory, train-fitted horizon scales",
+  "aggregation": "mean over windows per seed; mean and sample SD (ddof=1) over three seeds",
+  "sampling": {
+    "K": 20,
+    "batch_size": 512,
+    "stride": 4,
+    "flow_nfe": 10
+  },
+  "cohort_hash_encoding": "SHA-256 of sorted original positional row IDs as little-endian int64 bytes",
+  "limitations": [
+    "Completed epoch budgets match; selected checkpoint epochs may differ and equal convergence is not guaranteed.",
+    "Ego versus two-node fits changes input information and trajectory supervision.",
+    "Checkpoint and temperature selection use 2024 validation; these are descriptive, not independent tests.",
+    "Reciprocal/undirected is the frozen actual topology, not a new mechanism.",
+    "The directed-plus-third-node-ghost extension was not trained."
+  ],
+  "variants": {
+    "ego": {
+      "seed_energy_scores": [
+        0.2867023112560575,
+        0.2851027716237654,
+        0.28709505164609456
+      ],
+      "mean_energy_score": 0.2863000448419725,
+      "seed_sd": 0.001055300252425143,
+      "runs": [
+        {
+          "run": "stgnn_ego_F2L_s0",
+          "seed": 0,
+          "energy_score": 0.2867023112560575,
+          "completed_epochs": 30,
+          "training_args": {
+            "data": "full",
+            "family": "stgnn",
+            "variant": "ego",
+            "direction": "F2L",
+            "seed": 0,
+            "max_epochs": 30,
+            "patience": 4,
+            "min_frac": 0.6,
+            "hours": 3.0,
+            "bs": 1024,
+            "clip": 1.0,
+            "n_val_eval": 4096,
+            "K": 20,
+            "placebo": -1,
+            "ghost": false,
+            "subset": "all"
+          },
+          "n_train": 1827076,
+          "n_val": 447158,
+          "quality_filter": {
+            "train_excluded": 14952,
+            "val_excluded": 845
+          },
+          "checkpoint_selection": {
+            "mode": "best_validation",
+            "epoch": 29,
+            "val_es": 0.2848871091658764,
+            "epoch_indexing": "zero-based"
+          },
+          "selected_temperature": 1.0,
+          "checkpoint_sha256": "ace80396cd5898226c25e5668b2655525b48679b5c193912ed1e2e24ee76cec2",
+          "run_metadata_sha256": "d9f3c677d46a0090bf0962d1800bf93ad56b22e754a897a3246cdef0c8be162c",
+          "scores_sha256": "c2880d19c40c23cf55930a366120c9979647b3c3ce1c04130b1b4b0df68aa70f",
+          "receipt_sha256": "20c3575cbbee0da30d3cc97f5aa4803723c1cde797f34bef375b06c841a9241c",
+          "scoring_completed_utc": "2026-12-03T00:27:57.142945+00:00"
+        },
+        {
+          "run": "stgnn_ego_F2L_s1",
+          "seed": 1,
+          "energy_score": 0.2851027716237654,
+          "completed_epochs": 30,
+          "training_args": {
+            "data": "full",
+            "family": "stgnn",
+            "variant": "ego",
+            "direction": "F2L",
+            "seed": 1,
+            "max_epochs": 30,
+            "patience": 4,
+            "min_frac": 0.6,
+            "hours": 3.0,
+            "bs": 1024,
+            "clip": 1.0,
+            "n_val_eval": 4096,
+            "K": 20,
+            "placebo": -1,
+            "ghost": false,
+            "subset": "all"
+          },
+          "n_train": 1827076,
+          "n_val": 447158,
+          "quality_filter": {
+            "train_excluded": 14952,
+            "val_excluded": 845
+          },
+          "checkpoint_selection": {
+            "mode": "best_validation",
+            "epoch": 29,
+            "val_es": 0.2801025028862221,
+            "epoch_indexing": "zero-based"
+          },
+          "selected_temperature": 1.0,
+          "checkpoint_sha256": "99c9e1fffd80e59e4d9f0ad1dfbc10b31aa6e9d050614b2ec14a73e23b663602",
+          "run_metadata_sha256": "e8f2c9bedaaf0ce56499d839d97b4e0f84fc8efd47a6fa4ce0cc274c7b9739db",
+          "scores_sha256": "9b07acee472fd96a623537481aa06060cf2ccb039cf3a29ebbe04d6b88bc0686",
+          "receipt_sha256": "b5d6dd2c031cb77d6322f4736977336026d54cb272141ec2417f27ba5e4b3cf9",
+          "scoring_completed_utc": "2026-12-03T00:28:16.789528+00:00"
+        },
+        {
+          "run": "stgnn_ego_F2L_s2",
+          "seed": 2,
+          "energy_score": 0.28709505164609456,
+          "completed_epochs": 30,
+          "training_args": {
+            "data": "full",
+            "family": "stgnn",
+            "variant": "ego",
+            "direction": "F2L",
+            "seed": 2,
+            "max_epochs": 30,
+            "patience": 4,
+            "min_frac": 0.6,
+            "hours": 3.0,
+            "bs": 1024,
+            "clip": 1.0,
+            "n_val_eval": 4096,
+            "K": 20,
+            "placebo": -1,
+            "ghost": false,
+            "subset": "all"
+          },
+          "n_train": 1827076,
+          "n_val": 447158,
+          "quality_filter": {
+            "train_excluded": 14952,
+            "val_excluded": 845
+          },
+          "checkpoint_selection": {
+            "mode": "best_validation",
+            "epoch": 28,
+            "val_es": 0.2841261178018435,
+            "epoch_indexing": "zero-based"
+          },
+          "selected_temperature": 1.0,
+          "checkpoint_sha256": "99d459c4fb4ed1e3d59f172edb29e8fd1326b9e684a0fe12a1f7c02f8c6733c5",
+          "run_metadata_sha256": "50cf8a1fa6a5ef267603982f09f65f7c9ddf6308d8fb0fce3e70723d39914e02",
+          "scores_sha256": "471a9b20556137c15fc57d4f5fd2bd262fc7b8f5f165a550ed971e9b6dc17f54",
+          "receipt_sha256": "f2b2eacda29d53d493900f65c16e3d78c558e6ba5c50a9f39c1e8812afc1c06d",
+          "scoring_completed_utc": "2026-12-03T00:26:55.837364+00:00"
+        }
+      ]
+    },
+    "directed": {
+      "seed_energy_scores": [
+        0.2879591075661718,
+        0.2885953937099913,
+        0.28741547045917254
+      ],
+      "mean_energy_score": 0.28798999057844527,
+      "seed_sd": 0.0005905675573471674,
+      "runs": [
+        {
+          "run": "stgnn_directed_F2L_s0",
+          "seed": 0,
+          "energy_score": 0.2879591075661718,
+          "completed_epochs": 30,
+          "training_args": {
+            "data": "full",
+            "family": "stgnn",
+            "variant": "directed",
+            "direction": "F2L",
+            "seed": 0,
+            "max_epochs": 30,
+            "patience": 30,
+            "min_frac": 0.6,
+            "hours": 3.0,
+            "bs": 1024,
+            "clip": 1.0,
+            "n_val_eval": 4096,
+            "K": 20,
+            "placebo": -1,
+            "ghost": false,
+            "subset": "all",
+            "distributed": true
+          },
+          "n_train": 1827076,
+          "n_val": 447158,
+          "quality_filter": {
+            "train_excluded": 14952,
+            "val_excluded": 845
+          },
+          "distributed": {
+            "world_size": 4,
+            "global_batch_size": 1024,
+            "local_batch_size": 256,
+            "gradient_reduction": "mean",
+            "validation_rank": 0
+          },
+          "checkpoint_selection": {
+            "mode": "best_validation",
+            "epoch": 28,
+            "val_es": 0.28882617723378295,
+            "epoch_indexing": "zero-based"
+          },
+          "selected_temperature": 1.0,
+          "checkpoint_sha256": "5a8fa383f1cc0bfda279135bfcf791d6895af746c6c5ce4bcbab80ac0f8453f7",
+          "run_metadata_sha256": "59660be84b2232d509bdc2032dc8ff65a510e4113a20d5189fa73a4dd3385639",
+          "scores_sha256": "e02b38c5d9befd41531e83f6d1b7856a012da502d86430c22c0cb0164c2b270c",
+          "receipt_sha256": "bd762af6c13eca9017201c56145fbdd14ee480bc828553893f6dd034cc581be9",
+          "scoring_completed_utc": "2026-12-05T16:26:01.421644+00:00"
+        },
+        {
+          "run": "stgnn_directed_F2L_s1",
+          "seed": 1,
+          "energy_score": 0.2885953937099913,
+          "completed_epochs": 30,
+          "training_args": {
+            "data": "full",
+            "family": "stgnn",
+            "variant": "directed",
+            "direction": "F2L",
+            "seed": 1,
+            "max_epochs": 30,
+            "patience": 30,
+            "min_frac": 0.6,
+            "hours": 3.0,
+            "bs": 1024,
+            "clip": 1.0,
+            "n_val_eval": 4096,
+            "K": 20,
+            "placebo": -1,
+            "ghost": false,
+            "subset": "all",
+            "distributed": true
+          },
+          "n_train": 1827076,
+          "n_val": 447158,
+          "quality_filter": {
+            "train_excluded": 14952,
+            "val_excluded": 845
+          },
+          "distributed": {
+            "world_size": 4,
+            "global_batch_size": 1024,
+            "local_batch_size": 256,
+            "gradient_reduction": "mean",
+            "validation_rank": 0
+          },
+          "checkpoint_selection": {
+            "mode": "best_validation",
+            "epoch": 29,
+            "val_es": 0.28914273157926307,
+            "epoch_indexing": "zero-based"
+          },
+          "selected_temperature": 1.0,
+          "checkpoint_sha256": "5366fb78eb59f5ea2d5910a4bf086db3d35a5f895e9e193748a824b92d3569cf",
+          "run_metadata_sha256": "940fd516eb18e5900c3d87242d6deb09610669cbcf21cf1e1565f55082be6612",
+          "scores_sha256": "894fd5f4dfbeea945bfb31aaee396f6c599e81b3ecd2c0b70e58fd659fdeb466",
+          "receipt_sha256": "3f11206eeb1a0f3a12da215538fb69b5271b0e30eb87b7f96b8d9c655ca5e35e",
+          "scoring_completed_utc": "2026-12-05T16:33:55.783743+00:00"
+        },
+        {
+          "run": "stgnn_directed_F2L_s2",
+          "seed": 2,
+          "energy_score": 0.28741547045917254,
+          "completed_epochs": 30,
+          "training_args": {
+            "data": "full",
+            "family": "stgnn",
+            "variant": "directed",
+            "direction": "F2L",
+            "seed": 2,
+            "max_epochs": 30,
+            "patience": 30,
+            "min_frac": 0.6,
+            "hours": 3.0,
+            "bs": 1024,
+            "clip": 1.0,
+            "n_val_eval": 4096,
+            "K": 20,
+            "placebo": -1,
+            "ghost": false,
+            "subset": "all",
+            "distributed": true
+          },
+          "n_train": 1827076,
+          "n_val": 447158,
+          "quality_filter": {
+            "train_excluded": 14952,
+            "val_excluded": 845
+          },
+          "distributed": {
+            "world_size": 4,
+            "global_batch_size": 1024,
+            "local_batch_size": 256,
+            "gradient_reduction": "mean",
+            "validation_rank": 0
+          },
+          "checkpoint_selection": {
+            "mode": "best_validation",
+            "epoch": 28,
+            "val_es": 0.28572291913977543,
+            "epoch_indexing": "zero-based"
+          },
+          "selected_temperature": 1.0,
+          "checkpoint_sha256": "ca746216ea993791fa1cebcfbfdf706458f91ae121cc261adac2b3e879ab50f9",
+          "run_metadata_sha256": "112f8da7542799c8c832b3691371300e46279e4b7e2b3190bc8b8c6ea6244086",
+          "scores_sha256": "adbc2744e6c575b88cf9f5b2c1141cb7ed65e7a6938a2f20e0aad9a512f2d65d",
+          "receipt_sha256": "99eca2d268c08cb84ca12e3f78286ad1f8c02675b8f328209cf6c8eea550cecd",
+          "scoring_completed_utc": "2026-12-05T16:36:07.065290+00:00"
+        }
+      ]
+    },
+    "undirected": {
+      "seed_energy_scores": [
+        0.29042089686894024,
+        0.29581670563372997,
+        0.29754437646159815
+      ],
+      "mean_energy_score": 0.29459399298808947,
+      "seed_sd": 0.003715812163862748,
+      "runs": [
+        {
+          "run": "stgnn_undirected_F2L_s0",
+          "seed": 0,
+          "energy_score": 0.29042089686894024,
+          "completed_epochs": 30,
+          "training_args": {
+            "data": "full",
+            "family": "stgnn",
+            "variant": "undirected",
+            "direction": "F2L",
+            "seed": 0,
+            "max_epochs": 30,
+            "patience": 30,
+            "min_frac": 0.6,
+            "hours": 3.0,
+            "bs": 1024,
+            "clip": 1.0,
+            "n_val_eval": 4096,
+            "K": 20,
+            "placebo": -1,
+            "ghost": false,
+            "subset": "all",
+            "distributed": true
+          },
+          "n_train": 1827076,
+          "n_val": 447158,
+          "quality_filter": {
+            "train_excluded": 14952,
+            "val_excluded": 845
+          },
+          "distributed": {
+            "world_size": 4,
+            "global_batch_size": 1024,
+            "local_batch_size": 256,
+            "gradient_reduction": "mean",
+            "validation_rank": 0
+          },
+          "checkpoint_selection": {
+            "mode": "best_validation",
+            "epoch": 29,
+            "val_es": 0.2902811987527306,
+            "epoch_indexing": "zero-based"
+          },
+          "selected_temperature": 1.0,
+          "checkpoint_sha256": "9ce5fcc35b5c2f707233fd7df5333b371866352d18f20a1be34f133a2f2550c2",
+          "run_metadata_sha256": "ef866d297baf168c5fa648326b19c18601df13314d41ecae45e64b72bab7df98",
+          "scores_sha256": "871dd6550fdac01ef9b4c9ece1be6c76e52ff71197cd8199c0e5b35ef46d07b3",
+          "receipt_sha256": "0832848b7aa2e0a297dc49c0242066a05ca036d462c90b54e867b889dc14ee55",
+          "scoring_completed_utc": "2026-12-05T16:37:25.364864+00:00"
+        },
+        {
+          "run": "stgnn_undirected_F2L_s1",
+          "seed": 1,
+          "energy_score": 0.29581670563372997,
+          "completed_epochs": 30,
+          "training_args": {
+            "data": "full",
+            "family": "stgnn",
+            "variant": "undirected",
+            "direction": "F2L",
+            "seed": 1,
+            "max_epochs": 30,
+            "patience": 30,
+            "min_frac": 0.6,
+            "hours": 3.0,
+            "bs": 1024,
+            "clip": 1.0,
+            "n_val_eval": 4096,
+            "K": 20,
+            "placebo": -1,
+            "ghost": false,
+            "subset": "all",
+            "distributed": true
+          },
+          "n_train": 1827076,
+          "n_val": 447158,
+          "quality_filter": {
+            "train_excluded": 14952,
+            "val_excluded": 845
+          },
+          "distributed": {
+            "world_size": 4,
+            "global_batch_size": 1024,
+            "local_batch_size": 256,
+            "gradient_reduction": "mean",
+            "validation_rank": 0
+          },
+          "checkpoint_selection": {
+            "mode": "best_validation",
+            "epoch": 29,
+            "val_es": 0.29223345336001305,
+            "epoch_indexing": "zero-based"
+          },
+          "selected_temperature": 1.0,
+          "checkpoint_sha256": "f89deebe04ef2c9491a3fc06c5cb3d704cef2bb46c562af62bfb2940773120fd",
+          "run_metadata_sha256": "fa84fd98d3a37b1e0e280008ae87d55420856c8cb09e605a188da6e6cbecaf8e",
+          "scores_sha256": "e725fe3ad0c32b4a83149cb2e8f0c8d64a603dc0e8d05773b2193b4a17ec8db3",
+          "receipt_sha256": "8ea48d73ae48e06fe62d5ec73dd99d31853ababe88d60255d69b0e885f826a0c",
+          "scoring_completed_utc": "2026-12-05T16:37:41.490639+00:00"
+        },
+        {
+          "run": "stgnn_undirected_F2L_s2",
+          "seed": 2,
+          "energy_score": 0.29754437646159815,
+          "completed_epochs": 30,
+          "training_args": {
+            "data": "full",
+            "family": "stgnn",
+            "variant": "undirected",
+            "direction": "F2L",
+            "seed": 2,
+            "max_epochs": 30,
+            "patience": 30,
+            "min_frac": 0.6,
+            "hours": 3.0,
+            "bs": 1024,
+            "clip": 1.0,
+            "n_val_eval": 4096,
+            "K": 20,
+            "placebo": -1,
+            "ghost": false,
+            "subset": "all",
+            "distributed": true
+          },
+          "n_train": 1827076,
+          "n_val": 447158,
+          "quality_filter": {
+            "train_excluded": 14952,
+            "val_excluded": 845
+          },
+          "distributed": {
+            "world_size": 4,
+            "global_batch_size": 1024,
+            "local_batch_size": 256,
+            "gradient_reduction": "mean",
+            "validation_rank": 0
+          },
+          "checkpoint_selection": {
+            "mode": "best_validation",
+            "epoch": 28,
+            "val_es": 0.29660495203188947,
+            "epoch_indexing": "zero-based"
+          },
+          "selected_temperature": 1.0,
+          "checkpoint_sha256": "932cde7971ba46455b830c54de588864e360d41df308c2b39b89dbe3e6973937",
+          "run_metadata_sha256": "05b387618b0a04e7dc30e76a580b5c411e5ba869211b3eead21973d625c22ffa",
+          "scores_sha256": "b51637d272b943c177403f685cdde6f38fd1c66764d34d39c334d0385749f009",
+          "receipt_sha256": "c2475bdceae9f1e857b0fbd402d8c7d62001c1cd9d1631139e0b6be196706919",
+          "scoring_completed_utc": "2026-12-05T16:38:25.039020+00:00"
+        }
+      ]
+    }
+  },
+  "cohort": {
+    "n_windows": 112748,
+    "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+  },
+  "windows": 112748,
+  "training_budget": {
+    "required_epochs": 30,
+    "all_nine_runs_verified": true
+  },
+  "frozen_full_study_references": {
+    "status": "historical context, not matched-budget refits",
+    "source_summary": "val_summary.json",
+    "source_summary_sha256": "0cd0a2f82e3fa1425bdd171abf4edd9f9d45b3cfb96a1f4c546a88d2d1ec213f",
+    "source_cohort": "analysis.json",
+    "source_cohort_sha256": "8e45a3dbabf13faed1394495527419ab4fe76a57fab7acce11e3aeee5c5d0a81",
+    "cohort": {
+      "n_windows": 112748,
+      "row_sha256": "04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca"
+    },
+    "variants": {
+      "actual": {
+        "mean_energy_score": 0.297930613138793,
+        "windows": 112748
+      },
+      "summary": {
+        "mean_energy_score": 0.2845729594818162,
+        "windows": 112748
+      }
+    }
+  }
+}

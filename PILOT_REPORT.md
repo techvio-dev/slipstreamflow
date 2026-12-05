@@ -1075,13 +1075,15 @@ Every receipt carries the same code SHA, protocol hash, sampling settings and 20
 
 ### 7m. Exploratory full-backbone graph ablation (2024 only, #13)
 
-Nine fresh ST-GNN-SSM fits compared ego-only, one-way follower → leader, and
+The initial nine fresh ST-GNN-SSM fits compared ego-only, one-way follower → leader, and
 reciprocal/undirected graphs, with seeds 0–2. The full backbone (width 128, three
 layers, state size 64) trained on 2018–2023; checkpoints and temperatures were
 selected on the same 4,096-window 2024 subset as the original full-study recipe.
 All nine were scored on the same 112,748 quality-filtered, thinned F→L validation
 windows from 24 races (stride 4, K=20, batch size 512). This experiment used only
 train and validation data; it did not access or score 2025.
+
+**Historical runs (three-hour cap).**
 
 | Graph / reference | Mean fair ES ↓ | Sample SD across seeds | Completed epochs, seeds 0/1/2 |
 |---|---:|---:|---|
@@ -1094,12 +1096,39 @@ train and validation data; it did not access or score 2025.
 **Training-budget confound.** The common three-hour cap stopped the two-node
 refits before the 30-epoch schedule finished. Ego-only reached 30 epochs, directed
 20 and reciprocal 19, and each run used its best eligible validation checkpoint.
-No matched-epoch re-score or full-budget rerun is included. These descriptive scores
+The retained checkpoints could not support a matched-epoch re-score. These historical scores
 therefore do not establish that the graph hurts: topology, training convergence,
 and (against ego-only) joint versus single-trajectory supervision are confounded.
 The SD describes three training seeds, not a confidence interval or significance
 test. The frozen references are historical context on the same windows, not
 matched-budget controls.
+
+**Complete 30-epoch follow-up (5 December).** Six fresh directed/reciprocal fits
+completed all 30 epochs, with patience 30 preventing early stopping. The three original
+ego-only runs already completed 30 epochs and are reused byte-for-byte. All nine runs
+therefore completed 53,520 training steps with global batch size 1,024 and
+the original OneCycle schedule, on the same training and validation cohorts.
+
+| Graph | Mean fair ES ↓ | Sample SD across seeds | Completed epochs, seeds 0/1/2 |
+|---|---:|---:|---|
+| Ego-only, reused | 0.28630 | 0.00106 | 30 / 30 / 30 |
+| One-way directed, fresh | 0.28799 | 0.00059 | 30 / 30 / 30 |
+| Reciprocal/undirected, fresh | 0.29459 | 0.00372 | 30 / 30 / 30 |
+
+The six new fits split each global batch across four MI210 cards (256 windows per
+card), average gradients before clipping and the optimizer step, and retain single-card
+checkpoint selection, temperature selection and scoring. All selected temperatures
+were 1.0; the selected zero-based epochs were 29/29/28 for ego, 28/29/28 for directed,
+and 29/29/28 for reciprocal. Parallel reduction changes floating-point summation order,
+so these are not bit-identical single-card refits.
+
+The point estimates are much closer than in the cap-limited table. Ego-only still has
+the lowest mean, but these three-seed validation summaries do not establish a significant
+graph effect. Completing the schedule removes the early-termination confound; equal
+epochs do not guarantee equal convergence or remove the supervision difference.
+The refits also change floating-point reduction order, so the change from the historical
+table cannot be attributed to longer training alone. Neither table is an independent
+evaluation: both use 2024 validation for model selection and reporting.
 
 Ego-only masks rival history, initial gap and closing speed but retains ego-anchored
 track context and the kinematic forecast. The reciprocal variant uses the same
@@ -1108,10 +1137,17 @@ This completes the validation-only scope agreed in [#13](https://github.com/tech
 The third-node rival-plus-ghost extension remains untrained, so the complete D16
 matrix remains open future work.
 
-The [aggregate JSON](artifacts/experiments/topology_validation_2024.json) records
+The [historical aggregate](artifacts/experiments/topology_validation_2024.json) records
 all nine per-seed scores, completed and selected epochs, temperatures, checkpoint
 and source-file hashes, and the common cohort hash
 `04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca`.
+The separate [30-epoch aggregate](artifacts/experiments/topology_validation_2024_30epochs.json)
+and [run provenance](artifacts/experiments/topology_validation_2024_30epochs_provenance.json)
+record the new results and distributed settings. All six CAMD tasks in array 603022
+and strict aggregation job 603023 completed with exit code 0. Independent local
+re-aggregation exactly matched the CAMD JSON; all nine budgets, the common row IDs,
+score/checkpoint hashes and all 15 reused ego files were verified. The historical
+aggregate was not changed.
 The [experiment protocol](docs/experiments/issue13-topology.md) gives the runner,
 original code revision and jobs, and the aggregation command. Weights and per-window
 exports remain outside Git.
