@@ -1,32 +1,150 @@
-"""Validation-only matched-cohort graph ablation summary; never reads 2025 data."""
+"""Aggregate the nine exploratory topology runs without loading data or scoring models."""
+from __future__ import annotations
+
+import argparse
 import json
 from pathlib import Path
+
 import numpy as np
-from src.config import ART
+
+from src.config import ART, CACHE, ROOT
+from src.eval.candidate_protocol import file_sha256, row_summary
 
 
-def main():
-    root = ART / 'test_eval/full/val'
-    result = {'split': '2024 validation', 'status': 'exploratory', 'variants': {}}
+VARIANTS = ("ego", "directed", "undirected")
+SAMPLING = {"K": 20, "batch_size": 512, "stride": 4, "flow_nfe": 10}
+REFERENCE_SUMMARY = ROOT / "artifacts/test_eval/full/val_summary.json"
+REFERENCE_COHORT = ROOT / "artifacts/experiments/freeze_validation_20261202/analysis.json"
+
+
+def summarize(artifact_root: Path, checkpoint_root: Path, *,
+              reference_summary: Path = REFERENCE_SUMMARY,
+              reference_cohort: Path = REFERENCE_COHORT) -> dict:
+    """Require completed, byte-verified scores on identical original validation rows.
+
+    Checkpoint hashes describe the retained selected weights; validation receipts from
+    this historical run did not bind weights at scoring time. No checkpoint is loaded.
+    """
+    root = artifact_root / "test_eval/full/val"
+    result = {
+        "schema_version": 1, "split": "2024 validation", "status": "exploratory",
+        "direction": "F2L", "seeds": [0, 1, 2],
+        "metric": "fair energy score of the ego 8-second trajectory, train-fitted horizon scales",
+        "aggregation": "mean over windows per seed; mean and sample SD (ddof=1) over three seeds",
+        "sampling": SAMPLING,
+        "cohort_hash_encoding": "SHA-256 of sorted original positional row IDs as little-endian int64 bytes",
+        "limitations": [
+            "Unequal completed epochs under a common 3-hour cap; no matched-epoch comparison.",
+            "Ego versus two-node fits changes input information and trajectory supervision.",
+            "Checkpoint and temperature selection use 2024 validation; these are descriptive, not independent tests.",
+            "Reciprocal/undirected is the frozen actual topology, not a new mechanism.",
+            "The directed-plus-third-node-ghost extension was not trained.",
+        ],
+        "variants": {},
+    }
     reference = None
-    for variant in ('ego', 'directed', 'undirected'):
-        scores = []
+    for variant in VARIANTS:
+        runs = []
         for seed in range(3):
-            name = f'stgnn_{variant}_F2L_s{seed}'
-            receipt = json.loads((root / f'{name}_scoring.json').read_text())
-            assert receipt['status'] == 'complete' and receipt['split'] == 'val'
-            with np.load(root / f'{name}.npz', allow_pickle=False) as z:
+            name = f"stgnn_{variant}_F2L_s{seed}"
+            receipt_path = root / f"{name}_scoring.json"
+            receipt = json.loads(receipt_path.read_text())
+            expected = {"status": "complete", "split": "val", "run": name,
+                        "data": "full", "split_data": "full", "sampling": SAMPLING}
+            if any(receipt.get(k) != v for k, v in expected.items()):
+                raise ValueError(f"{name}: incomplete or incompatible validation receipt")
+            score_path = root / f"{name}.npz"
+            score_hash = file_sha256(score_path)
+            if receipt.get("outputs", {}).get("scores") != {"file": score_path.name, "sha256": score_hash}:
+                raise ValueError(f"{name}: score bytes do not match receipt")
+            with np.load(score_path, allow_pickle=False) as z:
+                idx, es = z["idx"], z["es"]
+                if (idx.ndim != 1 or not len(idx) or idx.dtype.kind not in "iu"
+                        or np.any(idx < 0) or len(np.unique(idx)) != len(idx)):
+                    raise ValueError(f"{name}: expected nonempty unique integer row IDs")
+                if es.shape != idx.shape or not np.isfinite(es).all():
+                    raise ValueError(f"{name}: expected one finite energy score per row")
+                cohort = row_summary(idx)
+                if receipt.get("rows") != cohort:
+                    raise ValueError(f"{name}: cohort hash does not match receipt")
                 if reference is None:
-                    reference = z['idx'].copy()
-                np.testing.assert_array_equal(z['idx'], reference)
-                es = z['es']
-                assert np.isfinite(es).all()
-                scores.append(float(es.mean()))
-        result['variants'][variant] = {'seed_energy_scores': scores, 'mean_energy_score': float(np.mean(scores)),
-                                       'seed_sd': float(np.std(scores, ddof=1))}
-    result['windows'] = len(reference)
-    print(json.dumps(result, indent=2))
+                    reference = idx.copy()
+                    result["cohort"] = cohort
+                if not np.array_equal(idx, reference):
+                    raise ValueError(f"{name}: validation rows differ between runs")
+                mean_es = float(es.mean())
+            metadata_path = artifact_root / "runs/full" / f"{name}.json"
+            metadata = json.loads(metadata_path.read_text())
+            args = metadata["args"]
+            expected_args = {"data": "full", "family": "stgnn", "variant": variant,
+                             "direction": "F2L", "seed": seed, "ghost": False,
+                             "placebo": -1, "subset": "all"}
+            if (metadata.get("run") != name or metadata.get("data") != "full"
+                    or any(args.get(k) != v for k, v in expected_args.items())
+                    or metadata["temperature"]["selected"] != receipt["selected_temperature"]):
+                raise ValueError(f"{name}: training metadata disagrees with scoring receipt")
+            curve = metadata["val_curve"]
+            if not curve or [row["epoch"] for row in curve] != list(range(len(curve))):
+                raise ValueError(f"{name}: incomplete training epoch history")
+            selection = metadata["checkpoint_selection"]
+            if (selection["mode"] != "best_validation" or selection["epoch"] not in range(len(curve))
+                    or selection["val_es"] != curve[selection["epoch"]]["val_es"]):
+                raise ValueError(f"{name}: inconsistent selected checkpoint")
+            runs.append({
+                "run": name, "seed": seed, "energy_score": mean_es,
+                "completed_epochs": len(curve), "training_args": args,
+                "n_train": metadata["n_train"], "n_val": metadata["n_val"],
+                "quality_filter": metadata["quality_filter"],
+                "checkpoint_selection": {**selection, "epoch_indexing": "zero-based"},
+                "selected_temperature": receipt["selected_temperature"],
+                "checkpoint_sha256": file_sha256(checkpoint_root / f"{name}.pt"),
+                "run_metadata_sha256": file_sha256(metadata_path),
+                "scores_sha256": score_hash, "receipt_sha256": file_sha256(receipt_path),
+                "scoring_completed_utc": receipt["completed_utc"],
+            })
+        scores = [run["energy_score"] for run in runs]
+        result["variants"][variant] = {
+            "seed_energy_scores": scores, "mean_energy_score": float(np.mean(scores)),
+            "seed_sd": float(np.std(scores, ddof=1)), "runs": runs,
+        }
+    result["windows"] = len(reference)
+
+    frozen = json.loads(reference_summary.read_text())
+    provenance = json.loads(reference_cohort.read_text())
+    if (frozen.get("split") != "val" or frozen.get("data") != "full"
+            or provenance.get("split") != "val"
+            or provenance["cohort_provenance"]["core"] != result["cohort"]):
+        raise ValueError("frozen reference must describe the same validation cohort")
+    references = {}
+    for variant in ("actual", "summary"):
+        name = f"stgnn_{variant}_F2L"
+        record = frozen["seed_means"][name]
+        if record["windows"] != result["windows"] or not np.isfinite(record["es"]):
+            raise ValueError(f"{name}: invalid frozen reference")
+        references[variant] = {"mean_energy_score": record["es"], "windows": result["windows"]}
+    result["frozen_full_study_references"] = {
+        "status": "historical context, not matched-budget refits",
+        "source_summary": reference_summary.name, "source_summary_sha256": file_sha256(reference_summary),
+        "source_cohort": reference_cohort.name, "source_cohort_sha256": file_sha256(reference_cohort),
+        "cohort": result["cohort"], "variants": references,
+    }
+    return result
 
 
-if __name__ == '__main__':
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--artifact-root", type=Path, default=ART)
+    ap.add_argument("--checkpoint-root", type=Path, default=CACHE / "checkpoints/full")
+    ap.add_argument("--output", type=Path, help="write a new aggregate file; default: stdout")
+    args = ap.parse_args(argv)
+    result = summarize(args.artifact_root, args.checkpoint_root)
+    output = json.dumps(result, indent=2, allow_nan=False) + "\n"
+    if args.output:
+        with args.output.open("x") as stream:
+            stream.write(output)
+    else:
+        print(output, end="")
+
+
+if __name__ == "__main__":
     main()

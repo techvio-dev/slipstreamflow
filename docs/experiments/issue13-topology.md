@@ -1,6 +1,6 @@
 # Issue #13: exploratory F2L topology ablation (2024 validation only)
 
-This is an exploratory extension after the signed 2025 test, not a new confirmatory test.
+This is an exploratory extension outside the signed 2025 test, not a new confirmatory test.
 The existing frozen `actual` ST-GNN-SSM uses `bidirectional=True` by default; therefore
 it is a reciprocal-message graph, not a one-way graph. The new comparison uses three
 fresh fits per variant with seeds 0, 1, 2 and the same training recipe as the original
@@ -11,8 +11,9 @@ full runs. We explicitly include a one-way reference rather than relabel the fro
 - `directed`: two nodes, rival-to-ego messages only; joint trajectory targets.
 - `undirected`: two nodes, reciprocal messages using shared attention weights; joint targets.
 
-The directed/undirected comparison isolates the message direction within this backbone;
-comparisons against ego/summary also change information and trajectory supervision.
+The directed/undirected architecture comparison changes the message direction within this
+backbone, but the completed training budgets differ (below); comparisons against ego/summary
+also change information and trajectory supervision.
 The frozen summary reference retains initial gap and closing speed. The ego-anchored
 reference preprocessing is unchanged, so this is an input masking ablation rather than
 an assertion of total statistical independence from rival geometry.
@@ -35,8 +36,64 @@ export F1_CACHE=/path/to/isolated/data_cache
 export F1_ARTIFACTS=/path/to/isolated/artifacts
 sbatch scripts/run_topology_validation.sbatch
 # after every task completes:
-"$TOPOLOGY_PYTHON" -m scripts.summarize_topology_validation
+"$TOPOLOGY_PYTHON" -m scripts.summarize_topology_validation --output topology_validation_2024.json
 ```
 
 This is nine one-card tasks (three variants by three seeds); the explicit directed
 refits are included because the frozen actual checkpoint is already reciprocal.
+
+## Completed run and interpretation
+
+The original training/scoring checkout was clean at
+`fb3e73bae450644fdda01c734b84a28262cdf754`. CAMD array **585694**, tasks 0–8,
+and aggregation job **585703** completed with exit code 0 on 3 December 2026.
+The isolated cache contained only `dataset/full/train` and `dataset/full/val`.
+The archived run root is `/vast/users/mingming.jiang/work/slipstreamflow-topology-20261203`;
+its `repo/`, `artifacts/`, and `data_cache/` directories were separate.
+
+The schedule requested 30 epochs, batch size 1,024, patience 4, minimum fraction 0.6,
+AdamW with peak learning rate 0.001, weight decay 0.0001, OneCycleLR, and clipping at 1.0.
+The eligible best validation checkpoint was selected from zero-based epoch 9 onward.
+Temperature was selected from 0.6, 0.8 and 1.0 on the same validation subset.
+After quality filtering, each fit used 1,827,076 training and 447,158 validation windows.
+
+All ego runs completed 30 epochs; directed completed 20; reciprocal completed 19.
+The three-hour training cap is checked at epoch boundaries, so wall time can exceed
+three hours. The Slurm job allows four hours including scoring. The saved checkpoints
+are the selected best states, not a sequence of epoch snapshots; the earlier ego states
+needed for a matched-epoch comparison are not retained. No new training was used for
+this delivery. Following the 4 December issue comment, we report the unequal-budget
+confound explicitly rather than claim that graph structure worsens forecasting.
+The separate `experiments/issue-13-oneway-full-budget` work is not included here.
+
+See [PILOT_REPORT.md §7m](../../PILOT_REPORT.md#7m-exploratory-full-backbone-graph-ablation-2024-only-13)
+for the descriptive table. The full three-node ghost extension remains future work.
+
+## Re-aggregate the saved exports (no training or scoring)
+
+From a checkout containing the updated aggregator and frozen reference artifacts:
+
+```bash
+python -m scripts.summarize_topology_validation \
+  --artifact-root /path/to/isolated/artifacts \
+  --checkpoint-root /path/to/isolated/data_cache/checkpoints/full \
+  --output topology_validation_2024.json
+```
+
+This verifies all nine completed validation receipts and their score-file checksums,
+requires identical ordered original row IDs and one finite ES per row, and recomputes
+each seed mean and the sample SD (`ddof=1`). It checks the cohort hash against
+`artifacts/experiments/freeze_validation_20261202/analysis.json` and adds the historical
+reference values from `artifacts/test_eval/full/val_summary.json`. The hash encoding is
+SHA-256 of sorted original positional row IDs as little-endian int64 bytes; the common
+hash is `04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca`.
+The frozen references used the historical sampling environment; their scores are not
+new refits under this run's budget and environment.
+
+The aggregate also records each selected checkpoint's hash, metadata hash, temperature,
+completed epochs and zero-based selected epoch. These checkpoint hashes were collected
+from the retained files during publication; historical validation receipts bound the
+score bytes but did not bind the checkpoint bytes at scoring time. The aggregator does
+not load weights or telemetry, access test data, or replace existing outputs. Commit
+only the aggregate JSON, reproducible code and documentation, never weights or per-window
+exports. The original training and scoring code paths are unchanged by the new aggregator.

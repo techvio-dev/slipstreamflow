@@ -1073,6 +1073,49 @@ Seed-mean ES (F→L / L→F): ST-GNN-SSM actual 0.2867 / 0.2794 and summary 0.26
 
 Every receipt carries the same code SHA, protocol hash, sampling settings and 2025 test-data hashes, and the analysis verified all 75 before writing. Results: [`analysis_test_signed.json`](artifacts/test_eval/full/analysis_test_signed.json). Receipts and diagnostics: `artifacts/test_eval/full/test/`. Logs: `artifacts/test_eval/full/test2025_logs/`. Per-window score files are not committed.
 
+### 7m. Exploratory full-backbone graph ablation (2024 only, #13)
+
+Nine fresh ST-GNN-SSM fits compared ego-only, one-way follower → leader, and
+reciprocal/undirected graphs, with seeds 0–2. The full backbone (width 128, three
+layers, state size 64) trained on 2018–2023; checkpoints and temperatures were
+selected on the same 4,096-window 2024 subset as the original full-study recipe.
+All nine were scored on the same 112,748 quality-filtered, thinned F→L validation
+windows from 24 races (stride 4, K=20, batch size 512). This experiment used only
+train and validation data; it did not access or score 2025.
+
+| Graph / reference | Mean fair ES ↓ | Sample SD across seeds | Completed epochs, seeds 0/1/2 |
+|---|---:|---:|---|
+| Ego-only refit | 0.28630 | 0.00106 | 30 / 30 / 30 |
+| One-way directed refit | 0.31776 | 0.01110 | 20 / 20 / 20 |
+| Reciprocal/undirected refit | 0.32232 | 0.01452 | 19 / 19 / 19 |
+| Frozen full-study actual (§7c; reciprocal) | 0.298 | — | historical reference |
+| Frozen full-study summary (§7c) | 0.285 | — | historical reference |
+
+**Training-budget confound.** The common three-hour cap stopped the two-node
+refits before the 30-epoch schedule finished. Ego-only reached 30 epochs, directed
+20 and reciprocal 19, and each run used its best eligible validation checkpoint.
+No matched-epoch re-score or full-budget rerun is included. These descriptive scores
+therefore do not establish that the graph hurts: topology, training convergence,
+and (against ego-only) joint versus single-trajectory supervision are confounded.
+The SD describes three training seeds, not a confidence interval or significance
+test. The frozen references are historical context on the same windows, not
+matched-budget controls.
+
+Ego-only masks rival history, initial gap and closing speed but retains ego-anchored
+track context and the kinematic forecast. The reciprocal variant uses the same
+message topology as the original `actual` model; it is not a new mechanism.
+This completes the validation-only scope agreed in [#13](https://github.com/techvio-dev/slipstreamflow/issues/13).
+The third-node rival-plus-ghost extension remains untrained, so the complete D16
+matrix remains open future work.
+
+The [aggregate JSON](artifacts/experiments/topology_validation_2024.json) records
+all nine per-seed scores, completed and selected epochs, temperatures, checkpoint
+and source-file hashes, and the common cohort hash
+`04ef61a36e16e6545a9b455e6375766ac069ee7454f5b0068a30cb908e5d1cca`.
+The [experiment protocol](docs/experiments/issue13-topology.md) gives the runner,
+original code revision and jobs, and the aggregation command. Weights and per-window
+exports remain outside Git.
+
 ## 8. Reproduce
 
 ```bash
