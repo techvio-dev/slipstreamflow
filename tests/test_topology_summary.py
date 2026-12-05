@@ -103,3 +103,32 @@ def test_invalid_or_mismatched_sources_are_rejected(inputs, mutation, match):
     receipt_path.write_text(json.dumps(receipt))
     with pytest.raises(ValueError, match=match):
         summarize(root, checkpoints, **refs)
+
+
+def test_full_budget_rejects_short_runs(inputs):
+    root, checkpoints, refs = inputs
+    with pytest.raises(ValueError, match='required 30-epoch budget'):
+        summarize(root, checkpoints, **refs, require_epochs=30)
+
+
+@pytest.mark.parametrize('mutation', [None, 'steps', 'recipe'])
+def test_full_budget_requires_complete_steps_and_shared_recipe(inputs, mutation):
+    root, checkpoints, refs = inputs
+    for path in (root / 'runs/full').glob('*.json'):
+        record = json.loads(path.read_text())
+        record['args'].update(max_epochs=30, min_frac=.6, bs=2, clip=1., n_val_eval=4096, K=20)
+        record['val_curve'] = [{'epoch': ep, 'val_es': .3} for ep in range(30)]
+        record['train'] = {'steps': 150}
+        if path.stem == 'stgnn_directed_F2L_s1':
+            if mutation == 'steps':
+                record['train']['steps'] = 149
+            elif mutation == 'recipe':
+                record['args']['clip'] = .5
+        path.write_text(json.dumps(record))
+    if mutation:
+        with pytest.raises(ValueError, match='budget|recipe'):
+            summarize(root, checkpoints, **refs, require_epochs=30)
+    else:
+        result = summarize(root, checkpoints, **refs, require_epochs=30)
+        assert result['training_budget'] == {'required_epochs': 30, 'all_nine_runs_verified': True}
+        assert 'Completed epoch budgets match' in result['limitations'][0]

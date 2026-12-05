@@ -62,7 +62,7 @@ The three-hour training cap is checked at epoch boundaries, so wall time can exc
 three hours. The Slurm job allows four hours including scoring. The saved checkpoints
 are the selected best states, not a sequence of epoch snapshots; the earlier ego states
 needed for a matched-epoch comparison are not retained. No new training was used for
-this delivery. Following the 4 December issue comment, we report the unequal-budget
+the original result delivery. Following the 4 December issue comment, we report the unequal-budget
 confound explicitly rather than claim that graph structure worsens forecasting.
 The separate `experiments/issue-13-oneway-full-budget` work is not included here.
 
@@ -97,3 +97,40 @@ score bytes but did not bind the checkpoint bytes at scoring time. The aggregato
 not load weights or telemetry, access test data, or replace existing outputs. Commit
 only the aggregate JSON, reproducible code and documentation, never weights or per-window
 exports. The original training and scoring code paths are unchanged by the new aggregator.
+
+## Full-budget follow-up (authorised 5 December; results pending)
+
+To address the unequal-budget confound, run **six fresh fits**, directed and reciprocal
+with seeds 0–2, for the complete 30-epoch schedule. The old selected weights lack optimizer
+and scheduler state, so they cannot be used for an exact resume. Reuse the three original
+ego runs, which already completed 30 epochs. Keep the original aggregate and all source
+files intact in their original experiment directory.
+
+Use a new isolated cache/artifact directory, with only train and val dataset files
+hard-linked from the original isolated cache. Copy the three ego run JSON files, selected
+weights, validation score exports, diagnostics and receipts into that directory; their
+hashes must remain identical to the original aggregate. Do not copy any directed or
+reciprocal results into the new output directory.
+
+The six refits keep the original model, data, seeds, minibatches, 30-epoch OneCycle
+schedule, and validation checkpoint/temperature selection. Only stopping limits change:
+patience 30 prevents early stopping and an eight-hour training cap allows the schedule
+to complete, within a ten-hour Slurm allocation. The runner refuses scoring if any fit
+has fewer than 30 complete epochs or the wrong training step count. The historical ego
+patience was 4, but it did not stop those runs before 30 epochs. Selected checkpoint
+epochs can differ: the comparison matches the search budget, not the selected epoch.
+
+```bash
+# Set TOPOLOGY_PYTHON, F1_CACHE, F1_ARTIFACTS to the interpreter and NEW roots.
+fit_job=$(sbatch --parsable scripts/run_topology_full_budget.sbatch)
+sbatch --dependency="afterok:${fit_job}" scripts/summarize_topology_full_budget.sbatch
+```
+
+The dependent aggregation requires all nine runs to have completed 30 epochs with the
+same schedule parameters and cohort sizes. It checks the original validation cohort
+hash and writes a separate `topology_validation_2024_30epochs.json`; it never overwrites
+the three-hour results. This is still exploratory 2024 validation, with no 2025 access.
+Full epoch budgets remove the early-termination confound, but cannot guarantee equal
+convergence or remove the ego-versus-joint supervision difference. The third-node ghost
+extension and the separate `experiments/issue-13-oneway-full-budget` branch remain
+outside this run.

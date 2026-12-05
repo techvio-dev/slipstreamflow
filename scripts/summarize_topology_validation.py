@@ -19,12 +19,15 @@ REFERENCE_COHORT = ROOT / "artifacts/experiments/freeze_validation_20261202/anal
 
 def summarize(artifact_root: Path, checkpoint_root: Path, *,
               reference_summary: Path = REFERENCE_SUMMARY,
-              reference_cohort: Path = REFERENCE_COHORT) -> dict:
+              reference_cohort: Path = REFERENCE_COHORT,
+              require_epochs: int | None = None) -> dict:
     """Require completed, byte-verified scores on identical original validation rows.
 
     Checkpoint hashes describe the retained selected weights; validation receipts from
     this historical run did not bind weights at scoring time. No checkpoint is loaded.
     """
+    if require_epochs is not None and require_epochs <= 0:
+        raise ValueError("required epochs must be positive")
     root = artifact_root / "test_eval/full/val"
     result = {
         "schema_version": 1, "split": "2024 validation", "status": "exploratory",
@@ -86,6 +89,12 @@ def summarize(artifact_root: Path, checkpoint_root: Path, *,
             curve = metadata["val_curve"]
             if not curve or [row["epoch"] for row in curve] != list(range(len(curve))):
                 raise ValueError(f"{name}: incomplete training epoch history")
+            if require_epochs is not None:
+                if (len(curve) != require_epochs or args.get("max_epochs") != require_epochs
+                        or args.get("bs", 0) <= 0
+                        or metadata.get("train", {}).get("steps") !=
+                        require_epochs * (metadata["n_train"] // args["bs"])):
+                    raise ValueError(f"{name}: did not complete the required {require_epochs}-epoch budget")
             selection = metadata["checkpoint_selection"]
             if (selection["mode"] != "best_validation" or selection["epoch"] not in range(len(curve))
                     or selection["val_es"] != curve[selection["epoch"]]["val_es"]):
@@ -108,6 +117,16 @@ def summarize(artifact_root: Path, checkpoint_root: Path, *,
             "seed_sd": float(np.std(scores, ddof=1)), "runs": runs,
         }
     result["windows"] = len(reference)
+    if require_epochs is not None:
+        all_runs = [run for variant in result["variants"].values() for run in variant["runs"]]
+        recipe_keys = ("max_epochs", "min_frac", "bs", "clip", "n_val_eval", "K")
+        recipes = {tuple(run["training_args"].get(k) for k in recipe_keys)
+                   + (run["n_train"], run["n_val"]) for run in all_runs}
+        if len(recipes) != 1:
+            raise ValueError("matched-budget runs must share the training recipe and cohort sizes")
+        result["training_budget"] = {"required_epochs": require_epochs, "all_nine_runs_verified": True}
+        result["limitations"][0] = (
+            "Completed epoch budgets match; selected checkpoint epochs may differ and equal convergence is not guaranteed.")
 
     frozen = json.loads(reference_summary.read_text())
     provenance = json.loads(reference_cohort.read_text())
@@ -135,9 +154,11 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--artifact-root", type=Path, default=ART)
     ap.add_argument("--checkpoint-root", type=Path, default=CACHE / "checkpoints/full")
+    ap.add_argument("--require-epochs", type=int,
+                    help="reject any run that did not complete this full training schedule")
     ap.add_argument("--output", type=Path, help="write a new aggregate file; default: stdout")
     args = ap.parse_args(argv)
-    result = summarize(args.artifact_root, args.checkpoint_root)
+    result = summarize(args.artifact_root, args.checkpoint_root, require_epochs=args.require_epochs)
     output = json.dumps(result, indent=2, allow_nan=False) + "\n"
     if args.output:
         with args.output.open("x") as stream:
