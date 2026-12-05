@@ -3,10 +3,12 @@
 #SBATCH --partition=faculty
 #SBATCH --account=faculty-acc
 #SBATCH --qos=gtqos
+#SBATCH --gres=gpu:mi210:1
 #SBATCH --cpus-per-task=1
 #SBATCH --mem=4G
 #SBATCH --time=00:10:00
 set -euo pipefail
+# The faculty gtqos requires a GPU allocation even for this brief CPU aggregation.
 : "${TOPOLOGY_PYTHON:?Set the experiment interpreter}"
 : "${F1_CACHE:?Set the isolated cache}"
 : "${F1_ARTIFACTS:?Set the isolated artifacts}"
