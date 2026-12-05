@@ -27,10 +27,10 @@ def load_run(data: str, name: str, d_ctx: int, device):
         with open(ck / f"{name}.pkl", "rb") as fh:
             return pickle.load(fh), T, meta
     import torch
-    use = variant == "actual"
+    use = variant in ("actual", "directed", "undirected")
     if fam == "stgnn":
         from src.models.st_gnn_ssm import STGNNSSM
-        m = STGNNSSM(d_ctx=d_ctx, use_rival=use, **ARCH["stgnn"])
+        m = STGNNSSM(d_ctx=d_ctx, use_rival=use, bidirectional=variant != "directed", **ARCH["stgnn"])
         m.return_joint = use
     else:
         from src.models.slipstream_flow import SlipstreamFlow
