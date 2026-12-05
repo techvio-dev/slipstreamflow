@@ -134,3 +134,34 @@ Full epoch budgets remove the early-termination confound, but cannot guarantee e
 convergence or remove the ego-versus-joint supervision difference. The third-node ghost
 extension and the separate `experiments/issue-13-oneway-full-budget` branch remain
 outside this run.
+
+### Multi-card acceleration
+
+The optional `--distributed` path uses one process per card through `torchrun`, with
+`--bs 1024` still meaning the **global** batch. Every rank constructs the same seeded
+permutation and takes a disjoint, equal slice of each original batch. Averaged gradients
+are clipped once per global optimizer step; the number of steps, optimizer and learning-rate
+schedule do not change. Rank zero alone runs checkpoint selection and writes outputs.
+Validation sampling stays on one card with the original sample count and batch sizes.
+
+Use `scripts.benchmark_topology_parallel` on synthetic windows to check the full backbone's
+gradient agreement and measure one-, two- and four-card throughput before selecting an
+allocation. Multi-card reduction order can change floating-point rounding, so these are
+not claimed to be bit-identical refits. The run metadata and aggregate record the actual
+world size and local/global batch sizes. The CPU/Gloo regression also checks that all ranks
+skip a nonfinite loss together and honor rank zero's stopping decision.
+
+`scripts/run_topology_distributed.sbatch` runs the same six-fit array using multiple cards
+per fit. It requires a fresh output root, retains the full-epoch gate, and leaves the old
+single-card experiment intact. An allocation override must agree with `TOPOLOGY_GPUS`.
+The four-card runner allows three hours for training within a four-hour allocation;
+incomplete schedules still fail before scoring. The single-card runner keeps its longer
+limits. These are safety caps, not a replacement for the required 30-epoch budget.
+
+CAMD synthetic benchmark job `602957` completed on 5 December 2026, on four MI210 cards
+in one node. With 10 warmup and 60 timed global steps, directed/reciprocal seconds per
+step were 0.310/0.320 on one card, 0.173/0.179 on two, and 0.075/0.078 on four. The largest
+relative L2 gradient discrepancy against the full-batch reference was 1.84e-6. Four cards
+were selected for the follow-up. These are training-loop measurements, not end-to-end
+completion estimates: data loading, validation, scoring and queue time are excluded.
+The machine-readable evidence is `artifacts/experiments/topology_parallel_benchmark.json`.

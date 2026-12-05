@@ -82,3 +82,19 @@ def test_checkpoint_reload_preserves_topology(monkeypatch, tmp_path, variant):
     assert loaded.use_rival == loaded.return_joint == use
     assert loaded.bidirectional == (variant != "directed")
     assert temperature == .8
+
+
+@pytest.mark.parametrize("world,extra", [
+    ("1", ["--distributed"]), ("2", []),
+    ("2", ["--distributed", "--variant", "actual"]),
+    ("2", ["--distributed", "--bs", "3"]),
+])
+def test_distributed_cli_rejects_invalid_launch_before_data_access(monkeypatch, world, extra):
+    import sys
+    from scripts import train_full
+    monkeypatch.setenv("WORLD_SIZE", world)
+    monkeypatch.setenv("RANK", "0")
+    monkeypatch.setattr(train_full.DS, "load", lambda *a: pytest.fail("must reject before loading data"))
+    monkeypatch.setattr(sys, "argv", ["train_full", "--family", "stgnn", "--variant", "directed", *extra])
+    with pytest.raises(SystemExit, match="2"):
+        train_full.main()

@@ -1,15 +1,17 @@
-"""Full-study training run (one GPU): family x variant x direction x seed, with per-epoch
+"""Full-study training run: family x variant x direction x seed, with per-epoch
 validation energy score, best-checkpoint selection and early stopping. The 2025 test split is
 never touched here (locked until model selection is frozen).
 
 usage: CUDA_VISIBLE_DEVICES=k python -m scripts.train_full --data full --family stgnn \
           --variant actual --direction F2L --seed 0 --max_epochs 30 --patience 4 --hours 3
 Outputs: artifacts/runs/<data>/<run>.json, data_cache/checkpoints/<data>/<run>.pt
+For topology refits, torchrun plus --distributed splits the unchanged global batch.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import shutil
 import time
 from pathlib import Path
@@ -110,10 +112,24 @@ def main():
     ap.add_argument("--placebo", type=int, default=-1, help="refit-placebo CRT: use the k-th matched donor")
     ap.add_argument("--ghost", action="store_true", help="negative control: rival := same-lap ghost car")
     ap.add_argument("--subset", default="all", choices=["all", "ghost"])
+    ap.add_argument("--distributed", action="store_true",
+                    help="torchrun: split each global batch across ranks (ST-GNN topology refits only)")
     a = ap.parse_args()
+    world = int(os.environ.get("WORLD_SIZE", "1"))
+    rank = int(os.environ.get("RANK", "0"))
+    if world > 1 and not a.distributed:
+        ap.error("torchrun with multiple ranks requires --distributed")
+    if a.distributed and (world < 2 or a.family != "stgnn"
+                          or a.variant not in ("directed", "undirected") or a.bs <= 0 or a.bs % world):
+        ap.error("distributed training requires torchrun, a two-node topology and a divisible global batch")
     if a.variant in ("ego", "directed", "undirected") and (
             a.family != "stgnn" or a.direction != "F2L" or a.ghost or a.placebo >= 0 or a.subset != "all"):
         ap.error("topology ablations require ST-GNN-SSM, F2L and the unmodified train/val cohort")
+    if a.distributed:
+        import torch
+        import torch.distributed as dist
+        torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
+        dist.init_process_group("nccl")
     name = (f"{a.family}_{a.variant}_{a.direction}_s{a.seed}" + ("" if a.clip > 0 else "_noclip")
             + (f"_placebo{a.placebo}" if a.placebo >= 0 else "") + ("_ghost" if a.ghost else "")
             + ("_subghost" if a.subset == "ghost" and not a.ghost else ""))
@@ -162,7 +178,8 @@ def main():
         import torch
         from src.models.train_nn import timed_sampling, train
         torch.manual_seed(a.seed)
-        dev = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+        dev = (torch.device("cuda", int(os.environ["LOCAL_RANK"])) if a.distributed
+               else torch.device("cuda" if torch.cuda.is_available() else "cpu"))
         d_ctx = Vtr.ctx.shape[1]
         state = {"best": np.inf, "bad": 0, "curve": [], "t0": time.time(), "temp": 1.0}
         if a.family == "stgnn":
@@ -217,7 +234,16 @@ def main():
             steps = a.max_epochs * (len(Vtr) // a.bs)
             r = train(model, lossf, prep, Vtr, use_rival, dev, epochs=a.max_epochs, bs=a.bs, lr=lr,
                       clip=a.clip if a.clip > 0 else None, max_steps=steps, seed=a.seed, amp=amp,
-                      on_epoch_end=on_epoch_end, log=lambda *x: print(*x, flush=True))
+                      on_epoch_end=on_epoch_end, log=lambda *x: print(*x, flush=True),
+                      distributed=a.distributed)
+            if a.distributed:
+                dist.barrier()
+                dist.destroy_process_group()
+                if rank != 0:
+                    return  # only rank zero selects temperature, evaluates and publishes files
+                rec["distributed"] = {"world_size": world, "global_batch_size": a.bs,
+                                      "local_batch_size": a.bs // world,
+                                      "gradient_reduction": "mean", "validation_rank": 0}
             rec["train"] = {k: r[k] for k in ("wall_s", "windows_per_s", "steps", "peak_mem_gb", "n_params")}
             rec["val_curve"] = state["curve"]
             rec["grad_norm_trace"] = [h["grad_norm"] for h in r["history"]]
