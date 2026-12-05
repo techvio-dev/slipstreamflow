@@ -405,7 +405,7 @@ statistically detectable (interval $-1.9$ to $+15.0$ points). Across the three s
 +2.3\% (2024 validation), +1.6\% (2025 test) and +9.1\% (2026): consistently positive, with 2025 inside
 the 2024 interval.
 
-\paragraph{Extension: offline reinforcement learning in the simulator.} As an exploratory extension, we
+\paragraph{Extension: offline reinforcement learning in the simulator.} Exploratorily, we
 built a two-car braking-and-gap game on the calibrated Bahrain speed profile, logged 10,000 episodes from
 five scripted drivers and trained the attacker offline. The policy chooses among flow-sampled actions with
 a learned value function (tier 1) or is distilled from the flow with an IQL critic (tier 2); the
@@ -413,9 +413,8 @@ distillation weight is chosen on separate validation episodes. Over five seeds a
 per match-up, tier 2 gains 181\,m per 40\,s episode over behaviour cloning (95\% interval 134--228),
 including against a defender and a pass rule absent from the training data. It only matches the best
 scripted driver ($+2$\,m, $-44$ to $+49$), however, and is worse against the reactive defender
-($-48$\,m). It wins partly by exploiting a lenient pass rule. An early check also failed: the best scripted
-attacker was the same against every defender, so the game rewards pace-and-risk judgement rather than
-opponent-specific play.
+($-48$\,m); it wins partly by exploiting a lenient pass rule, and the game rewards pace-and-risk
+judgement rather than opponent-specific play.
 
 \section{Discussion and limitations}
 
@@ -434,26 +433,15 @@ the placebo test is too coarse for confirmation with ten refits; the simulator i
 own contrast, not a guarantee for real races; ST-GNN-SSM raised false alarms in 16 of 20 simulator
 runs, so its rival contrasts are not evidence of rival information; part of the 2025 scoring (13
 exploratory runs) used a second, ROCm, environment; and tyre, fuel and strategy effects are out of scope.
-The exploratory full-backbone graph ablation on the same 112,748 validation windows
-(three seeds; \href{https://github.com/techvio-dev/slipstreamflow/blob/main/PILOT_REPORT.md\#7m-exploratory-full-backbone-graph-ablation-2024-only-13}{pilot report, \S7m})
-initially gave mean fair ES 0.2863 for ego-only, 0.3178 for one-way directed and 0.3223 for
-reciprocal graphs under a three-hour cap, completing 30, 20 and 19 epochs respectively.
-A full-budget follow-up (\href{https://github.com/techvio-dev/slipstreamflow/pull/61}{PR \#61})
-reused the completed ego runs and refit both two-node variants to 30 epochs:
-mean fair ES was 0.28630, 0.28799 and 0.29459 respectively, with across-seed sample SDs
-0.00106, 0.00059 and 0.00372. The frozen actual/summary references are 0.298/0.285 on the
-same windows. All nine completed 53,520 steps; the six new fits split the unchanged
-global batch of 1,024 across four devices. This removes early termination, but equal
-epochs do not ensure equal convergence; parallel reduction changes floating-point
-rounding, and ego versus two-node fits still differ in trajectory supervision.
-Model selection and reporting share the 2024 validation data, so the comparison remains
-exploratory, with no significance test or causal attribution to graph structure.
+An exploratory graph ablation on the same 2024 windows (three seeds, all 30 epochs;
+\href{https://github.com/techvio-dev/slipstreamflow/blob/main/PILOT_REPORT.md\#7m-exploratory-full-backbone-graph-ablation-2024-only-13}{\S7m})
+gave fair ES 0.2863 ego-only, 0.2880 one-way and 0.2946 reciprocal (descriptive only: selection
+and reporting share the validation data).
 DRS-disabled laps as a natural experiment and the
 third-node rival-plus-ghost extension remain future work.
-A supervision-matched design with more refits and more simulator replications would support a
-stronger attribution claim, and it is the natural next step toward a paper.
+A supervision-matched design is the natural next step toward a paper.
 
-\section*{Contributions}
+\paragraph{Contributions.}
 \small
 \textbf{Abdelmonaim Bounite}: SlipstreamFlow, test and placebo design, speed--accuracy study, final
 analysis sign-off and 2025 scoring.
@@ -463,8 +451,7 @@ conditioning experiments; evaluation integrity, reproducibility and implementati
 frozen analysis protocol; full 2024 rehearsal and 13 exploratory 2025 scoring runs; paper plan
 and interactive demos.
 \textbf{Mohamed Hamdan Abdelhalim Farag Farrag}: Kin-XGBoost, simulator false-alarm checks, validity
-filter investigation, the 2026 transfer study, and the offline reinforcement-learning
-extension.
+filter investigation, the 2026 transfer study and offline reinforcement learning.
 
 \begin{thebibliography}{9}\small
 \bibitem{makansi} O.~Makansi et al. You mostly walk alone: Analyzing feature attribution in trajectory
