@@ -402,7 +402,7 @@ Two v1 problems were found and fixed first; the 50 affected runs are archived as
 | ST-GNN-SSM | 0.295 | 0.281 | 0.271 | 0.268 | 1.2–1.5 |
 | Kin-XGBoost | 0.364 | 0.364 | 0.346 | 0.347 | 1.6 |
 
-* **Refit placebo (F→L, seed 0, 10 donor refits).** The actual rival ranks 4th of 11
+* **Refit placebo (F→L, seed 0, 10 donor refits; training-time 4,096-window snapshots).** The actual rival ranks 4th of 11
   (SlipstreamFlow), 6th of 11 (SSM) and 6th of 11 (Kin-XGBoost). Placebo substitutes alone
   beat summary-only for SlipstreamFlow by about 2.5%.
 * **Ghost car (ghost subset).** The ghost's history helps SlipstreamFlow (+2.1%) and
