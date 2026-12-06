@@ -9,7 +9,10 @@ reference. Views: 3D (three.js; chase, leader, trackside-TV and orbit cameras, t
 top view with one panel per model, and all circuits at once. A sidebar shows each joint model's
 outcome probabilities for the focus driver over the clip; the tabs below hold the live chart (gap in
 seconds, forecast miss, or speed), the accuracy table and notes on the data. The layout is meant
-to be projected: a three-item key in the header explains how to read the ghosts.
+to be projected: a three-item key in the header explains how to read the ghosts. "Guided tour" (or `?tour=1`) plays a one-minute
+walkthrough on two real clips chosen from the data (the best-called overtake and the biggest
+surprise): forecast issued, odds, the car-to-ghost distance at 4 s on a measuring strip, the result,
+then the season-level "Car or driver?" view. It uses the side camera, which frames a car and its ghost.
 Outcome probabilities and the 10–90% ranges use the frozen 2024 calibration
 (`artifacts/experiments/validation_calibration_2024.json`: a temperature per run, an interval scale
 per family and direction). The "Car or driver?" tab summarises
