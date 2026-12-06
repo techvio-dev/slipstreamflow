@@ -9,7 +9,14 @@ reference. Views: 3D (three.js; chase, leader, trackside-TV and orbit cameras, t
 top view with one panel per model, and all circuits at once. A sidebar shows each joint model's
 outcome probabilities for the focus driver over the clip; the tabs below hold the live chart (gap in
 seconds, forecast miss, or speed), the accuracy table and notes on the data. The layout is meant
-to be projected: a three-item key in the header explains how to read the ghosts. Qatar 2026 (29 Nov) was never used
+to be projected: a three-item key in the header explains how to read the ghosts.
+Outcome probabilities and the 10–90% ranges use the frozen 2024 calibration
+(`artifacts/experiments/validation_calibration_2024.json`: a temperature per run, an interval scale
+per family and direction). The "Car or driver?" tab summarises
+`artifacts/experiments/teammate_residuals_2024.json` (exploratory, 2024 validation only), made by
+`python -m scripts.dev.teammate_residuals slipstreamflow_val_predictions_2024.npz --out ...` from the
+`val-predictions-2024` release: real 8 s progress minus the forecast median, centred on the field
+for the same race and role, compared between teammates with a battle-level bootstrap. Qatar 2026 (29 Nov) was never used
 by any model or analysis; the 2024 races are validation races.
 
 Rebuild (laptop or GPU node; data and checkpoints from the `full-study-data-checkpoints` release):

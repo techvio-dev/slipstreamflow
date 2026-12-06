@@ -126,6 +126,14 @@ def main():
             model, T, _ = load_run("full", name, d_ctx, dev)
             models[name] = (model, T, prep, base)
     del Dtr
+    # Frozen 2024 calibration (fitted on all 24 validation races, PILOT_REPORT 7l): an outcome
+    # temperature per run and a 10-90% interval scale per family and direction.
+    cal = json.loads((ART / "experiments" / "validation_calibration_2024.json").read_text())
+
+    def calibrate(p, name):
+        z = np.log(np.maximum(p, 1e-12)) / cal["runs"][name]["all_races_temperature"]
+        z = np.exp(z - z.max(axis=1, keepdims=True))
+        return z / z.sum(axis=1, keepdims=True)
     for race in a.races:
         D = DS.load(CACHE / "dataset" / "playback" / "races" / race)
         with open(CACHE / "grid" / f"{race}_fused.pkl", "rb") as fh:
@@ -178,22 +186,25 @@ def main():
             per_car = {G["drivers"][i]: [None] * len(idx) for i in pair}
             probs = []
             for direction in ("F2L", "L2F"):
-                model, T, prep, base = models[f"{fam}_{var}_{direction}_s0"]
+                name = f"{fam}_{var}_{direction}_s0"
+                model, T, prep, base = models[name]
+                scale = cal["interval_scales"][f"{fam}_{direction}"]["all_races"]
                 V = make_view(D, direction)
                 use_rival = var == "actual"
                 ego, riv = sample_run(fam, model, T, V, idx, prep, use_rival, dev, K=K, seed=0)
-                # duel outcome probabilities exactly as the scorer computes them (uncalibrated)
+                # duel outcome probabilities as the scorer computes them, then the frozen temperature
                 if riv is not None:
-                    probs.append(probs_from_samples(labels_from_windows(ego, riv, D, idx, direction), 4, prior=base))
+                    probs.append(calibrate(probs_from_samples(labels_from_windows(ego, riv, D, idx, direction), 4, prior=base), name))
                 elif fam == "kinxgb" and use_rival:
-                    probs.append(model.predict_proba(V.subset(idx)))
+                    probs.append(calibrate(model.predict_proba(V.subset(idx)), name))
                 ego_car = lead if direction == "F2L" else foll  # F2L forecasts the LEADER (window slot 0)
                 for j in range(len(idx)):
-                    base = float(G["S"][ego_car[j], k0[j]])
-                    q = np.percentile(ego[j], [10, 50, 90], axis=0) + base
+                    s_now = float(G["S"][ego_car[j], k0[j]])
+                    q = np.percentile(ego[j], [10, 50, 90], axis=0)
+                    q = q[1] + scale * (q - q[1]) + s_now   # calibrated 10-90% range around the median
                     per_car[G["drivers"][ego_car[j]]][j] = np.round(q, 1).tolist()
             out["forecasts"][key] = per_car
-            if probs:   # mean of the F2L and L2F systems' probabilities; classes as in CLASSES
+            if probs:   # mean of the calibrated F2L and L2F probabilities; classes as in CLASSES
                 out.setdefault("outcomes", {})[key] = np.round(np.mean(probs, 0), 3).tolist()
         # physics baseline: the constant-pace kinematic extrapolation every model receives as input
         per_car = {G["drivers"][i]: [None] * len(idx) for i in pair}

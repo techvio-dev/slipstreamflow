@@ -1,0 +1,2682 @@
+{
+ "status": "exploratory; 2024 validation only; not part of the pre-registered analysis",
+ "units": "metres of 8 s progress, real minus forecast median, centred on the field (same race and role)",
+ "windows": 225496,
+ "battles": 2515,
+ "races": 24,
+ "bootstrap": "battle-level Poisson, 2000 replicates, seed 0",
+ "raw": {
+  "clip_quantile": 0.0,
+  "drivers": [
+   {
+    "driver": "ALB",
+    "teams": [
+     "Williams"
+    ],
+    "windows": 12304,
+    "battles": 256,
+    "races": 21,
+    "flow": {
+     "est": 1.23,
+     "lo": 0.73,
+     "hi": 1.78,
+     "p_two_sided": 0.0
+    },
+    "stgnn": {
+     "est": 1.15,
+     "lo": 0.52,
+     "hi": 1.83,
+     "p_two_sided": 0.0
+    },
+    "kinxgb": {
+     "est": 1.36,
+     "lo": 0.77,
+     "hi": 2.03,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": 1.25,
+     "lo": 0.7,
+     "hi": 1.87,
+     "p_two_sided": 0.0
+    }
+   },
+   {
+    "driver": "ALO",
+    "teams": [
+     "Aston Martin"
+    ],
+    "windows": 12663,
+    "battles": 283,
+    "races": 24,
+    "flow": {
+     "est": 0.12,
+     "lo": -0.89,
+     "hi": 0.94,
+     "p_two_sided": 0.737
+    },
+    "stgnn": {
+     "est": 0.31,
+     "lo": -0.71,
+     "hi": 1.19,
+     "p_two_sided": 0.505
+    },
+    "kinxgb": {
+     "est": 0.39,
+     "lo": -0.66,
+     "hi": 1.3,
+     "p_two_sided": 0.439
+    },
+    "cons": {
+     "est": 0.27,
+     "lo": -0.72,
+     "hi": 1.12,
+     "p_two_sided": 0.544
+    }
+   },
+   {
+    "driver": "BEA",
+    "teams": [
+     "Ferrari",
+     "Haas F1 Team"
+    ],
+    "windows": 1770,
+    "battles": 46,
+    "races": 3,
+    "flow": {
+     "est": -0.25,
+     "lo": -1.22,
+     "hi": 0.63,
+     "p_two_sided": 0.574
+    },
+    "stgnn": {
+     "est": -0.36,
+     "lo": -1.62,
+     "hi": 0.76,
+     "p_two_sided": 0.514
+    },
+    "kinxgb": {
+     "est": -0.19,
+     "lo": -1.44,
+     "hi": 0.81,
+     "p_two_sided": 0.708
+    },
+    "cons": {
+     "est": -0.27,
+     "lo": -1.34,
+     "hi": 0.67,
+     "p_two_sided": 0.565
+    }
+   },
+   {
+    "driver": "BOT",
+    "teams": [
+     "Kick Sauber"
+    ],
+    "windows": 12969,
+    "battles": 300,
+    "races": 24,
+    "flow": {
+     "est": -0.4,
+     "lo": -0.89,
+     "hi": 0.06,
+     "p_two_sided": 0.078
+    },
+    "stgnn": {
+     "est": -0.41,
+     "lo": -0.96,
+     "hi": 0.14,
+     "p_two_sided": 0.133
+    },
+    "kinxgb": {
+     "est": -1.17,
+     "lo": -1.76,
+     "hi": -0.63,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": -0.66,
+     "lo": -1.18,
+     "hi": -0.16,
+     "p_two_sided": 0.007
+    }
+   },
+   {
+    "driver": "COL",
+    "teams": [
+     "Williams"
+    ],
+    "windows": 3620,
+    "battles": 91,
+    "races": 8,
+    "flow": {
+     "est": -0.74,
+     "lo": -5.06,
+     "hi": 1.53,
+     "p_two_sided": 0.781
+    },
+    "stgnn": {
+     "est": -0.73,
+     "lo": -5.12,
+     "hi": 1.62,
+     "p_two_sided": 0.78
+    },
+    "kinxgb": {
+     "est": -0.62,
+     "lo": -5.02,
+     "hi": 1.89,
+     "p_two_sided": 0.839
+    },
+    "cons": {
+     "est": -0.7,
+     "lo": -5.05,
+     "hi": 1.65,
+     "p_two_sided": 0.799
+    }
+   },
+   {
+    "driver": "DOO",
+    "teams": [
+     "Alpine"
+    ],
+    "windows": 264,
+    "battles": 10,
+    "races": 1,
+    "flow": {
+     "est": -1.58,
+     "lo": -4.6,
+     "hi": -0.22,
+     "p_two_sided": 0.02
+    },
+    "stgnn": {
+     "est": -1.61,
+     "lo": -5.05,
+     "hi": 2.03,
+     "p_two_sided": 0.258
+    },
+    "kinxgb": {
+     "est": -3.05,
+     "lo": -6.98,
+     "hi": -0.9,
+     "p_two_sided": 0.012
+    },
+    "cons": {
+     "est": -2.08,
+     "lo": -5.35,
+     "hi": 0.05,
+     "p_two_sided": 0.057
+    }
+   },
+   {
+    "driver": "GAS",
+    "teams": [
+     "Alpine"
+    ],
+    "windows": 12588,
+    "battles": 277,
+    "races": 22,
+    "flow": {
+     "est": -0.78,
+     "lo": -2.01,
+     "hi": 0.13,
+     "p_two_sided": 0.098
+    },
+    "stgnn": {
+     "est": -0.63,
+     "lo": -1.9,
+     "hi": 0.42,
+     "p_two_sided": 0.263
+    },
+    "kinxgb": {
+     "est": -1.06,
+     "lo": -2.42,
+     "hi": 0.04,
+     "p_two_sided": 0.065
+    },
+    "cons": {
+     "est": -0.83,
+     "lo": -2.1,
+     "hi": 0.17,
+     "p_two_sided": 0.128
+    }
+   },
+   {
+    "driver": "HAM",
+    "teams": [
+     "Mercedes"
+    ],
+    "windows": 10477,
+    "battles": 262,
+    "races": 24,
+    "flow": {
+     "est": 1.08,
+     "lo": -0.03,
+     "hi": 2.08,
+     "p_two_sided": 0.059
+    },
+    "stgnn": {
+     "est": 0.93,
+     "lo": -0.28,
+     "hi": 2.05,
+     "p_two_sided": 0.126
+    },
+    "kinxgb": {
+     "est": 1.11,
+     "lo": -0.12,
+     "hi": 2.19,
+     "p_two_sided": 0.079
+    },
+    "cons": {
+     "est": 1.04,
+     "lo": -0.12,
+     "hi": 2.1,
+     "p_two_sided": 0.078
+    }
+   },
+   {
+    "driver": "HUL",
+    "teams": [
+     "Haas F1 Team"
+    ],
+    "windows": 10477,
+    "battles": 275,
+    "races": 23,
+    "flow": {
+     "est": -0.07,
+     "lo": -0.72,
+     "hi": 0.59,
+     "p_two_sided": 0.837
+    },
+    "stgnn": {
+     "est": 0.29,
+     "lo": -0.5,
+     "hi": 1.09,
+     "p_two_sided": 0.482
+    },
+    "kinxgb": {
+     "est": 0.35,
+     "lo": -0.48,
+     "hi": 1.16,
+     "p_two_sided": 0.402
+    },
+    "cons": {
+     "est": 0.19,
+     "lo": -0.54,
+     "hi": 0.94,
+     "p_two_sided": 0.614
+    }
+   },
+   {
+    "driver": "LAW",
+    "teams": [
+     "RB"
+    ],
+    "windows": 2970,
+    "battles": 80,
+    "races": 6,
+    "flow": {
+     "est": 0.06,
+     "lo": -0.55,
+     "hi": 0.68,
+     "p_two_sided": 0.819
+    },
+    "stgnn": {
+     "est": -0.24,
+     "lo": -0.96,
+     "hi": 0.53,
+     "p_two_sided": 0.537
+    },
+    "kinxgb": {
+     "est": -0.2,
+     "lo": -1.16,
+     "hi": 0.66,
+     "p_two_sided": 0.651
+    },
+    "cons": {
+     "est": -0.13,
+     "lo": -0.8,
+     "hi": 0.49,
+     "p_two_sided": 0.71
+    }
+   },
+   {
+    "driver": "LEC",
+    "teams": [
+     "Ferrari"
+    ],
+    "windows": 10911,
+    "battles": 204,
+    "races": 24,
+    "flow": {
+     "est": 1.18,
+     "lo": 0.51,
+     "hi": 1.76,
+     "p_two_sided": 0.001
+    },
+    "stgnn": {
+     "est": 1.03,
+     "lo": 0.17,
+     "hi": 1.71,
+     "p_two_sided": 0.021
+    },
+    "kinxgb": {
+     "est": 1.44,
+     "lo": 0.51,
+     "hi": 2.25,
+     "p_two_sided": 0.003
+    },
+    "cons": {
+     "est": 1.22,
+     "lo": 0.42,
+     "hi": 1.89,
+     "p_two_sided": 0.003
+    }
+   },
+   {
+    "driver": "MAG",
+    "teams": [
+     "Haas F1 Team"
+    ],
+    "windows": 13206,
+    "battles": 285,
+    "races": 21,
+    "flow": {
+     "est": -0.01,
+     "lo": -0.45,
+     "hi": 0.43,
+     "p_two_sided": 0.977
+    },
+    "stgnn": {
+     "est": -0.14,
+     "lo": -0.61,
+     "hi": 0.37,
+     "p_two_sided": 0.603
+    },
+    "kinxgb": {
+     "est": -0.08,
+     "lo": -0.64,
+     "hi": 0.49,
+     "p_two_sided": 0.827
+    },
+    "cons": {
+     "est": -0.08,
+     "lo": -0.55,
+     "hi": 0.41,
+     "p_two_sided": 0.793
+    }
+   },
+   {
+    "driver": "NOR",
+    "teams": [
+     "McLaren"
+    ],
+    "windows": 7371,
+    "battles": 166,
+    "races": 23,
+    "flow": {
+     "est": 1.98,
+     "lo": 1.36,
+     "hi": 2.68,
+     "p_two_sided": 0.0
+    },
+    "stgnn": {
+     "est": 2.43,
+     "lo": 1.7,
+     "hi": 3.28,
+     "p_two_sided": 0.0
+    },
+    "kinxgb": {
+     "est": 2.77,
+     "lo": 1.88,
+     "hi": 3.71,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": 2.39,
+     "lo": 1.68,
+     "hi": 3.19,
+     "p_two_sided": 0.0
+    }
+   },
+   {
+    "driver": "OCO",
+    "teams": [
+     "Alpine"
+    ],
+    "windows": 12715,
+    "battles": 266,
+    "races": 21,
+    "flow": {
+     "est": 0.25,
+     "lo": -0.29,
+     "hi": 0.82,
+     "p_two_sided": 0.364
+    },
+    "stgnn": {
+     "est": 0.42,
+     "lo": -0.35,
+     "hi": 1.17,
+     "p_two_sided": 0.27
+    },
+    "kinxgb": {
+     "est": 0.15,
+     "lo": -0.59,
+     "hi": 0.89,
+     "p_two_sided": 0.696
+    },
+    "cons": {
+     "est": 0.27,
+     "lo": -0.39,
+     "hi": 0.94,
+     "p_two_sided": 0.416
+    }
+   },
+   {
+    "driver": "PER",
+    "teams": [
+     "Red Bull Racing"
+    ],
+    "windows": 10937,
+    "battles": 250,
+    "races": 22,
+    "flow": {
+     "est": -4.4,
+     "lo": -8.61,
+     "hi": -0.95,
+     "p_two_sided": 0.003
+    },
+    "stgnn": {
+     "est": -4.7,
+     "lo": -8.95,
+     "hi": -1.28,
+     "p_two_sided": 0.002
+    },
+    "kinxgb": {
+     "est": -4.09,
+     "lo": -8.33,
+     "hi": -0.66,
+     "p_two_sided": 0.01
+    },
+    "cons": {
+     "est": -4.4,
+     "lo": -8.63,
+     "hi": -0.95,
+     "p_two_sided": 0.002
+    }
+   },
+   {
+    "driver": "PIA",
+    "teams": [
+     "McLaren"
+    ],
+    "windows": 11081,
+    "battles": 217,
+    "races": 24,
+    "flow": {
+     "est": 1.07,
+     "lo": 0.5,
+     "hi": 1.63,
+     "p_two_sided": 0.0
+    },
+    "stgnn": {
+     "est": 1.3,
+     "lo": 0.64,
+     "hi": 1.97,
+     "p_two_sided": 0.0
+    },
+    "kinxgb": {
+     "est": 1.8,
+     "lo": 1.0,
+     "hi": 2.63,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": 1.39,
+     "lo": 0.72,
+     "hi": 2.06,
+     "p_two_sided": 0.0
+    }
+   },
+   {
+    "driver": "RIC",
+    "teams": [
+     "RB"
+    ],
+    "windows": 11782,
+    "battles": 218,
+    "races": 17,
+    "flow": {
+     "est": 0.99,
+     "lo": 0.35,
+     "hi": 1.62,
+     "p_two_sided": 0.001
+    },
+    "stgnn": {
+     "est": 0.68,
+     "lo": -0.04,
+     "hi": 1.46,
+     "p_two_sided": 0.064
+    },
+    "kinxgb": {
+     "est": 0.29,
+     "lo": -0.53,
+     "hi": 1.18,
+     "p_two_sided": 0.485
+    },
+    "cons": {
+     "est": 0.65,
+     "lo": -0.06,
+     "hi": 1.43,
+     "p_two_sided": 0.069
+    }
+   },
+   {
+    "driver": "RUS",
+    "teams": [
+     "Mercedes"
+    ],
+    "windows": 9913,
+    "battles": 234,
+    "races": 24,
+    "flow": {
+     "est": 0.81,
+     "lo": -0.43,
+     "hi": 1.79,
+     "p_two_sided": 0.161
+    },
+    "stgnn": {
+     "est": 1.21,
+     "lo": -0.09,
+     "hi": 2.23,
+     "p_two_sided": 0.065
+    },
+    "kinxgb": {
+     "est": 1.74,
+     "lo": 0.43,
+     "hi": 2.88,
+     "p_two_sided": 0.011
+    },
+    "cons": {
+     "est": 1.25,
+     "lo": -0.01,
+     "hi": 2.28,
+     "p_two_sided": 0.051
+    }
+   },
+   {
+    "driver": "SAI",
+    "teams": [
+     "Ferrari"
+    ],
+    "windows": 8953,
+    "battles": 195,
+    "races": 23,
+    "flow": {
+     "est": 0.61,
+     "lo": -0.07,
+     "hi": 1.3,
+     "p_two_sided": 0.077
+    },
+    "stgnn": {
+     "est": 0.58,
+     "lo": -0.24,
+     "hi": 1.38,
+     "p_two_sided": 0.16
+    },
+    "kinxgb": {
+     "est": 0.8,
+     "lo": -0.17,
+     "hi": 1.74,
+     "p_two_sided": 0.109
+    },
+    "cons": {
+     "est": 0.66,
+     "lo": -0.15,
+     "hi": 1.43,
+     "p_two_sided": 0.097
+    }
+   },
+   {
+    "driver": "SAR",
+    "teams": [
+     "Williams"
+    ],
+    "windows": 8012,
+    "battles": 143,
+    "races": 14,
+    "flow": {
+     "est": -0.43,
+     "lo": -2.04,
+     "hi": 0.58,
+     "p_two_sided": 0.564
+    },
+    "stgnn": {
+     "est": -0.58,
+     "lo": -2.27,
+     "hi": 0.6,
+     "p_two_sided": 0.434
+    },
+    "kinxgb": {
+     "est": -1.0,
+     "lo": -2.68,
+     "hi": 0.15,
+     "p_two_sided": 0.102
+    },
+    "cons": {
+     "est": -0.67,
+     "lo": -2.33,
+     "hi": 0.42,
+     "p_two_sided": 0.321
+    }
+   },
+   {
+    "driver": "STR",
+    "teams": [
+     "Aston Martin"
+    ],
+    "windows": 10430,
+    "battles": 279,
+    "races": 23,
+    "flow": {
+     "est": 0.58,
+     "lo": 0.01,
+     "hi": 1.15,
+     "p_two_sided": 0.047
+    },
+    "stgnn": {
+     "est": 0.7,
+     "lo": 0.01,
+     "hi": 1.43,
+     "p_two_sided": 0.047
+    },
+    "kinxgb": {
+     "est": 0.65,
+     "lo": -0.08,
+     "hi": 1.4,
+     "p_two_sided": 0.073
+    },
+    "cons": {
+     "est": 0.64,
+     "lo": 0.0,
+     "hi": 1.31,
+     "p_two_sided": 0.046
+    }
+   },
+   {
+    "driver": "TSU",
+    "teams": [
+     "RB"
+    ],
+    "windows": 13789,
+    "battles": 291,
+    "races": 23,
+    "flow": {
+     "est": -0.09,
+     "lo": -0.84,
+     "hi": 0.57,
+     "p_two_sided": 0.769
+    },
+    "stgnn": {
+     "est": -0.56,
+     "lo": -1.37,
+     "hi": 0.18,
+     "p_two_sided": 0.128
+    },
+    "kinxgb": {
+     "est": -0.93,
+     "lo": -1.82,
+     "hi": -0.17,
+     "p_two_sided": 0.024
+    },
+    "cons": {
+     "est": -0.53,
+     "lo": -1.32,
+     "hi": 0.19,
+     "p_two_sided": 0.134
+    }
+   },
+   {
+    "driver": "VER",
+    "teams": [
+     "Red Bull Racing"
+    ],
+    "windows": 5725,
+    "battles": 166,
+    "races": 24,
+    "flow": {
+     "est": -4.52,
+     "lo": -11.37,
+     "hi": 0.72,
+     "p_two_sided": 0.096
+    },
+    "stgnn": {
+     "est": -4.66,
+     "lo": -11.55,
+     "hi": 0.54,
+     "p_two_sided": 0.083
+    },
+    "kinxgb": {
+     "est": -3.88,
+     "lo": -10.78,
+     "hi": 1.33,
+     "p_two_sided": 0.164
+    },
+    "cons": {
+     "est": -4.35,
+     "lo": -11.26,
+     "hi": 0.87,
+     "p_two_sided": 0.111
+    }
+   },
+   {
+    "driver": "ZHO",
+    "teams": [
+     "Kick Sauber"
+    ],
+    "windows": 10569,
+    "battles": 236,
+    "races": 24,
+    "flow": {
+     "est": -0.36,
+     "lo": -0.75,
+     "hi": 0.03,
+     "p_two_sided": 0.064
+    },
+    "stgnn": {
+     "est": -0.23,
+     "lo": -0.69,
+     "hi": 0.23,
+     "p_two_sided": 0.305
+    },
+    "kinxgb": {
+     "est": -0.77,
+     "lo": -1.3,
+     "hi": -0.22,
+     "p_two_sided": 0.009
+    },
+    "cons": {
+     "est": -0.45,
+     "lo": -0.88,
+     "hi": -0.0,
+     "p_two_sided": 0.049
+    }
+   }
+  ],
+  "teammates": [
+   {
+    "team": "Alpine",
+    "a": "DOO",
+    "b": "GAS",
+    "races": 1,
+    "windows": [
+     264,
+     374
+    ],
+    "flow": {
+     "est": -0.92,
+     "lo": -4.35,
+     "hi": 1.6,
+     "p_two_sided": 0.458
+    },
+    "stgnn": {
+     "est": -1.18,
+     "lo": -6.04,
+     "hi": 3.8,
+     "p_two_sided": 0.575
+    },
+    "kinxgb": {
+     "est": -2.32,
+     "lo": -6.71,
+     "hi": 1.89,
+     "p_two_sided": 0.259
+    },
+    "cons": {
+     "est": -1.47,
+     "lo": -5.42,
+     "hi": 2.2,
+     "p_two_sided": 0.396
+    },
+    "families_agree": true
+   },
+   {
+    "team": "Alpine",
+    "a": "GAS",
+    "b": "OCO",
+    "races": 19,
+    "windows": [
+     11036,
+     11106
+    ],
+    "flow": {
+     "est": -1.46,
+     "lo": -4.31,
+     "hi": -0.17,
+     "p_two_sided": 0.029
+    },
+    "stgnn": {
+     "est": -1.42,
+     "lo": -4.45,
+     "hi": 0.02,
+     "p_two_sided": 0.055
+    },
+    "kinxgb": {
+     "est": -1.56,
+     "lo": -4.64,
+     "hi": -0.14,
+     "p_two_sided": 0.03
+    },
+    "cons": {
+     "est": -1.48,
+     "lo": -4.46,
+     "hi": -0.14,
+     "p_two_sided": 0.031
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Aston Martin",
+    "a": "ALO",
+    "b": "STR",
+    "races": 23,
+    "windows": [
+     12294,
+     10430
+    ],
+    "flow": {
+     "est": -0.76,
+     "lo": -2.41,
+     "hi": 0.41,
+     "p_two_sided": 0.293
+    },
+    "stgnn": {
+     "est": -0.64,
+     "lo": -2.53,
+     "hi": 0.7,
+     "p_two_sided": 0.457
+    },
+    "kinxgb": {
+     "est": -0.36,
+     "lo": -2.35,
+     "hi": 1.03,
+     "p_two_sided": 0.694
+    },
+    "cons": {
+     "est": -0.59,
+     "lo": -2.4,
+     "hi": 0.66,
+     "p_two_sided": 0.483
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Ferrari",
+    "a": "BEA",
+    "b": "LEC",
+    "races": 1,
+    "windows": [
+     470,
+     344
+    ],
+    "flow": {
+     "est": -2.81,
+     "lo": -5.16,
+     "hi": -0.03,
+     "p_two_sided": 0.048
+    },
+    "stgnn": {
+     "est": -2.35,
+     "lo": -4.93,
+     "hi": 0.4,
+     "p_two_sided": 0.093
+    },
+    "kinxgb": {
+     "est": -1.73,
+     "lo": -4.71,
+     "hi": 2.74,
+     "p_two_sided": 0.371
+    },
+    "cons": {
+     "est": -2.3,
+     "lo": -4.74,
+     "hi": 0.87,
+     "p_two_sided": 0.144
+    },
+    "families_agree": true
+   },
+   {
+    "team": "Ferrari",
+    "a": "LEC",
+    "b": "SAI",
+    "races": 23,
+    "windows": [
+     10567,
+     8953
+    ],
+    "flow": {
+     "est": -0.13,
+     "lo": -3.78,
+     "hi": 0.89,
+     "p_two_sided": 0.692
+    },
+    "stgnn": {
+     "est": -0.36,
+     "lo": -1.55,
+     "hi": 1.25,
+     "p_two_sided": 0.787
+    },
+    "kinxgb": {
+     "est": -0.12,
+     "lo": -5.09,
+     "hi": 2.12,
+     "p_two_sided": 0.847
+    },
+    "cons": {
+     "est": -0.2,
+     "lo": -3.09,
+     "hi": 1.22,
+     "p_two_sided": 0.721
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Haas F1 Team",
+    "a": "BEA",
+    "b": "HUL",
+    "races": 2,
+    "windows": [
+     1300,
+     595
+    ],
+    "flow": {
+     "est": -0.41,
+     "lo": -1.93,
+     "hi": 1.62,
+     "p_two_sided": 0.613
+    },
+    "stgnn": {
+     "est": -1.56,
+     "lo": -3.43,
+     "hi": 0.7,
+     "p_two_sided": 0.141
+    },
+    "kinxgb": {
+     "est": -2.0,
+     "lo": -3.98,
+     "hi": 0.08,
+     "p_two_sided": 0.058
+    },
+    "cons": {
+     "est": -1.33,
+     "lo": -2.94,
+     "hi": 0.69,
+     "p_two_sided": 0.145
+    },
+    "families_agree": true
+   },
+   {
+    "team": "Haas F1 Team",
+    "a": "HUL",
+    "b": "MAG",
+    "races": 21,
+    "windows": [
+     9882,
+     13206
+    ],
+    "flow": {
+     "est": -0.08,
+     "lo": -1.04,
+     "hi": 0.93,
+     "p_two_sided": 0.907
+    },
+    "stgnn": {
+     "est": 0.4,
+     "lo": -0.74,
+     "hi": 1.6,
+     "p_two_sided": 0.458
+    },
+    "kinxgb": {
+     "est": 0.39,
+     "lo": -0.89,
+     "hi": 1.54,
+     "p_two_sided": 0.532
+    },
+    "cons": {
+     "est": 0.24,
+     "lo": -0.85,
+     "hi": 1.3,
+     "p_two_sided": 0.636
+    },
+    "families_agree": false,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Kick Sauber",
+    "a": "BOT",
+    "b": "ZHO",
+    "races": 24,
+    "windows": [
+     12969,
+     10569
+    ],
+    "flow": {
+     "est": -0.32,
+     "lo": -1.05,
+     "hi": 0.8,
+     "p_two_sided": 0.417
+    },
+    "stgnn": {
+     "est": -0.5,
+     "lo": -1.57,
+     "hi": 1.18,
+     "p_two_sided": 0.293
+    },
+    "kinxgb": {
+     "est": -0.65,
+     "lo": -1.58,
+     "hi": 1.03,
+     "p_two_sided": 0.28
+    },
+    "cons": {
+     "est": -0.49,
+     "lo": -1.26,
+     "hi": 0.97,
+     "p_two_sided": 0.274
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "McLaren",
+    "a": "NOR",
+    "b": "PIA",
+    "races": 22,
+    "windows": [
+     7358,
+     10457
+    ],
+    "flow": {
+     "est": 0.92,
+     "lo": -0.91,
+     "hi": 2.28,
+     "p_two_sided": 0.31
+    },
+    "stgnn": {
+     "est": 1.17,
+     "lo": -0.81,
+     "hi": 2.67,
+     "p_two_sided": 0.213
+    },
+    "kinxgb": {
+     "est": 1.06,
+     "lo": -2.54,
+     "hi": 2.73,
+     "p_two_sided": 0.662
+    },
+    "cons": {
+     "est": 1.05,
+     "lo": -1.25,
+     "hi": 2.47,
+     "p_two_sided": 0.384
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Mercedes",
+    "a": "HAM",
+    "b": "RUS",
+    "races": 24,
+    "windows": [
+     10477,
+     9913
+    ],
+    "flow": {
+     "est": 0.31,
+     "lo": -1.93,
+     "hi": 4.2,
+     "p_two_sided": 0.717
+    },
+    "stgnn": {
+     "est": -0.27,
+     "lo": -2.84,
+     "hi": 3.6,
+     "p_two_sided": 0.862
+    },
+    "kinxgb": {
+     "est": -0.64,
+     "lo": -3.06,
+     "hi": 3.45,
+     "p_two_sided": 0.735
+    },
+    "cons": {
+     "est": -0.2,
+     "lo": -2.56,
+     "hi": 3.72,
+     "p_two_sided": 0.937
+    },
+    "families_agree": false,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "RB",
+    "a": "LAW",
+    "b": "TSU",
+    "races": 5,
+    "windows": [
+     2316,
+     3037
+    ],
+    "flow": {
+     "est": 0.94,
+     "lo": -0.53,
+     "hi": 4.17,
+     "p_two_sided": 0.173
+    },
+    "stgnn": {
+     "est": 1.45,
+     "lo": -0.2,
+     "hi": 5.04,
+     "p_two_sided": 0.083
+    },
+    "kinxgb": {
+     "est": 1.59,
+     "lo": -0.28,
+     "hi": 6.02,
+     "p_two_sided": 0.085
+    },
+    "cons": {
+     "est": 1.33,
+     "lo": -0.19,
+     "hi": 4.78,
+     "p_two_sided": 0.09
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "RB",
+    "a": "RIC",
+    "b": "TSU",
+    "races": 17,
+    "windows": [
+     11782,
+     10070
+    ],
+    "flow": {
+     "est": 0.98,
+     "lo": -0.03,
+     "hi": 2.38,
+     "p_two_sided": 0.057
+    },
+    "stgnn": {
+     "est": 0.98,
+     "lo": -0.23,
+     "hi": 2.47,
+     "p_two_sided": 0.103
+    },
+    "kinxgb": {
+     "est": 1.07,
+     "lo": -0.3,
+     "hi": 2.74,
+     "p_two_sided": 0.109
+    },
+    "cons": {
+     "est": 1.01,
+     "lo": -0.12,
+     "hi": 2.54,
+     "p_two_sided": 0.076
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Red Bull Racing",
+    "a": "PER",
+    "b": "VER",
+    "races": 21,
+    "windows": [
+     10633,
+     5087
+    ],
+    "flow": {
+     "est": -0.06,
+     "lo": -10.99,
+     "hi": 18.76,
+     "p_two_sided": 0.827
+    },
+    "stgnn": {
+     "est": -0.39,
+     "lo": -11.0,
+     "hi": 19.32,
+     "p_two_sided": 0.784
+    },
+    "kinxgb": {
+     "est": -0.38,
+     "lo": -11.05,
+     "hi": 18.31,
+     "p_two_sided": 0.82
+    },
+    "cons": {
+     "est": -0.28,
+     "lo": -11.05,
+     "hi": 18.67,
+     "p_two_sided": 0.807
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Williams",
+    "a": "ALB",
+    "b": "COL",
+    "races": 5,
+    "windows": [
+     2124,
+     2604
+    ],
+    "flow": {
+     "est": 2.56,
+     "lo": -0.27,
+     "hi": 27.5,
+     "p_two_sided": 0.103
+    },
+    "stgnn": {
+     "est": 2.67,
+     "lo": -0.15,
+     "hi": 27.59,
+     "p_two_sided": 0.075
+    },
+    "kinxgb": {
+     "est": 2.32,
+     "lo": -0.72,
+     "hi": 27.16,
+     "p_two_sided": 0.217
+    },
+    "cons": {
+     "est": 2.52,
+     "lo": -0.32,
+     "hi": 27.46,
+     "p_two_sided": 0.112
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Williams",
+    "a": "ALB",
+    "b": "SAR",
+    "races": 12,
+    "windows": [
+     8157,
+     7496
+    ],
+    "flow": {
+     "est": 1.74,
+     "lo": -4.26,
+     "hi": 3.88,
+     "p_two_sided": 0.183
+    },
+    "stgnn": {
+     "est": 1.96,
+     "lo": -5.08,
+     "hi": 4.05,
+     "p_two_sided": 0.219
+    },
+    "kinxgb": {
+     "est": 2.41,
+     "lo": -2.69,
+     "hi": 4.79,
+     "p_two_sided": 0.131
+    },
+    "cons": {
+     "est": 2.04,
+     "lo": -3.85,
+     "hi": 4.17,
+     "p_two_sided": 0.174
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   }
+  ]
+ },
+ "clipped": {
+  "clip_quantile": 0.02,
+  "drivers": [
+   {
+    "driver": "ALB",
+    "teams": [
+     "Williams"
+    ],
+    "windows": 12304,
+    "battles": 256,
+    "races": 21,
+    "flow": {
+     "est": 0.62,
+     "lo": 0.21,
+     "hi": 1.05,
+     "p_two_sided": 0.002
+    },
+    "stgnn": {
+     "est": 0.55,
+     "lo": 0.03,
+     "hi": 1.12,
+     "p_two_sided": 0.038
+    },
+    "kinxgb": {
+     "est": 0.72,
+     "lo": 0.19,
+     "hi": 1.31,
+     "p_two_sided": 0.008
+    },
+    "cons": {
+     "est": 0.64,
+     "lo": 0.18,
+     "hi": 1.15,
+     "p_two_sided": 0.007
+    }
+   },
+   {
+    "driver": "ALO",
+    "teams": [
+     "Aston Martin"
+    ],
+    "windows": 12663,
+    "battles": 283,
+    "races": 24,
+    "flow": {
+     "est": -0.2,
+     "lo": -0.58,
+     "hi": 0.2,
+     "p_two_sided": 0.344
+    },
+    "stgnn": {
+     "est": -0.03,
+     "lo": -0.54,
+     "hi": 0.47,
+     "p_two_sided": 0.939
+    },
+    "kinxgb": {
+     "est": 0.06,
+     "lo": -0.54,
+     "hi": 0.65,
+     "p_two_sided": 0.846
+    },
+    "cons": {
+     "est": -0.07,
+     "lo": -0.53,
+     "hi": 0.39,
+     "p_two_sided": 0.789
+    }
+   },
+   {
+    "driver": "BEA",
+    "teams": [
+     "Ferrari",
+     "Haas F1 Team"
+    ],
+    "windows": 1770,
+    "battles": 46,
+    "races": 3,
+    "flow": {
+     "est": -0.6,
+     "lo": -1.28,
+     "hi": 0.16,
+     "p_two_sided": 0.109
+    },
+    "stgnn": {
+     "est": -0.67,
+     "lo": -1.6,
+     "hi": 0.28,
+     "p_two_sided": 0.153
+    },
+    "kinxgb": {
+     "est": -0.6,
+     "lo": -1.58,
+     "hi": 0.28,
+     "p_two_sided": 0.175
+    },
+    "cons": {
+     "est": -0.64,
+     "lo": -1.41,
+     "hi": 0.17,
+     "p_two_sided": 0.112
+    }
+   },
+   {
+    "driver": "BOT",
+    "teams": [
+     "Kick Sauber"
+    ],
+    "windows": 12969,
+    "battles": 300,
+    "races": 24,
+    "flow": {
+     "est": -0.96,
+     "lo": -1.31,
+     "hi": -0.63,
+     "p_two_sided": 0.0
+    },
+    "stgnn": {
+     "est": -0.95,
+     "lo": -1.35,
+     "hi": -0.53,
+     "p_two_sided": 0.0
+    },
+    "kinxgb": {
+     "est": -1.75,
+     "lo": -2.22,
+     "hi": -1.28,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": -1.22,
+     "lo": -1.6,
+     "hi": -0.83,
+     "p_two_sided": 0.0
+    }
+   },
+   {
+    "driver": "COL",
+    "teams": [
+     "Williams"
+    ],
+    "windows": 3620,
+    "battles": 91,
+    "races": 8,
+    "flow": {
+     "est": 0.05,
+     "lo": -0.39,
+     "hi": 0.47,
+     "p_two_sided": 0.78
+    },
+    "stgnn": {
+     "est": 0.04,
+     "lo": -0.51,
+     "hi": 0.56,
+     "p_two_sided": 0.861
+    },
+    "kinxgb": {
+     "est": 0.2,
+     "lo": -0.56,
+     "hi": 0.9,
+     "p_two_sided": 0.583
+    },
+    "cons": {
+     "est": 0.12,
+     "lo": -0.42,
+     "hi": 0.63,
+     "p_two_sided": 0.655
+    }
+   },
+   {
+    "driver": "DOO",
+    "teams": [
+     "Alpine"
+    ],
+    "windows": 264,
+    "battles": 10,
+    "races": 1,
+    "flow": {
+     "est": -1.2,
+     "lo": -2.88,
+     "hi": -0.37,
+     "p_two_sided": 0.006
+    },
+    "stgnn": {
+     "est": -1.82,
+     "lo": -4.19,
+     "hi": -0.49,
+     "p_two_sided": 0.008
+    },
+    "kinxgb": {
+     "est": -2.62,
+     "lo": -5.66,
+     "hi": -0.96,
+     "p_two_sided": 0.005
+    },
+    "cons": {
+     "est": -1.88,
+     "lo": -4.19,
+     "hi": -0.69,
+     "p_two_sided": 0.001
+    }
+   },
+   {
+    "driver": "GAS",
+    "teams": [
+     "Alpine"
+    ],
+    "windows": 12588,
+    "battles": 277,
+    "races": 22,
+    "flow": {
+     "est": -0.82,
+     "lo": -1.3,
+     "hi": -0.24,
+     "p_two_sided": 0.013
+    },
+    "stgnn": {
+     "est": -0.72,
+     "lo": -1.33,
+     "hi": 0.01,
+     "p_two_sided": 0.055
+    },
+    "kinxgb": {
+     "est": -1.07,
+     "lo": -1.75,
+     "hi": -0.31,
+     "p_two_sided": 0.016
+    },
+    "cons": {
+     "est": -0.88,
+     "lo": -1.44,
+     "hi": -0.21,
+     "p_two_sided": 0.016
+    }
+   },
+   {
+    "driver": "HAM",
+    "teams": [
+     "Mercedes"
+    ],
+    "windows": 10477,
+    "battles": 262,
+    "races": 24,
+    "flow": {
+     "est": 0.98,
+     "lo": 0.39,
+     "hi": 1.58,
+     "p_two_sided": 0.0
+    },
+    "stgnn": {
+     "est": 0.82,
+     "lo": 0.07,
+     "hi": 1.55,
+     "p_two_sided": 0.036
+    },
+    "kinxgb": {
+     "est": 0.99,
+     "lo": 0.22,
+     "hi": 1.75,
+     "p_two_sided": 0.009
+    },
+    "cons": {
+     "est": 0.92,
+     "lo": 0.25,
+     "hi": 1.61,
+     "p_two_sided": 0.008
+    }
+   },
+   {
+    "driver": "HUL",
+    "teams": [
+     "Haas F1 Team"
+    ],
+    "windows": 10477,
+    "battles": 275,
+    "races": 23,
+    "flow": {
+     "est": -0.71,
+     "lo": -1.21,
+     "hi": -0.16,
+     "p_two_sided": 0.014
+    },
+    "stgnn": {
+     "est": -0.4,
+     "lo": -1.05,
+     "hi": 0.31,
+     "p_two_sided": 0.251
+    },
+    "kinxgb": {
+     "est": -0.29,
+     "lo": -0.98,
+     "hi": 0.43,
+     "p_two_sided": 0.405
+    },
+    "cons": {
+     "est": -0.47,
+     "lo": -1.06,
+     "hi": 0.17,
+     "p_two_sided": 0.133
+    }
+   },
+   {
+    "driver": "LAW",
+    "teams": [
+     "RB"
+    ],
+    "windows": 2970,
+    "battles": 80,
+    "races": 6,
+    "flow": {
+     "est": -0.2,
+     "lo": -0.65,
+     "hi": 0.24,
+     "p_two_sided": 0.366
+    },
+    "stgnn": {
+     "est": -0.48,
+     "lo": -1.05,
+     "hi": 0.13,
+     "p_two_sided": 0.115
+    },
+    "kinxgb": {
+     "est": -0.42,
+     "lo": -1.23,
+     "hi": 0.28,
+     "p_two_sided": 0.241
+    },
+    "cons": {
+     "est": -0.34,
+     "lo": -0.84,
+     "hi": 0.12,
+     "p_two_sided": 0.156
+    }
+   },
+   {
+    "driver": "LEC",
+    "teams": [
+     "Ferrari"
+    ],
+    "windows": 10911,
+    "battles": 204,
+    "races": 24,
+    "flow": {
+     "est": 0.24,
+     "lo": -0.28,
+     "hi": 0.69,
+     "p_two_sided": 0.336
+    },
+    "stgnn": {
+     "est": 0.07,
+     "lo": -0.66,
+     "hi": 0.64,
+     "p_two_sided": 0.787
+    },
+    "kinxgb": {
+     "est": 0.56,
+     "lo": -0.26,
+     "hi": 1.28,
+     "p_two_sided": 0.153
+    },
+    "cons": {
+     "est": 0.26,
+     "lo": -0.4,
+     "hi": 0.82,
+     "p_two_sided": 0.402
+    }
+   },
+   {
+    "driver": "MAG",
+    "teams": [
+     "Haas F1 Team"
+    ],
+    "windows": 13206,
+    "battles": 285,
+    "races": 21,
+    "flow": {
+     "est": -0.6,
+     "lo": -0.92,
+     "hi": -0.25,
+     "p_two_sided": 0.0
+    },
+    "stgnn": {
+     "est": -0.7,
+     "lo": -1.06,
+     "hi": -0.3,
+     "p_two_sided": 0.0
+    },
+    "kinxgb": {
+     "est": -0.67,
+     "lo": -1.14,
+     "hi": -0.2,
+     "p_two_sided": 0.007
+    },
+    "cons": {
+     "est": -0.67,
+     "lo": -1.03,
+     "hi": -0.26,
+     "p_two_sided": 0.0
+    }
+   },
+   {
+    "driver": "NOR",
+    "teams": [
+     "McLaren"
+    ],
+    "windows": 7371,
+    "battles": 166,
+    "races": 23,
+    "flow": {
+     "est": 1.05,
+     "lo": 0.51,
+     "hi": 1.67,
+     "p_two_sided": 0.0
+    },
+    "stgnn": {
+     "est": 1.54,
+     "lo": 0.89,
+     "hi": 2.27,
+     "p_two_sided": 0.0
+    },
+    "kinxgb": {
+     "est": 2.07,
+     "lo": 1.25,
+     "hi": 2.97,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": 1.54,
+     "lo": 0.89,
+     "hi": 2.28,
+     "p_two_sided": 0.0
+    }
+   },
+   {
+    "driver": "OCO",
+    "teams": [
+     "Alpine"
+    ],
+    "windows": 12715,
+    "battles": 266,
+    "races": 21,
+    "flow": {
+     "est": -0.5,
+     "lo": -1.01,
+     "hi": 0.03,
+     "p_two_sided": 0.061
+    },
+    "stgnn": {
+     "est": -0.37,
+     "lo": -1.09,
+     "hi": 0.33,
+     "p_two_sided": 0.283
+    },
+    "kinxgb": {
+     "est": -0.61,
+     "lo": -1.3,
+     "hi": 0.08,
+     "p_two_sided": 0.085
+    },
+    "cons": {
+     "est": -0.5,
+     "lo": -1.13,
+     "hi": 0.13,
+     "p_two_sided": 0.114
+    }
+   },
+   {
+    "driver": "PER",
+    "teams": [
+     "Red Bull Racing"
+    ],
+    "windows": 10937,
+    "battles": 250,
+    "races": 22,
+    "flow": {
+     "est": 1.05,
+     "lo": 0.45,
+     "hi": 1.59,
+     "p_two_sided": 0.001
+    },
+    "stgnn": {
+     "est": 0.75,
+     "lo": -0.06,
+     "hi": 1.45,
+     "p_two_sided": 0.069
+    },
+    "kinxgb": {
+     "est": 1.07,
+     "lo": 0.27,
+     "hi": 1.79,
+     "p_two_sided": 0.011
+    },
+    "cons": {
+     "est": 1.0,
+     "lo": 0.29,
+     "hi": 1.64,
+     "p_two_sided": 0.011
+    }
+   },
+   {
+    "driver": "PIA",
+    "teams": [
+     "McLaren"
+    ],
+    "windows": 11081,
+    "battles": 217,
+    "races": 24,
+    "flow": {
+     "est": 0.44,
+     "lo": -0.03,
+     "hi": 0.94,
+     "p_two_sided": 0.069
+    },
+    "stgnn": {
+     "est": 0.66,
+     "lo": 0.11,
+     "hi": 1.28,
+     "p_two_sided": 0.019
+    },
+    "kinxgb": {
+     "est": 1.2,
+     "lo": 0.49,
+     "hi": 1.99,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": 0.77,
+     "lo": 0.21,
+     "hi": 1.37,
+     "p_two_sided": 0.006
+    }
+   },
+   {
+    "driver": "RIC",
+    "teams": [
+     "RB"
+    ],
+    "windows": 11782,
+    "battles": 218,
+    "races": 17,
+    "flow": {
+     "est": 0.38,
+     "lo": -0.17,
+     "hi": 1.0,
+     "p_two_sided": 0.199
+    },
+    "stgnn": {
+     "est": 0.09,
+     "lo": -0.55,
+     "hi": 0.86,
+     "p_two_sided": 0.82
+    },
+    "kinxgb": {
+     "est": -0.25,
+     "lo": -1.01,
+     "hi": 0.6,
+     "p_two_sided": 0.542
+    },
+    "cons": {
+     "est": 0.07,
+     "lo": -0.58,
+     "hi": 0.81,
+     "p_two_sided": 0.841
+    }
+   },
+   {
+    "driver": "RUS",
+    "teams": [
+     "Mercedes"
+    ],
+    "windows": 9913,
+    "battles": 234,
+    "races": 24,
+    "flow": {
+     "est": 0.61,
+     "lo": 0.04,
+     "hi": 1.26,
+     "p_two_sided": 0.038
+    },
+    "stgnn": {
+     "est": 0.87,
+     "lo": 0.21,
+     "hi": 1.59,
+     "p_two_sided": 0.005
+    },
+    "kinxgb": {
+     "est": 1.44,
+     "lo": 0.65,
+     "hi": 2.31,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": 0.97,
+     "lo": 0.34,
+     "hi": 1.69,
+     "p_two_sided": 0.002
+    }
+   },
+   {
+    "driver": "SAI",
+    "teams": [
+     "Ferrari"
+    ],
+    "windows": 8953,
+    "battles": 195,
+    "races": 23,
+    "flow": {
+     "est": 0.03,
+     "lo": -0.55,
+     "hi": 0.58,
+     "p_two_sided": 0.837
+    },
+    "stgnn": {
+     "est": -0.03,
+     "lo": -0.74,
+     "hi": 0.65,
+     "p_two_sided": 0.999
+    },
+    "kinxgb": {
+     "est": 0.19,
+     "lo": -0.67,
+     "hi": 1.04,
+     "p_two_sided": 0.653
+    },
+    "cons": {
+     "est": 0.06,
+     "lo": -0.63,
+     "hi": 0.72,
+     "p_two_sided": 0.804
+    }
+   },
+   {
+    "driver": "SAR",
+    "teams": [
+     "Williams"
+    ],
+    "windows": 8012,
+    "battles": 143,
+    "races": 14,
+    "flow": {
+     "est": -0.28,
+     "lo": -0.72,
+     "hi": 0.11,
+     "p_two_sided": 0.15
+    },
+    "stgnn": {
+     "est": -0.4,
+     "lo": -1.03,
+     "hi": 0.12,
+     "p_two_sided": 0.124
+    },
+    "kinxgb": {
+     "est": -0.81,
+     "lo": -1.36,
+     "hi": -0.25,
+     "p_two_sided": 0.009
+    },
+    "cons": {
+     "est": -0.5,
+     "lo": -1.0,
+     "hi": -0.04,
+     "p_two_sided": 0.04
+    }
+   },
+   {
+    "driver": "STR",
+    "teams": [
+     "Aston Martin"
+    ],
+    "windows": 10430,
+    "battles": 279,
+    "races": 23,
+    "flow": {
+     "est": -0.12,
+     "lo": -0.54,
+     "hi": 0.32,
+     "p_two_sided": 0.559
+    },
+    "stgnn": {
+     "est": -0.04,
+     "lo": -0.61,
+     "hi": 0.56,
+     "p_two_sided": 0.92
+    },
+    "kinxgb": {
+     "est": -0.11,
+     "lo": -0.73,
+     "hi": 0.52,
+     "p_two_sided": 0.716
+    },
+    "cons": {
+     "est": -0.1,
+     "lo": -0.63,
+     "hi": 0.45,
+     "p_two_sided": 0.703
+    }
+   },
+   {
+    "driver": "TSU",
+    "teams": [
+     "RB"
+    ],
+    "windows": 13789,
+    "battles": 291,
+    "races": 23,
+    "flow": {
+     "est": -0.24,
+     "lo": -0.72,
+     "hi": 0.22,
+     "p_two_sided": 0.299
+    },
+    "stgnn": {
+     "est": -0.58,
+     "lo": -1.16,
+     "hi": -0.03,
+     "p_two_sided": 0.036
+    },
+    "kinxgb": {
+     "est": -0.98,
+     "lo": -1.61,
+     "hi": -0.33,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": -0.6,
+     "lo": -1.15,
+     "hi": -0.07,
+     "p_two_sided": 0.028
+    }
+   },
+   {
+    "driver": "VER",
+    "teams": [
+     "Red Bull Racing"
+    ],
+    "windows": 5725,
+    "battles": 166,
+    "races": 24,
+    "flow": {
+     "est": 1.41,
+     "lo": 0.69,
+     "hi": 2.0,
+     "p_two_sided": 0.001
+    },
+    "stgnn": {
+     "est": 1.4,
+     "lo": 0.66,
+     "hi": 2.06,
+     "p_two_sided": 0.0
+    },
+    "kinxgb": {
+     "est": 1.96,
+     "lo": 0.92,
+     "hi": 2.82,
+     "p_two_sided": 0.001
+    },
+    "cons": {
+     "est": 1.63,
+     "lo": 0.85,
+     "hi": 2.28,
+     "p_two_sided": 0.0
+    }
+   },
+   {
+    "driver": "ZHO",
+    "teams": [
+     "Kick Sauber"
+    ],
+    "windows": 10569,
+    "battles": 236,
+    "races": 24,
+    "flow": {
+     "est": -0.73,
+     "lo": -1.06,
+     "hi": -0.41,
+     "p_two_sided": 0.0
+    },
+    "stgnn": {
+     "est": -0.56,
+     "lo": -0.95,
+     "hi": -0.17,
+     "p_two_sided": 0.004
+    },
+    "kinxgb": {
+     "est": -1.08,
+     "lo": -1.55,
+     "hi": -0.59,
+     "p_two_sided": 0.0
+    },
+    "cons": {
+     "est": -0.77,
+     "lo": -1.14,
+     "hi": -0.39,
+     "p_two_sided": 0.0
+    }
+   }
+  ],
+  "teammates": [
+   {
+    "team": "Alpine",
+    "a": "DOO",
+    "b": "GAS",
+    "races": 1,
+    "windows": [
+     264,
+     374
+    ],
+    "flow": {
+     "est": -0.3,
+     "lo": -2.4,
+     "hi": 1.61,
+     "p_two_sided": 0.714
+    },
+    "stgnn": {
+     "est": -0.93,
+     "lo": -3.95,
+     "hi": 1.98,
+     "p_two_sided": 0.482
+    },
+    "kinxgb": {
+     "est": -1.71,
+     "lo": -5.19,
+     "hi": 1.97,
+     "p_two_sided": 0.332
+    },
+    "cons": {
+     "est": -0.97,
+     "lo": -3.64,
+     "hi": 1.74,
+     "p_two_sided": 0.438
+    },
+    "families_agree": true
+   },
+   {
+    "team": "Alpine",
+    "a": "GAS",
+    "b": "OCO",
+    "races": 19,
+    "windows": [
+     11036,
+     11106
+    ],
+    "flow": {
+     "est": -0.48,
+     "lo": -1.35,
+     "hi": 0.36,
+     "p_two_sided": 0.263
+    },
+    "stgnn": {
+     "est": -0.44,
+     "lo": -1.67,
+     "hi": 0.59,
+     "p_two_sided": 0.402
+    },
+    "kinxgb": {
+     "est": -0.59,
+     "lo": -1.92,
+     "hi": 0.42,
+     "p_two_sided": 0.236
+    },
+    "cons": {
+     "est": -0.51,
+     "lo": -1.62,
+     "hi": 0.42,
+     "p_two_sided": 0.279
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Aston Martin",
+    "a": "ALO",
+    "b": "STR",
+    "races": 23,
+    "windows": [
+     12294,
+     10430
+    ],
+    "flow": {
+     "est": -0.24,
+     "lo": -0.9,
+     "hi": 0.44,
+     "p_two_sided": 0.582
+    },
+    "stgnn": {
+     "est": -0.11,
+     "lo": -0.98,
+     "hi": 0.72,
+     "p_two_sided": 0.836
+    },
+    "kinxgb": {
+     "est": 0.2,
+     "lo": -0.79,
+     "hi": 1.2,
+     "p_two_sided": 0.633
+    },
+    "cons": {
+     "est": -0.05,
+     "lo": -0.83,
+     "hi": 0.75,
+     "p_two_sided": 0.998
+    },
+    "families_agree": false,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Ferrari",
+    "a": "BEA",
+    "b": "LEC",
+    "races": 1,
+    "windows": [
+     470,
+     344
+    ],
+    "flow": {
+     "est": -2.6,
+     "lo": -4.51,
+     "hi": -0.23,
+     "p_two_sided": 0.036
+    },
+    "stgnn": {
+     "est": -2.0,
+     "lo": -3.81,
+     "hi": 0.39,
+     "p_two_sided": 0.087
+    },
+    "kinxgb": {
+     "est": -2.2,
+     "lo": -5.19,
+     "hi": 2.45,
+     "p_two_sided": 0.275
+    },
+    "cons": {
+     "est": -2.15,
+     "lo": -4.15,
+     "hi": 1.01,
+     "p_two_sided": 0.132
+    },
+    "families_agree": true
+   },
+   {
+    "team": "Ferrari",
+    "a": "LEC",
+    "b": "SAI",
+    "races": 23,
+    "windows": [
+     10567,
+     8953
+    ],
+    "flow": {
+     "est": -0.38,
+     "lo": -2.0,
+     "hi": 0.38,
+     "p_two_sided": 0.298
+    },
+    "stgnn": {
+     "est": -0.59,
+     "lo": -1.47,
+     "hi": 0.67,
+     "p_two_sided": 0.412
+    },
+    "kinxgb": {
+     "est": -0.24,
+     "lo": -2.6,
+     "hi": 1.76,
+     "p_two_sided": 0.719
+    },
+    "cons": {
+     "est": -0.43,
+     "lo": -2.16,
+     "hi": 0.74,
+     "p_two_sided": 0.435
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Haas F1 Team",
+    "a": "BEA",
+    "b": "HUL",
+    "races": 2,
+    "windows": [
+     1300,
+     595
+    ],
+    "flow": {
+     "est": -0.54,
+     "lo": -1.58,
+     "hi": 0.49,
+     "p_two_sided": 0.306
+    },
+    "stgnn": {
+     "est": -1.61,
+     "lo": -3.06,
+     "hi": -0.14,
+     "p_two_sided": 0.034
+    },
+    "kinxgb": {
+     "est": -1.88,
+     "lo": -3.48,
+     "hi": -0.44,
+     "p_two_sided": 0.021
+    },
+    "cons": {
+     "est": -1.41,
+     "lo": -2.63,
+     "hi": -0.21,
+     "p_two_sided": 0.03
+    },
+    "families_agree": true
+   },
+   {
+    "team": "Haas F1 Team",
+    "a": "HUL",
+    "b": "MAG",
+    "races": 21,
+    "windows": [
+     9882,
+     13206
+    ],
+    "flow": {
+     "est": -0.06,
+     "lo": -0.86,
+     "hi": 0.6,
+     "p_two_sided": 0.784
+    },
+    "stgnn": {
+     "est": 0.3,
+     "lo": -0.66,
+     "hi": 1.15,
+     "p_two_sided": 0.519
+    },
+    "kinxgb": {
+     "est": 0.41,
+     "lo": -0.67,
+     "hi": 1.33,
+     "p_two_sided": 0.477
+    },
+    "cons": {
+     "est": 0.21,
+     "lo": -0.7,
+     "hi": 0.97,
+     "p_two_sided": 0.667
+    },
+    "families_agree": false,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Kick Sauber",
+    "a": "BOT",
+    "b": "ZHO",
+    "races": 24,
+    "windows": [
+     12969,
+     10569
+    ],
+    "flow": {
+     "est": -0.3,
+     "lo": -0.82,
+     "hi": 0.26,
+     "p_two_sided": 0.315
+    },
+    "stgnn": {
+     "est": -0.49,
+     "lo": -1.11,
+     "hi": 0.16,
+     "p_two_sided": 0.145
+    },
+    "kinxgb": {
+     "est": -0.71,
+     "lo": -1.44,
+     "hi": 0.16,
+     "p_two_sided": 0.095
+    },
+    "cons": {
+     "est": -0.52,
+     "lo": -1.1,
+     "hi": 0.1,
+     "p_two_sided": 0.093
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "McLaren",
+    "a": "NOR",
+    "b": "PIA",
+    "races": 22,
+    "windows": [
+     7358,
+     10457
+    ],
+    "flow": {
+     "est": 0.7,
+     "lo": -0.52,
+     "hi": 1.63,
+     "p_two_sided": 0.246
+    },
+    "stgnn": {
+     "est": 1.0,
+     "lo": -0.27,
+     "hi": 2.16,
+     "p_two_sided": 0.114
+    },
+    "kinxgb": {
+     "est": 1.03,
+     "lo": -0.84,
+     "hi": 2.47,
+     "p_two_sided": 0.278
+    },
+    "cons": {
+     "est": 0.9,
+     "lo": -0.55,
+     "hi": 2.02,
+     "p_two_sided": 0.212
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Mercedes",
+    "a": "HAM",
+    "b": "RUS",
+    "races": 24,
+    "windows": [
+     10477,
+     9913
+    ],
+    "flow": {
+     "est": 0.12,
+     "lo": -0.71,
+     "hi": 1.25,
+     "p_two_sided": 0.576
+    },
+    "stgnn": {
+     "est": -0.32,
+     "lo": -1.5,
+     "hi": 1.03,
+     "p_two_sided": 0.686
+    },
+    "kinxgb": {
+     "est": -0.73,
+     "lo": -1.89,
+     "hi": 1.0,
+     "p_two_sided": 0.445
+    },
+    "cons": {
+     "est": -0.32,
+     "lo": -1.34,
+     "hi": 1.03,
+     "p_two_sided": 0.708
+    },
+    "families_agree": false,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "RB",
+    "a": "LAW",
+    "b": "TSU",
+    "races": 5,
+    "windows": [
+     2316,
+     3037
+    ],
+    "flow": {
+     "est": 0.33,
+     "lo": -0.81,
+     "hi": 2.09,
+     "p_two_sided": 0.492
+    },
+    "stgnn": {
+     "est": 0.82,
+     "lo": -0.51,
+     "hi": 3.07,
+     "p_two_sided": 0.217
+    },
+    "kinxgb": {
+     "est": 0.97,
+     "lo": -0.49,
+     "hi": 3.76,
+     "p_two_sided": 0.19
+    },
+    "cons": {
+     "est": 0.73,
+     "lo": -0.48,
+     "hi": 2.85,
+     "p_two_sided": 0.221
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "RB",
+    "a": "RIC",
+    "b": "TSU",
+    "races": 17,
+    "windows": [
+     11782,
+     10070
+    ],
+    "flow": {
+     "est": 0.53,
+     "lo": -0.34,
+     "hi": 1.6,
+     "p_two_sided": 0.198
+    },
+    "stgnn": {
+     "est": 0.54,
+     "lo": -0.53,
+     "hi": 1.79,
+     "p_two_sided": 0.284
+    },
+    "kinxgb": {
+     "est": 0.67,
+     "lo": -0.53,
+     "hi": 2.1,
+     "p_two_sided": 0.253
+    },
+    "cons": {
+     "est": 0.58,
+     "lo": -0.4,
+     "hi": 1.8,
+     "p_two_sided": 0.235
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Red Bull Racing",
+    "a": "PER",
+    "b": "VER",
+    "races": 21,
+    "windows": [
+     10633,
+     5087
+    ],
+    "flow": {
+     "est": -0.47,
+     "lo": -1.42,
+     "hi": 1.18,
+     "p_two_sided": 0.782
+    },
+    "stgnn": {
+     "est": -0.92,
+     "lo": -2.02,
+     "hi": 1.02,
+     "p_two_sided": 0.465
+    },
+    "kinxgb": {
+     "est": -1.0,
+     "lo": -2.52,
+     "hi": 1.17,
+     "p_two_sided": 0.455
+    },
+    "cons": {
+     "est": -0.78,
+     "lo": -1.92,
+     "hi": 0.98,
+     "p_two_sided": 0.491
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Williams",
+    "a": "ALB",
+    "b": "COL",
+    "races": 5,
+    "windows": [
+     2124,
+     2604
+    ],
+    "flow": {
+     "est": 0.41,
+     "lo": -0.31,
+     "hi": 2.5,
+     "p_two_sided": 0.209
+    },
+    "stgnn": {
+     "est": 0.54,
+     "lo": -0.27,
+     "hi": 2.81,
+     "p_two_sided": 0.147
+    },
+    "kinxgb": {
+     "est": 0.01,
+     "lo": -1.03,
+     "hi": 2.73,
+     "p_two_sided": 0.717
+    },
+    "cons": {
+     "est": 0.32,
+     "lo": -0.43,
+     "hi": 2.43,
+     "p_two_sided": 0.315
+    },
+    "families_agree": true,
+    "holm_reject_5pct": false
+   },
+   {
+    "team": "Williams",
+    "a": "ALB",
+    "b": "SAR",
+    "races": 12,
+    "windows": [
+     8157,
+     7496
+    ],
+    "flow": {
+     "est": 1.14,
+     "lo": 0.32,
+     "hi": 2.0,
+     "p_two_sided": 0.01
+    },
+    "stgnn": {
+     "est": 1.33,
+     "lo": 0.29,
+     "hi": 2.27,
+     "p_two_sided": 0.016
+    },
+    "kinxgb": {
+     "est": 1.75,
+     "lo": 0.73,
+     "hi": 3.09,
+     "p_two_sided": 0.007
+    },
+    "cons": {
+     "est": 1.4,
+     "lo": 0.47,
+     "hi": 2.34,
+     "p_two_sided": 0.003
+    },
+    "families_agree": true,
+    "holm_reject_5pct": true
+   }
+  ]
+ }
+}
