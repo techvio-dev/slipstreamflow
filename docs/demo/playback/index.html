@@ -68,7 +68,7 @@ details{background:var(--panel);border:1px solid var(--line);padding:12px 16px;m
 @media(max-width:600px){header p{font-size:14px}.pn{aspect-ratio:4/3}#v3{height:62vh}.tower{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 .lab{opacity:0;transition:opacity .18s;z-index:1}.hud,.tower,.err,.tag{z-index:2}.episodeCard{position:absolute;z-index:4;top:12%;left:50%;transform:translateX(-50%);background:#14151cef;color:white;padding:10px;border-radius:6px;width:max-content;max-width:90%;pointer-events:none}.episodeCard[hidden]{display:none}#hud{top:auto;bottom:10px;left:10px;width:auto;max-width:60%;background:#0d0e13d9;padding:6px 8px;border-left:3px solid #e10600;border-radius:4px;font-size:12px;gap:4px;font-variant-numeric:tabular-nums}
-.hudtop{display:flex;align-items:center;gap:6px;white-space:nowrap}.hudtop progress{width:70px;height:6px}.hudt{border-collapse:collapse}.hudt th,.hudt td{padding:1px 8px 1px 0;text-align:left;white-space:nowrap;font-weight:500}.hudt th{color:#aab;font-weight:600}.hudt small{color:#889;margin-left:3px}.hudnote{color:#778;font-size:10.5px}.pn .err{font-size:11px}.pn .strip{padding:1px 4px}
+.hudtop{display:flex;align-items:center;gap:6px;white-space:nowrap}.hudtop progress{width:70px;height:6px}.hudt{border-collapse:collapse}.hudt th,.hudt td{padding:1px 8px 1px 0;text-align:left;white-space:nowrap;font-weight:500}.hudt th{color:#aab;font-weight:600}.hudt small{color:#889;margin-left:3px}.hudnote{color:#99a;font-size:10.5px;max-width:470px;white-space:normal;line-height:1.35}.pn .err{font-size:11px}.pn .strip{padding:1px 4px}
 #team{padding:12px;border:1px solid #52545e;margin:12px 0}#team p{margin:5px 0}.outbar{display:flex;height:15px;max-width:650px;background:#333}.outbar i{min-width:0}.actual{outline:2px solid white;outline-offset:-2px}.missbar{display:block;height:4px}.lab.hollow{background:transparent;border:1px solid white;text-shadow:0 1px 3px black}
 </style>
 </head>
@@ -310,19 +310,35 @@ function drawPanel(cv,d,m){
   layoutTags(cv.parentNode,d,Object.fromEntries(labels.map(([c,p])=>[c,project(p)])),Object.fromEntries(Object.entries(dots).map(([id,p])=>[id,project(p)])),[m],followerAt(cv,d,fr));
 }
 const SC={};function score(d,m,h){const key=d.race_id+m+h;if(SC[key]==null){let s=0,b=0,n=0;for(const c of d.pair)d.anchors.forEach((a,j)=>{const f=d.forecasts[m][c][j],r=d.S[c][a+h];if(f&&r!=null){const e=f[1][h-1]-r;s+=Math.abs(e);b+=e;n++}});SC[key]={mae:n?s/n:NaN,bias:n?b/n:NaN,n}}return SC[key]}
+// Accuracy colour, relative to what is usual at this point of a forecast: thresholds are the
+// median (q50) and 90th percentile (q90) of the learned models' miss at the same horizon,
+// pooled over every loaded duel, both cars and every forecast.
+const LEARNED=["flow_actual","stgnn_actual","kinxgb_actual","flow_summary"];
+let BANDS=null,BANDKEY="";
+function bands(){
+  const ds=Object.values(DATA).filter(Boolean),key=ds.map(d=>d.race_id).join();
+  if(BANDS&&BANDKEY===key)return BANDS;
+  const per=Array.from({length:31},()=>[]);
+  for(const d of ds)for(const m of LEARNED)for(const c of d.pair)d.anchors.forEach((a,j)=>{const f=d.forecasts[m]?.[c]?.[j];if(!f)return;
+    for(let h=1;h<=d.H;h++){const r=d.S[c][a+h];if(r!=null)per[h].push(Math.abs(f[1][h-1]-r))}});
+  const q=(v,p)=>{if(!v.length)return 0;const s=v.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+  BANDS=per.map(v=>({q50:q(v,.5),q90:q(v,.9)}));BANDS[0]={q50:0,q90:0};BANDKEY=key;return BANDS;
+}
+function accColour(a,h){const b=bands()[Math.max(1,Math.min(30,Math.round(h)))];return a<=b.q50?"#88e391":a<=b.q90?"#ffc960":"#ff8383"}
+function lean(e){return Math.abs(e)<0.05?"on the car":e>0?"ahead · car slower than forecast":"behind · car faster than forecast"}
 function readout(d,c,m,fr,result){
   const g=ghostS(d,m,c,fr),e=g.p50-realS(d,c,fr),v=velocity(d,c,fr)/3.6;
   const sign=e>=0?"+":"−",sec=v>0?(Math.abs(e)/v).toFixed(2):"—";
   const value=result?`${Math.abs(e).toFixed(1)} m ${e>=0?"ahead":"behind"} (${sec} s)`:`${sign}${Math.abs(e).toFixed(1)} m / ${sign}${sec} s · ${Math.round(velocity(d,c,fr,m,g))} km/h`;
-  return `<span style="color:${Math.abs(e)<3?"#88e391":Math.abs(e)<8?"#ffc960":"#ff8383"}">${TAG[m]} ${value}</span>`;
+  return `<span style="color:${accColour(Math.abs(e),fr-g.anchor)}">${TAG[m]} ${value}</span>`;
 }
 function hudTable(d,fr){
   const ms=MODELS.map(([m])=>m).filter(m=>st.show.has(m));
   const cell=(c,m)=>{const g=ghostS(d,m,c,fr);if(!g)return `<td>—</td>`;const e=g.p50-realS(d,c,fr),v=velocity(d,c,fr)/3.6,a=Math.abs(e);
-    return `<td style="color:${a<3?"#88e391":a<8?"#ffc960":"#ff8383"}">${a.toFixed(1)} m<small>${e<0?" behind":e>0?" ahead":""} · ${v>0?(a/v).toFixed(2):"—"} s</small></td>`};
-  const head=`<tr><th>distance from real car<br>(lower is better)</th>${d.pair.map(c=>`<th><span style="color:${d.colour(c)}">▌</span>${esc(c)} <small>${Math.round(velocity(d,c,fr))} km/h</small></th>`).join("")}</tr>`;
+    return `<td style="color:${accColour(a,fr-g.anchor)}">ghost ${a.toFixed(1)} m <small>${lean(e)} · ${v>0?(a/v).toFixed(2):"—"} s</small></td>`};
+  const head=`<tr><th>ghost vs real car<br>(smaller distance = better forecast)</th>${d.pair.map(c=>`<th><span style="color:${d.colour(c)}">▌</span>${esc(c)} <small>${Math.round(velocity(d,c,fr))} km/h</small></th>`).join("")}</tr>`;
   const rows=ms.map(m=>`<tr><td><span style="color:${MC[m]}">●</span> ${TAG[m]}</td>${d.pair.map(c=>cell(c,m)).join("")}</tr>`).join("");
-  return `<div class="hudtop"><b>${esc(RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id)}</b> · lap ${lapAt(d,anchor(d))} · forecast ${st.ep+1}/${count()}<progress max="${dur()}" value="${st.tau}"></progress><span>${st.tau.toFixed(1)} s</span></div><table class="hudt">${head}${rows}</table><div class="hudnote">green &lt; 3 m, amber &lt; 8 m</div>`;
+  return `<div class="hudtop"><b>${esc(RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id)}</b> · lap ${lapAt(d,anchor(d))} · forecast ${st.ep+1}/${count()}<progress max="${dur()}" value="${st.tau}"></progress><span>${st.tau.toFixed(1)} s</span></div><table class="hudt">${head}${rows}</table><div class="hudnote">${(()=>{const b=bands()[Math.max(1,Math.min(30,Math.round(fr-anchor(d))))];return `Colour = forecast accuracy only, compared with the models' usual miss at this moment (${Math.max(0,fr-anchor(d))*d.dt<0.05?"start":((fr-anchor(d))*d.dt).toFixed(1)+" s"} into the forecast): <span style="color:#88e391">green</span> closer than usual (≤ ${b.q50.toFixed(1)} m), <span style="color:#ffc960">amber</span> usual range (≤ ${b.q90.toFixed(1)} m), <span style="color:#ff8383">red</span> unusually far off.<br>The ghost is the model's expected path, not a best lap: "car slower than forecast" is not a lost opportunity.`})()}</div>`;
 }
 function errText(d,m){return ageBar(d)+d.pair.map(c=>strip(d,c,frameOf(d),[m])).join("")}
 function gridModels(){return MODELS.filter(([m])=>m!=="kinematic"||st.gridPhysics)}
