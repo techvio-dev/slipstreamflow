@@ -14,7 +14,7 @@
    COLOUR and TYPE: asphalt black, F1 red accent, one colour per forecaster; Titillium Web.
    LAYOUT: controls strip, the playback (panels or 3D) filling the screen, live gap chart, notes. */
 :root{color-scheme:dark;--bg:#0e0e12;--panel:#17171d;--line:#2a2a33;--ink:#f2f2f4;--dim:#9a9aa6;--red:#e10600;
---flow:#ff3d8b;--stgnn:#2ec5ff;--kinxgb:#ffb21e;--flowsum:#b49cff;--kin:#c9c9c9}
+--flow:#f03b83;--stgnn:#00b5d8;--kinxgb:#f5a623;--flowsum:#9b6dff;--kin:#9aa0a6}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
 header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:end;padding:18px max(3vw,14px) 10px;border-bottom:3px solid var(--red)}
@@ -69,6 +69,7 @@ details{background:var(--panel);border:1px solid var(--line);padding:12px 16px;m
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
 .lab{opacity:0;transition:opacity .18s;z-index:1}.hud,.tower,.err,.tag{z-index:2}.episodeCard{position:absolute;z-index:4;top:12%;left:50%;transform:translateX(-50%);background:#14151cef;color:white;padding:10px;border-radius:6px;width:max-content;max-width:90%;pointer-events:none}.episodeCard[hidden]{display:none}#hud{top:auto;bottom:10px;left:10px;width:auto;max-width:60%;background:#0d0e13d9;padding:6px 8px;border-left:3px solid #e10600;border-radius:4px;font-size:12px;gap:4px;font-variant-numeric:tabular-nums}
 .hudtop{display:flex;align-items:center;gap:6px;white-space:nowrap}.hudtop progress{width:70px;height:6px}.hudt{border-collapse:collapse}.hudt th,.hudt td{padding:1px 8px 1px 0;text-align:left;white-space:nowrap;font-weight:500}.hudt th{color:#aab;font-weight:600}.hudt small{color:#889;margin-left:3px}.hudnote{color:#778;font-size:10.5px}.pn .err{font-size:11px}.pn .strip{padding:1px 4px}
+#team{padding:12px;border:1px solid #52545e;margin:12px 0}#team p{margin:5px 0}.outbar{display:flex;height:15px;max-width:650px;background:#333}.outbar i{min-width:0}.actual{outline:2px solid white;outline-offset:-2px}.missbar{display:block;height:4px}.lab.hollow{background:transparent;border:1px solid white;text-shadow:0 1px 3px black}
 </style>
 </head>
 <body>
@@ -87,7 +88,7 @@ details{background:var(--panel);border:1px solid var(--line);padding:12px 16px;m
   <select id="race" aria-label="Circuit"></select>
   <select id="model" aria-label="Forecaster" class="hide"></select>
   <label id="gridPhysics"><input type="checkbox"> Physics rule (simple baseline)</label>
-  <button id="play">Play</button>
+  <label>Focus: <select id="focus"></select></label><span id="attacker"></span><button id="play">Play</button>
   <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Playback position">
   <span class="clock" id="clock">0.0 s</span>
   <button id="prev">Prev forecast</button><select id="episode" aria-label="Forecast episode"></select><button id="next">Next forecast</button>
@@ -98,6 +99,7 @@ details{background:var(--panel);border:1px solid var(--line);padding:12px 16px;m
 </div>
 <main>
   <div id="load">Loading race data…</div>
+  <section id="team"></section>
   <div id="grid" class="grid"></div>
   <div id="w3" class="hide">
     <div class="bar" style="position:static;padding:0 0 10px;border:0;background:none">
@@ -108,12 +110,12 @@ details{background:var(--panel);border:1px solid var(--line);padding:12px 16px;m
     </div>
     <div id="v3"><div class="hud" id="hud"></div><div class="tower" id="tower"></div></div>
   </div>
-  <details open><summary>How to read this</summary><p>Each ghost runs one forecast made where the cars start. After 8 s, the results show how far each ghost finished ahead or behind. The next forecast starts from the cars’ recorded positions. The optional physics rule guesses pace from the last 4 s, so it slows after slow corners.</p></details>
+  <details open><summary>How to read this</summary><p>Each ghost runs one forecast made where the cars start. After 8 s, the results show how far each ghost finished ahead or behind. The next forecast starts from the cars’ recorded positions. The optional physics rule guesses pace from the last 4 s, so it slows after slow corners.</p><p>Slipstream and DRS are not written as equations. The models see the gap, the closing speed, DRS state and the rival’s last 4 s, and learn their effect from 2018–2023 races. Measured on those races, a following car is 2–3 km/h faster at the end of a straight per half-second closer with DRS closed, and about 15 km/h faster with DRS open; adding that term to the physics rule did not make its forecasts better, because its pace guess dominates its error.</p></details>
   <label>Chart <select id="metric"><option value="gap">Gap (s)</option><option value="miss">Forecast miss (m)</option><option value="speed">Speed (km/h)</option></select></label> <label id="carControl" hidden>Car <select id="chartCar"></select></label>
   <div class="fig" id="gapfig"><svg id="gapsvg"></svg></div><p id="gapcaption"></p>
   <h2 style="margin:28px 0 4px;font-size:24px">How accurate are the ghosts?</h2>
   <p id="verdict" style="margin:0 0 10px;color:var(--dim);max-width:75ch"></p>
-  <div class="scroll"><table id="score"></table></div>
+  <div class="scroll"><table id="score"></table></div><p id="closest"></p>
 </main>
 <section class="notes">
   <h2>What you are watching</h2>
@@ -148,12 +150,20 @@ function prep(d){
   d.colour=c=>d.colours?.[c]||teams[d.teams?.[c]]||"#cccccc";
   d.episodes=[];
   const valid=d.anchors.filter(a=>a+d.H<d.F&&d.pair.every(c=>d.S[c].slice(a,a+d.H+1).every(Number.isFinite)&&MODELS.every(([m])=>d.forecasts[m][c][d.anc.get(a)])));
-  for(let target=d.anchors[0];target+d.H<d.F;target+=d.H){
-    const a=valid.filter(a=>Math.abs(a-target)<d.H/2).sort((a,b)=>Math.abs(a-target)-Math.abs(b-target))[0];
-    if(a!=null)d.episodes.push(a);
+  for(const a of valid){
+    const previous=d.episodes[d.episodes.length-1];
+    if(previous==null||a>=previous+d.H)d.episodes.push(a);
   }
+  const leader=d.leader[d.anc.get(d.episodes[0])];
+  d.focusOrder=[d.pair.find(c=>c!==leader),leader];
+  d.sameTeam=d.colour(d.pair[0])===d.colour(d.pair[1]);
   return d;
 }
+let focusSlot=0,lastSingle=0;
+const focused=d=>d.focusOrder[lastSingle];
+const ghostDrivers=d=>focusSlot===2?d.pair:[focused(d)];
+const laneOffset=(d,c)=>focusSlot===2?(d.pair.indexOf(c)?2:-2):0;
+const badge=m=>1+MODELS.findIndex(([id])=>id===m);
 function at(d,S){ // progress (m) -> {x,y,z,hx,hy}
   const g=d.geo;let s=((S%d.L)+d.L)%d.L/d.L*g.tot;let lo=0,hi=g.N;
   while(hi-lo>1){const m=(lo+hi)>>1;if(g.cum[m]<=s)lo=m;else hi=m}
@@ -223,7 +233,7 @@ function layoutTags(host,d,real,ghost,models,follower){
     if(alpha!==el.alpha){el.alpha=alpha;el.style.opacity=alpha;if(!alpha)el.hid=now}
     placed.push({x:r.x,y:r.y,w:r.w,h:r.h})};
   // 1. duellists
-  for(const c of d.pair){const q=real[c],el=node(c,esc(c),d.colour(c));if(q?.ok)show(el,box(el,q,c===follower,-4),1);else hide(el)}
+  for(const c of d.pair){const q=real[c],el=node(c,esc(c),d.colour(c));el.classList.toggle("hollow",d.sameTeam&&c===d.pair[1]);if(q?.ok)show(el,box(el,q,c===follower,-4),1);else hide(el)}
   // 2. duellists' ghost tags
   const ga=ghostAlpha(),dot=m=>`<span style="color:${MC[m]}">●</span> ${TAG[m]}`;
   for(const c of d.pair){
@@ -233,8 +243,8 @@ function layoutTags(host,d,real,ghost,models,follower){
     else if(now-g.mt>=500&&(g.merged?dist>110:dist<70)){g.merged=!g.merged;g.mt=now}
     const left=c===follower,anchor=real[c]?.ok?real[c]:ghost[visible[0]+c];
     const items=!visible.length||!anchor?.ok?[]:g.merged
-      ?[["group"+c,esc(c)+" ghosts: "+visible.map(dot).join(" "),d.colour(c),anchor,22]]
-      :visible.map(m=>[m+c,dot(m)+" · "+esc(c),MC[m],ghost[m+c],22+MODELS.findIndex(([id])=>id===m)*18]);
+      ?[["group"+c,visible.map(m=>dot(m)+(focusSlot===2?" · "+esc(c):"")).join(" "),visible.length===1?MC[visible[0]]:"#aaa",anchor,22]]
+      :visible.map(m=>[m+c,dot(m)+(focusSlot===2?" · "+esc(c):""),MC[m],ghost[m+c],22+MODELS.findIndex(([id])=>id===m)*18]);
     const used=new Set(items.map(i=>i[0]));
     for(const k of ["group"+c,...MODELS.map(([m])=>m+c)])if(!used.has(k)&&nodes.has(k))hide(nodes.get(k));
     if(!items.length)continue;
@@ -267,7 +277,7 @@ function drawPanel(cv,d,m){
   const x=cv.getContext("2d");x.setTransform(r,0,0,r,0,0);x.fillStyle="#1f3320";x.fillRect(0,0,W,Hh);
   const fr=frameOf(d);const [a,b]=d.pair;const sa=realS(d,a,fr),sb=realS(d,b,fr);if(sa==null||sb==null)return;
   const center=(sa+sb)/2,mid=at(d,center),before=at(d,center-25),after=at(d,center+25);
-  const forecasts=d.pair.map(c=>ghostS(d,m,c,fr));
+  const forecasts=d.pair.map(c=>ghostDrivers(d).includes(c)?ghostS(d,m,c,fr):null);
   const spread=Math.max(...[sa,sb,...forecasts.filter(Boolean).flatMap(g=>[g.p10,g.p50,g.p90])].map(s=>Math.abs(s-center)));
   const sc=Math.min(W,Hh)/Math.min(220,Math.max(90,spread*2.5+24));
   const ang=Math.atan2(after.y-before.y,after.x-before.x);
@@ -276,7 +286,7 @@ function drawPanel(cv,d,m){
   x.beginPath();g.x.forEach((v,i)=>i?x.lineTo(v,g.y[i]):x.moveTo(v,g.y[i]));x.closePath();
   x.strokeStyle="#d8d8d8";x.lineWidth=15.5;x.stroke();x.strokeStyle="#3a3a40";x.lineWidth=14;x.stroke();
   x.setLineDash([3,6]);x.strokeStyle="rgba(255,255,255,.12)";x.lineWidth=.25;x.stroke();x.setLineDash([]);
-  const car=(S,c,col,ghost,lo,hi,alpha=1,atFrame=fr)=>{const p=pose(d,S),o=lane(d,c,atFrame),nx=-p.hy,ny=p.hx,X=p.x+nx*o,Y=p.y+ny*o;
+  const car=(S,c,col,ghost,lo,hi,alpha=1,atFrame=fr)=>{const p=pose(d,S),o=lane(d,c,atFrame)+(ghost?laneOffset(d,c):0),nx=-p.hy,ny=p.hx,X=p.x+nx*o,Y=p.y+ny*o;
     if(ghost){
       x.strokeStyle=col;x.globalAlpha=.3*alpha;x.lineWidth=1.6;x.beginPath();
       const steps=Math.max(1,Math.ceil(Math.abs(hi-lo)/4));
@@ -285,10 +295,11 @@ function drawPanel(cv,d,m){
       x.setLineDash([1,.8]);x.lineWidth=.45;x.globalAlpha=.85*alpha;x.stroke();x.setLineDash([]);
     }
     x.save();x.translate(X,Y);x.rotate(Math.atan2(p.hy,p.hx));
-    x.globalAlpha=ghost?0:1;x.fillStyle=col;
+    x.globalAlpha=ghost?(c===focused(d)?.5*alpha:0):1;x.fillStyle=col;
     x.fillRect(-2.6,-.55,5.0,1.1);x.fillRect(-.8,-.95,2.3,1.9);x.fillRect(2.2,-1.0,.45,2.0);x.fillRect(-2.9,-.8,.5,1.6);
     x.fillStyle=ghost?col:"#111";[[1.6,.95],[1.6,-.95],[-1.8,.95],[-1.8,-.95]].forEach(([u,v])=>x.fillRect(u-.36,v-.22,.72,.44));
-    if(ghost){x.globalAlpha=.95*alpha;x.strokeStyle=col;x.lineWidth=.18;x.strokeRect(-2.9,-1.0,5.55,2.0);x.fillStyle=d.colour(c);x.fillRect(1.6,-.5,.85,1)}
+    if(ghost){x.globalAlpha=.95*alpha;x.strokeStyle=col;x.lineWidth=.18;x.strokeRect(-2.9,-1.0,5.55,2.0);x.scale(1,-1);x.fillStyle="white";x.font="bold 1.8px sans-serif";x.fillText(badge(m),-2,0.6)}
+    if(!ghost&&d.sameTeam&&c===d.pair[1]){x.fillStyle="white";x.fillRect(-2,-.14,2.6,.28)}
     x.restore();x.globalAlpha=1;return [X,Y]};
   for(const c of d.drivers){if(d.pair.includes(c))continue;const s=realS(d,c,fr);if(s!=null)car(s,c,d.colour(c),false)}
   const labels=[];
@@ -306,12 +317,12 @@ function readout(d,c,m,fr,result){
   return `<span style="color:${Math.abs(e)<3?"#88e391":Math.abs(e)<8?"#ffc960":"#ff8383"}">${TAG[m]} ${value}</span>`;
 }
 function hudTable(d,fr){
-  const ms=MODELS.map(([m])=>m).filter(m=>st.show.has(m)),res=st.phase==="result";
+  const ms=MODELS.map(([m])=>m).filter(m=>st.show.has(m));
   const cell=(c,m)=>{const g=ghostS(d,m,c,fr);if(!g)return `<td>—</td>`;const e=g.p50-realS(d,c,fr),v=velocity(d,c,fr)/3.6,a=Math.abs(e);
-    return `<td style="color:${a<3?"#88e391":a<8?"#ffc960":"#ff8383"}">${e>=0?"+":"−"}${a.toFixed(1)} m<small> ${v>0?(a/v).toFixed(2):"—"} s</small></td>`};
-  const head=`<tr><th>${res?"miss after 8 s":"ghost vs car"}</th>${d.pair.map(c=>`<th><span style="color:${d.colour(c)}">▌</span>${esc(c)} <small>${Math.round(velocity(d,c,fr))} km/h</small></th>`).join("")}</tr>`;
+    return `<td style="color:${a<3?"#88e391":a<8?"#ffc960":"#ff8383"}">${a.toFixed(1)} m<small>${e<0?" behind":e>0?" ahead":""} · ${v>0?(a/v).toFixed(2):"—"} s</small></td>`};
+  const head=`<tr><th>distance from real car<br>(lower is better)</th>${d.pair.map(c=>`<th><span style="color:${d.colour(c)}">▌</span>${esc(c)} <small>${Math.round(velocity(d,c,fr))} km/h</small></th>`).join("")}</tr>`;
   const rows=ms.map(m=>`<tr><td><span style="color:${MC[m]}">●</span> ${TAG[m]}</td>${d.pair.map(c=>cell(c,m)).join("")}</tr>`).join("");
-  return `<div class="hudtop"><b>${esc(RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id)}</b> · lap ${lapAt(d,anchor(d))} · forecast ${st.ep+1}/${count()}<progress max="${dur()}" value="${st.tau}"></progress><span>${st.tau.toFixed(1)} s</span></div><table class="hudt">${head}${rows}</table><div class="hudnote">+ ahead / − behind the real car · green &lt; 3 m, amber &lt; 8 m</div>`;
+  return `<div class="hudtop"><b>${esc(RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id)}</b> · lap ${lapAt(d,anchor(d))} · forecast ${st.ep+1}/${count()}<progress max="${dur()}" value="${st.tau}"></progress><span>${st.tau.toFixed(1)} s</span></div><table class="hudt">${head}${rows}</table><div class="hudnote">green &lt; 3 m, amber &lt; 8 m</div>`;
 }
 function errText(d,m){return ageBar(d)+d.pair.map(c=>strip(d,c,frameOf(d),[m])).join("")}
 function gridModels(){return MODELS.filter(([m])=>m!=="kinematic"||st.gridPhysics)}
@@ -319,11 +330,11 @@ function buildGrid(){
   const G=$("#grid");const items=st.mode==="grid"?gridModels().map(m=>[st.race,m[0]]):RACES.map(r=>[r[0],st.model]);
   G.innerHTML=items.map(([r,m],i)=>{const name=st.mode==="grid"?MODELS.find(z=>z[0]===m)[1]:RACES.find(z=>z[0]===r)[1];
     const sub=st.mode==="grid"?RACES.find(z=>z[0]===r)[1]:MODELS.find(z=>z[0]===m)[1];
-    return `<div class="pn" data-i="${i}"><canvas></canvas><div class="tag" style="--c:${MC[m]}">${esc(name)}<small>${esc(sub)} · ${esc(DATA[r].pair.join(" v "))}</small></div><div class="flag">SAFETY CAR</div><div class="err"></div></div>`}).join("");
+    return `<div class="pn" data-i="${i}"><canvas></canvas><div class="tag" style="--c:${MC[m]}">${badge(m)} · ${esc(name)}<small>${esc(sub)} · ${esc(DATA[r].pair.join(" v "))}</small></div><div class="flag">SAFETY CAR</div><div class="err"></div></div>`}).join("");
   G._items=items;
   if(st.mode==="circuits")items.forEach(([r],i)=>{
     const panel=G.children[i];panel.tabIndex=0;panel.setAttribute("role","button");
-    panel.onclick=()=>{st.race=r;$("#race").value=r;picker();drawGap()};
+    panel.onclick=()=>{st.race=r;$("#race").value=r;picker();render()};
     panel.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();panel.click()}};
   });
 }
@@ -337,6 +348,11 @@ function timeAtPosition(samples,s,k){
   while(i>0&&samples[i]!=null&&samples[i]>s)i--;
   const a=samples[i],b=samples[i+1];
   return a==null||b==null||b<=a?null:i+(s-a)/(b-a);
+}
+function gapSeconds(d,sa,sb,k){const [a,b]=d.pair;k=Math.floor(k);
+  if(sa==null||sb==null)return null;
+  const samples=d.S[sa>=sb?b:a],u=timeAtPosition(samples,sb,k),v=timeAtPosition(samples,sa,k);
+  return u==null||v==null?null:(v-u)*d.dt;
 }
 let chartKey="";
 function metricStart(d){return $("#metric").value==="gap"?0:anchor(d)}
@@ -352,11 +368,7 @@ function drawGap(){
   const key=[st.race,st.ep,st.mode,models,metric,car,W,H].join("|");
   if(key!==chartKey){
     chartKey=key;svg.setAttribute("role","img");svg.setAttribute("aria-label",speed?`Speed of ${car} and its ghosts in km/h`:miss?"Forecast miss in metres":"Gap between the duellists in seconds");
-    const gap=(sa,sb,k)=>{
-      if(sa==null||sb==null)return null;
-      const samples=d.S[sa>=sb?b:a],u=timeAtPosition(samples,sb,k),v=timeAtPosition(samples,sa,k);
-      return u==null||v==null?null:(v-u)*d.dt;
-    };
+    const gap=(sa,sb,k)=>gapSeconds(d,sa,sb,k);
     const frames=Array.from({length:end-k0+1},(_,i)=>k0+i);
     const series=[];
     if(!miss)series.push(["#fff",frames.map(k=>speed?velocity(d,car,k):gap(d.S[a][k],d.S[b][k],k)),new Set()]);
@@ -392,7 +404,7 @@ const SKY={"2026_Qatar":{top:"#050b1e",bot:"#27314f",fog:0x141a2e,ground:0x6b5a3
   "2024_Belgian":{top:"#5f7f9f",bot:"#d5dde4",fog:0xc4ccd3,ground:0x35602e,run:0x40703a},
   "2024_Japanese":{top:"#4a86c8",bot:"#dbe8f2",fog:0xc8d8e6,ground:0x3c6a33,run:0x4a7a3e}};
 function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);return t}
-function carMesh(col,ghost){
+function carMesh(col,ghost,number=0,stripe=false){
   const g=new THREE.Group();const parts=new THREE.Group();g.add(parts);
   const body=ghost?new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.2,depthWrite:false,blending:THREE.NormalBlending,fog:false})
                  :new THREE.MeshStandardMaterial({color:col,metalness:.45,roughness:.3});
@@ -416,6 +428,12 @@ function carMesh(col,ghost){
     if(!ghost){const rim=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.4,6),new THREE.MeshStandardMaterial({color:0x777777,metalness:.8,roughness:.3}));rim.rotation.x=Math.PI/2;hub.add(rim)}
     else{const e=new THREE.LineSegments(new THREE.EdgesGeometry(w.geometry,35),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false,fog:false}));e.rotation.copy(w.rotation);hub.add(e)}
     wheels.push(hub)});
+  if(stripe)add(new THREE.BoxGeometry(1.4,.04,.17),new THREE.MeshBasicMaterial({color:0xffffff}),-1.2,.91,0);
+  if(number){
+    const map=canvasTex(64,64,x=>{x.fillStyle="#191919";x.fillRect(0,0,64,64);x.fillStyle="white";x.textAlign="center";x.font="bold 54px sans-serif";x.fillText(number,32,51)});
+    const mark=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true}));
+    mark.position.set(-1.5,1.08,0);mark.scale.setScalar(1);parts.add(mark);
+  }
   g.userData.wheels=wheels;
   if(ghost){const glow=new THREE.Mesh(new THREE.PlaneGeometry(7.5,3.4),new THREE.MeshBasicMaterial({map:GLOW,color:col,transparent:true,depthWrite:false,blending:THREE.NormalBlending,fog:false}));
     glow.rotation.x=-Math.PI/2;glow.position.y=.05;g.add(glow)}
@@ -486,8 +504,8 @@ function scene3D(){
   for(let i=0;i<verts.count;i++){const o=verts.getX(i),q=pose(d,verts.getY(i));verts.setXYZ(i,q.x-q.hy*o,q.z+.04,-q.y-q.hx*o)}
   w.add(new THREE.Mesh(startGeo,new THREE.MeshBasicMaterial({map:chk,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})));
   const gp=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),M(sk.ground));gp.rotation.x=-Math.PI/2;gp.position.y=-1.5;gp.receiveShadow=true;w.add(gp);
-  R3.cars={};for(const c of d.drivers){const m=carMesh(new THREE.Color(d.colour(c)),false);w.add(m);R3.cars[c]=m}
-  R3.bands={};R3.ghosts={};R3.paths={};for(const [m] of MODELS)for(const c of d.pair){const g=carMesh(new THREE.Color(MC[m]),true);w.add(g);R3.ghosts[m+c]=g;
+  R3.cars={};for(const c of d.drivers){const m=carMesh(new THREE.Color(d.colour(c)),false,0,d.sameTeam&&c===d.pair[1]);w.add(m);R3.cars[c]=m}
+  R3.bands={};R3.ghosts={};R3.paths={};for(const [m] of MODELS)for(const c of d.pair){const g=carMesh(new THREE.Color(MC[m]),true,badge(m));w.add(g);R3.ghosts[m+c]=g;
     const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(new Float32Array(31*3),3));
     const ln=new THREE.Line(geo,new THREE.LineBasicMaterial({color:MC[m],transparent:true,opacity:.85}));w.add(ln);R3.paths[m+c]=ln;
     const bandGeo=new THREE.PlaneGeometry(1,1,1,24);
@@ -495,7 +513,7 @@ function scene3D(){
     w.add(band);R3.bands[m+c]=band}
   for(const el of R3.host.tagNodes?.values()||[])el.remove();
   R3.host.tagNodes=new Map();
-  R3.race=st.race;R3.snap=true;R3.fol=null;
+  R3.focusKey=null;R3.race=st.race;R3.snap=true;R3.fol=null;
 }
 function place(obj,d,S,c,fr,fan=0){const p=pose(d,S),o=lane(d,c,fr)+fan;
   const prev=Math.max(0,fr-.25),next=Math.min(d.F-1,fr+.25);
@@ -520,9 +538,18 @@ function render3D(){
   if(ren.domElement.width!==Math.round(W*ren.getPixelRatio())){ren.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix()}
   const fr=frameOf(d);const pos={},gpos={};
   for(const c of d.drivers){const s=realS(d,c,fr);if(s==null){R3.cars[c].visible=false;continue}pos[c]=place(R3.cars[c],d,s,c,fr).clone()}
-  for(const [m] of MODELS)for(const c of d.pair){const g=R3.ghosts[m+c],ln=R3.paths[m+c],gs=st.show.has(m)?ghostS(d,m,c,fr):null;
+  const drivers=ghostDrivers(d),focusKey=drivers.join()+focused(d);
+  if(R3.focusKey!==focusKey){
+    for(const [m] of MODELS)for(const c of d.pair){
+      const key=m+c,g=R3.ghosts[key];
+      for(const obj of [g,R3.paths[key],R3.bands[key]]){if(drivers.includes(c))R3.world.add(obj);else R3.world.remove(obj)}
+      g.traverse(o=>{if(o.isMesh)o.visible=c===focused(d)});
+    }
+    R3.focusKey=focusKey;
+  }
+  for(const [m] of MODELS)for(const c of drivers){const g=R3.ghosts[m+c],ln=R3.paths[m+c],gs=st.show.has(m)?ghostS(d,m,c,fr):null;
     const band=R3.bands[m+c];band.visible=!!gs;
-    if(!gs){g.visible=false;ln.visible=false;continue}const fan=0,o=lane(d,c,fr)+fan;
+    if(!gs){g.visible=false;ln.visible=false;continue}const fan=laneOffset(d,c),o=lane(d,c,fr)+fan;
     gpos[m+c]=place(g,d,gs.p50,c,fr,fan).clone();
     band.material.opacity=.22*ghostAlpha();ln.material.opacity=.85*ghostAlpha();
     const fade=.15+.85*Math.min(1,Math.abs(gs.p50-realS(d,c,fr))/3);
@@ -543,11 +570,11 @@ function render3D(){
   const ival=(ah,s)=>{const A=d.S[ah];for(let k=Math.ceil(fr);k>0;k--){const u=A[k-1],w=A[k];if(u==null||w==null)break;if(u<=s&&s<=w&&w>u){return Math.max(0,fr-(k-1+(s-u)/(w-u)))}}return null};
   const pi=order.map((c,i)=>d.pair.includes(c)?i:-1).filter(i=>i>=0);const lo=Math.max(0,Math.min(...pi)-4),hi=Math.max(...pi)+4;
   $("#tower").innerHTML=`<div style="--c:transparent;color:var(--dim)"><span>Nearby, in order</span><span>Interval</span></div>`+order.slice(lo,hi+1).map((c,i)=>{const n=lo+i;const s=realS(d,c,fr),g=n?ival(order[n-1],local(c)-laps(order[n-1])*d.L):null;
-    return `<div style="--c:${d.colour(c)}${d.pair.includes(c)?";background:rgba(225,6,0,.25)":""}"><b>${esc(c)}${laps(c)>0?" · lapped ×"+laps(c):""}</b><span>${n===0?"—":g==null?"…":"+"+(g*d.dt).toFixed(2)+" s"}</span></div>`}).join("");
+    return `<div style="--c:${d.colour(c)}${d.pair.includes(c)?";background:rgba(225,6,0,.25)":""}"><b>${esc(c)}${d.sameTeam&&d.pair.includes(c)?" "+(1+d.pair.indexOf(c)):""}${laps(c)>0?" · lapped ×"+laps(c):""}</b><span>${n===0?"—":g==null?"…":"+"+(g*d.dt).toFixed(2)+" s"}</span></div>`}).join("");
   }
   const [a,b]=d.pair,delta=realS(d,a,fr)-realS(d,b,fr);
   if(!R3.fol||R3.snap||R3.fol===a&&delta>4||R3.fol===b&&delta<-4)R3.fol=delta<0?a:b;
-  const tgt=st.cam==="lead"?(R3.fol===a?b:a):R3.fol,P=pos[tgt];
+  const tgt=st.cam==="lead"?(R3.fol===a?b:a):focused(d),P=pos[tgt];
   if(P){const s=realS(d,tgt,fr);let want,look;
     const fov=st.cam==="tv"?22:42;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
     if(st.cam==="tv"){const p=pose(d,Math.round(s/220)*220);want=new THREE.Vector3(p.x-p.hy*85,p.z+18,-p.y-p.hx*85);look=P}
@@ -590,18 +617,53 @@ function renderScore(){
       return total/count;
     }));
     const best=values[0].map((_,i)=>Math.min(...values.map(v=>Math.abs(v[i]))));
-    rows+=`<tr><th colspan="5">${name}</th></tr>`+MODELS.map(([m,n],j)=>`<tr><td style="border-left:3px solid ${MC[m]}">${esc(n)}</td>${values[j].map((v,i)=>`<td class="${Math.abs(v)===best[i]?"best":""}">${Math.abs(v).toFixed(1)}${i===3?(v<0?" behind":" ahead"):""}</td>`).join("")}</tr>`).join("");
+    const ranked=MODELS.map(([m,n],j)=>({m,n,v:values[j]})).sort((a,b)=>a.v[1]-b.v[1]);
+    const max=Math.max(...values.flatMap(v=>v.slice(0,3)));
+    rows+=`<tr><th colspan="5">${name}</th></tr>`+ranked.map(({m,n,v},rank)=>
+      `<tr><td style="border-left:3px solid ${MC[m]}">#${rank+1} ${esc(n)}</td>${v.slice(0,3).map((x,i)=>`<td class="${x===best[i]?"best":""}">${x.toFixed(1)}<i class="missbar" style="width:${100*x/max}%;background:${MC[m]}"></i></td>`).join("")}<td>${Math.abs(v[3]).toFixed(1)} m ${v[3]<0?"behind":"ahead"}</td></tr>`).join("");
     const winner=values.findIndex(v=>v[1]===best[1]);
-    if(name==="2024 validation"||name==="Unseen Qatar 2026")verdict.push(`${name} at 4 s: ${MODELS[winner][1]} has the lowest mean miss (${best[1].toFixed(1)} m), ${(best[1]/values[4][1]).toFixed(2)} times the physics baseline’s ${values[4][1].toFixed(1)} m. SlipstreamFlow averages ${values[0][1].toFixed(1)} m with the rival and ${values[3][1].toFixed(1)} m without it.`);
+    if(name==="2024 validation"||name==="Unseen Qatar 2026")verdict.push(`${name} at 4 s: ${MODELS[winner][1]} has the lowest mean miss (${best[1].toFixed(1)} m), while the physics rule averages ${values[4][1].toFixed(1)} m, ${(values[4][1]/best[1]).toFixed(1)} times the best model’s miss. SlipstreamFlow averages ${values[0][1].toFixed(1)} m with the rival and ${values[3][1].toFixed(1)} m without it.`);
   }
-  $("#score").innerHTML='<thead><tr><th>Model</th><th>2 s miss (m)</th><th>4 s miss (m)</th><th>8 s miss (m)</th><th>4 s mean bias (m)</th></tr></thead><tbody>'+rows+'</tbody>';
-  $("#verdict").textContent=verdict.join(" ")+" Green marks the lowest mean miss or the bias closest to zero. The 2025 test found a 1.6% advantage from seeing the rival across thousands of forecast distributions. These individual duels illustrate how predictions vary.";
+  $("#score").innerHTML='<thead><tr><th rowspan="2">Model</th><th colspan="3">Average distance from the real car (m) — lower is better</th><th rowspan="2">Typical lean at 4 s</th></tr><tr><th>after 2 s</th><th>after 4 s</th><th>after 8 s</th></tr></thead><tbody>'+rows+'</tbody>';
+  $("#verdict").textContent=verdict.join(" ")+" Green marks the lowest mean miss. The 2025 test found a 1.6% advantage from seeing the rival across thousands of forecast distributions. These individual duels illustrate how predictions vary.";
 }
 
 /* ---------- loop and controls ---------- */
 let previous=new Map(),stats={},last=null,hudDue=true,hudTime=-Infinity,lastHudPhase="";
+function closest(races){
+  const wins=MODELS.map(()=>0);let total=0;
+  for(const d of races)for(const a of d.episodes){
+    const end=a+d.H;
+    for(const c of d.pair){
+      const misses=MODELS.map(([m])=>Math.abs(ghostAt(d,m,c,end,a).p50-d.S[c][end]));
+      wins[misses.indexOf(Math.min(...misses))]++;total++;
+    }
+  }
+  return [0,1,3,2,4].map((i,j)=>["SlipstreamFlow","ST-GNN-SSM","no-rival","Kin-XGBoost","physics"][j]+" "+wins[i]+(j===0?" of "+total:"")).join(", ");
+}
+const viewed=new Map(),joint=MODELS.slice(0,3);
+function teamPanel(d){
+  const a=anchor(d),j=d.anc.get(a),c=focused(d),leader=c===d.leader[j];
+  const labels=["no change",leader?"gets passed":"passes",leader?"holds under pressure":"closes, no pass",leader?"pulls away":"drops back"];
+  const colors=["#768698","#dd608b","#5aaed1","#d1a64a"];
+  const result=st.phase==="result"||st.tau>=dur(),actual=result?d.label[j]:-1;
+  if(actual>=0)viewed.set(d.race_id+a,joint.map(([m])=>d.outcomes[m][j][actual]));
+  const gap=(pair,k)=>{const v=gapSeconds(d,...pair,k);return v==null?"unavailable":Math.abs(v).toFixed(2)+" s · "+esc(d.pair[pair[0]>=pair[1]?0:1])+" ahead"};
+  const fr=frameOf(d);
+  $("#team").innerHTML=`<b>${esc(c)} · Next 8 s, as forecast now</b><p>Current real gap: ${gap(d.pair.map(id=>realS(d,id,fr)),fr)}</p>`+joint.map(([m])=>{
+    const probs=d.outcomes[m][j];
+    return `<b>${TAG[m]}</b> · Expected time gap in 8 s: ${gap(d.pair.map(id=>ghostAt(d,m,id,a+d.H).p50),a+d.H)}
+      <div class="outbar">${probs.map((v,i)=>`<i class="${i===actual?"actual":""}" style="flex:${v};background:${colors[i]}"></i>`).join("")}</div>
+      <p>${probs.map((v,i)=>`<span style="color:${colors[i]}">${labels[i]} ${Math.round(v*100)}%${i===actual?" (actual)":""}</span>`).join(" · ")}</p>`;
+  }).join("")+MODELS.slice(3).map(([m])=>`<p><b>${TAG[m]}</b> · Expected time gap in 8 s: ${gap(d.pair.map(id=>ghostAt(d,m,id,a+d.H).p50),a+d.H)}</p>`).join("")+`<p>Uncalibrated model probabilities (the 2025 test calibrated them; log loss 1.022 → 0.972).</p>
+  <p>Average probability given to what really happened (${viewed.size} completed labelled episodes; higher is better): ${joint.map(([m],i)=>TAG[m]+" "+(viewed.size?Math.round(100*Array.from(viewed.values()).reduce((sum,p)=>sum+p[i],0)/viewed.size)+"%":"—")).join(", ")}</p>
+  <p>These are forecasts of what will happen, not advice; choosing a racing strategy would need a decision model (the project's RL extension, tested only in simulation).</p>`;
+}
 function picker(){
-  const d=DATA[st.race];$("#episode").innerHTML=d.episodes.slice(0,count()).map((a,i)=>{
+  const d=DATA[st.race];$("#focus").innerHTML=[1,0,2].map(i=>`<option value="${i}">${esc(d.focusOrder[i]||"Both")}</option>`).join("");$("#focus").value=focusSlot;
+  $("#attacker").textContent="Attacker: "+d.focusOrder[0];
+  $("#closest").innerHTML="Closest at the end of each 8 s forecast: "+closest(Object.values(DATA))+"<br>"+esc(RACES.find(([id])=>id===st.race)[1])+": "+closest([d])+"<br>Each driver counts once per completed 8 s window.";
+  $("#episode").innerHTML=d.episodes.slice(0,count()).map((a,i)=>{
     const [c,b]=d.pair,gaps=d.S[c].slice(a,a+d.H+1).map((s,j)=>s-d.S[b][a+j]);
     return `<option value="${i}">Forecast ${i+1} of ${count()} · lap ${lapAt(d,a)} · ${(a*d.dt).toFixed(1)} s${Math.min(...gaps)<0&&Math.max(...gaps)>0?" · overtake":""}</option>`;
   }).join("");$("#episode").value=st.ep;
@@ -612,6 +674,7 @@ function jump(i,title=false){
 }
 function render(){const D=dur();$("#scrub").value=Math.round(st.tau/D*1000);$("#clock").textContent=`${st.tau.toFixed(1)} / ${D} s`;
   hudDue=!st.playing||performance.now()-hudTime>=100||st.phase!==lastHudPhase||!st.tau;if(hudDue){hudTime=performance.now();lastHudPhase=st.phase}
+  if(hudDue)teamPanel(DATA[st.race]);
   if(st.mode==="ghost3d")render3D();else renderGrid();drawGap();
   const hosts=st.mode==="ghost3d"?[R3.host]:[...document.querySelectorAll(".pn")];
   hosts.forEach(host=>{let card=host.querySelector(".episodeCard");if(!card){card=document.createElement("div");card.className="episodeCard";host.append(card)}
@@ -641,6 +704,7 @@ function tick(t){
 function setMode(m){st.mode=m;st.ep=Math.min(st.ep,count()-1);picker();st.tau=Math.min(st.tau,dur());document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
   $("#gridPhysics").hidden=m!=="grid";
   $("#grid").classList.toggle("hide",m==="ghost3d");$("#w3").classList.toggle("hide",m!=="ghost3d");$("#race").classList.toggle("hide",m==="circuits");$("#model").classList.toggle("hide",m!=="circuits");
+  const team=$("#team");if(m==="ghost3d")$("#w3").after(team);else $("#grid").before(team);
   if(m!=="ghost3d")buildGrid();else if(R3)R3.snap=true;if(location.hash.slice(1)!==m)history.replaceState(null,"","#"+m);render()}
 function seg(id,key,attr,conv){document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{st[key]=conv(b.dataset[attr]);st.tau=Math.min(st.tau,dur());document.querySelectorAll(`#${id} button`).forEach(z=>z.setAttribute("aria-pressed",z===b));if(R3)R3.snap=true;render()}))}
 async function boot(){
@@ -649,7 +713,8 @@ async function boot(){
   $("#load").remove();renderScore();
   $("#race").innerHTML=RACES.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join("");
   $("#model").innerHTML=MODELS.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join("");
-  $("#ghostChips").innerHTML=MODELS.map(m=>`<label style="--c:${MC[m[0]]}"><input type="checkbox" value="${m[0]}" ${st.show.has(m[0])?"checked":""}><i></i>${esc(m[1])}</label>`).join("");
+  $("#ghostChips").innerHTML=MODELS.map(m=>`<label style="--c:${MC[m[0]]}"><input type="checkbox" value="${m[0]}" ${st.show.has(m[0])?"checked":""}><i></i>${badge(m[0])} ${TAG[m[0]]} · ${esc(m[1])}</label>`).join("");
+  $("#focus").onchange=e=>{focusSlot=+e.target.value;if(focusSlot!==2)lastSingle=focusSlot;st.epoch++;if(R3)R3.snap=true;render()};
   $("#ghostChips").addEventListener("change",e=>{e.target.checked?st.show.add(e.target.value):st.show.delete(e.target.value);render()});
   $("#race").addEventListener("change",e=>{st.race=e.target.value;st.ep=0;st.epoch++;st.phase="run";previous.clear();st.tau=0;if(R3)R3.snap=true;setMode(st.mode)});
   $("#model").addEventListener("change",e=>{st.model=e.target.value;setMode(st.mode)});
