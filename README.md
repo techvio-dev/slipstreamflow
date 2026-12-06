@@ -16,18 +16,22 @@ has the current status.*
 - **Data.** 171 of the 173 races from 2018 to 2025 are in the dataset; two could not be used.
 - **Training.** All 78 full-study runs are finished: three model families, two directions,
   three seeds, plus placebo and ghost-car controls.
-- **Validation (2024).** Fair energy score over 8 s, lower is better, mean of 3 seeds:
+- **Validation (2024).** Fair energy score over 8 s, lower is better, mean of 3 seeds, on all
+  112,748 quality-passing windows (`artifacts/test_eval/full/val_summary.json`, report Table 2):
 
   | Family | Follower → leader, with rival | Follower → leader, summary only |
   |---|---|---|
-  | **SlipstreamFlow** (flow matching) | **0.275** | 0.285 |
-  | ST-GNN-SSM | 0.295 | 0.281 |
-  | Kin-XGBoost | 0.364 | 0.364 |
+  | **SlipstreamFlow** (flow matching) | **0.279** | 0.285 |
+  | ST-GNN-SSM | 0.298 | 0.285 |
+  | Kin-XGBoost | 0.369 | 0.368 |
 
-- **What it means so far.** SlipstreamFlow is the best family. Most of its apparent "rival
-  gain" disappears against controls: matched placebo rivals help about as much, and a
-  non-interacting car further ahead helps at least as much. That is consistent with shared
-  track context; interaction remains unestablished. Duel-outcome prediction still benefits
+  (The run records' own validation scores use the 4,096 windows that also chose each run's
+  epoch and temperature, so they flatter the models slightly.)
+
+- **What it means so far.** SlipstreamFlow is the best family. The controls are mixed:
+  a non-interacting car further ahead helps at least as much as the rival (+2.8% against +1.3%),
+  which points to shared track context, but the actual rival still beats matched placebo rivals
+  (+2.0% over their mean, one-sided p = 0.015, exploratory). Interaction remains unestablished. Duel-outcome prediction still benefits
   from rival history.
 - **2025 test (done, scored once on 2–3 December 2026).** The pre-registered primary is met:
   SlipstreamFlow follower → leader with the rival's actual history is 1.60% better than with a
