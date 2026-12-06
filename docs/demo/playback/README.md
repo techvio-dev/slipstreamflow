@@ -5,9 +5,11 @@ seed-0 checkpoint of each family) starts on the real car, drives its 8 s forecas
 the episode ends with how far off it was. Forecasts from different windows are never stitched
 together (stitching made ghosts look like they braked and surged).
 A physics rule (off by default; the kinematic extrapolation every model receives as input) is shown for
-reference. Views: all models on one circuit, all circuits at once, and a 3D ghost mode (three.js)
-with chase, leader, trackside-TV and orbit cameras. The gap chart shows the gap in seconds, or each
-model's forecast miss in metres. Qatar 2026 (29 Nov) was never used
+reference. Views: 3D (three.js; chase, leader, trackside-TV and orbit cameras, the default), a
+top view with one panel per model, and all circuits at once. A sidebar shows each joint model's
+outcome probabilities for the focus driver over the clip; the tabs below hold the live chart (gap in
+seconds, forecast miss, or speed), the accuracy table and notes on the data. The layout is meant
+to be projected: a three-item key in the header explains how to read the ghosts. Qatar 2026 (29 Nov) was never used
 by any model or analysis; the 2024 races are validation races.
 
 Rebuild (laptop or GPU node; data and checkpoints from the `full-study-data-checkpoints` release):

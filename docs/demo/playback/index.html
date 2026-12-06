@@ -70,66 +70,134 @@ details{background:var(--panel);border:1px solid var(--line);padding:12px 16px;m
 .lab{opacity:0;transition:opacity .18s;z-index:1}.hud,.tower,.err,.tag{z-index:2}.episodeCard{position:absolute;z-index:4;top:12%;left:50%;transform:translateX(-50%);background:#14151cef;color:white;padding:10px;border-radius:6px;width:max-content;max-width:90%;pointer-events:none}.episodeCard[hidden]{display:none}#hud{top:auto;bottom:10px;left:10px;width:auto;max-width:60%;background:#0d0e13d9;padding:6px 8px;border-left:3px solid #e10600;border-radius:4px;font-size:12px;gap:4px;font-variant-numeric:tabular-nums}
 .hudtop{display:flex;align-items:center;gap:6px;white-space:nowrap}.hudtop progress{width:70px;height:6px}.hudt{border-collapse:collapse}.hudt th,.hudt td{padding:1px 8px 1px 0;text-align:left;white-space:nowrap;font-weight:500}.hudt th{color:#aab;font-weight:600}.hudt small{color:#889;margin-left:3px}.hudnote{color:#99a;font-size:10.5px;max-width:470px;white-space:normal;line-height:1.35}.pn .err{font-size:11px}.pn .strip{padding:1px 4px}
 #team{padding:12px;border:1px solid #52545e;margin:12px 0}#team p{margin:5px 0}.outbar{display:flex;height:15px;max-width:650px;background:#333}.outbar i{min-width:0}.actual{outline:2px solid white;outline-offset:-2px}.missbar{display:block;height:4px}.lab.hollow{background:transparent;border:1px solid white;text-shadow:0 1px 3px black}
+
+/* ---- presentation layout ---- */
+header{align-items:center;justify-content:space-between;padding:14px max(2vw,14px) 12px}
+h1{font-size:clamp(22px,2.4vw,32px)}header p{font-size:15px;max-width:62ch}
+.howto{display:flex;gap:18px;margin:0;padding:0;list-style:none;font-size:13.5px;line-height:1.25;color:var(--dim)}
+.howto li{display:flex;align-items:center;gap:8px}.howto b{color:var(--ink)}
+.k{width:30px;height:14px;border-radius:3px;flex:none}.k-real{background:#ff8000}
+.k-ghost{border:1.5px solid var(--flow);background:rgba(240,59,131,.22)}
+.k-gap{height:2px;background:repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px);position:relative}
+.bar{padding:8px max(2vw,14px);gap:8px}.bar .sep{flex:1}
+button,select{min-height:36px;font-size:14px}.ico{padding:0 10px}
+#play{min-width:72px}input[type=range]{width:clamp(120px,16vw,260px);height:36px}
+.opts{position:relative;background:none;border:0;padding:0;margin:0}.opts summary{list-style:none;font:600 14px "Titillium Web";color:var(--dim);padding:7px 10px;border:1px solid var(--line);border-radius:6px}
+.opts>div{position:absolute;right:0;top:44px;z-index:9;background:#17171d;border:1px solid var(--line);border-radius:6px;padding:10px 14px;display:grid;gap:8px;white-space:nowrap;font-size:14px}
+main{padding:10px max(2vw,14px) 30px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+@media(max-width:1100px){.stage{grid-template-columns:1fr}}
+#v3{height:min(70vh,720px)}
+.v3bar{position:absolute;z-index:3;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 200px)}
+.v3bar .chips label,.v3bar button{min-height:30px;font-size:12.5px;background:rgba(14,14,18,.82);padding:0 9px}
+.v3bar .chips label{border-color:#333}
+.tower{font-size:12.5px;min-width:130px}
+#team{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0;font-size:14px}
+#team h3{margin:0;font-size:17px;line-height:1.2}#team h3 small{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:2px}
+.oc-key{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12.5px;margin:10px 0 6px;color:var(--dim)}
+.oc-key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.oc{margin:9px 0}.oc-h{display:flex;justify-content:space-between;font-size:13px}.oc-h b{font-weight:700}.oc-h span{color:var(--dim)}
+.outbar{height:14px;border-radius:3px;overflow:hidden;margin-top:3px}.outbar i{display:block}
+.actual{outline:2px solid #fff;outline-offset:-2px}
+.oc-real{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.fine{color:var(--dim);font-size:12px;line-height:1.4;margin:8px 0 0}
+.tabs{display:flex;gap:2px;margin:18px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;color:var(--dim);border-bottom:3px solid transparent;border-radius:0;min-height:40px;font-size:15px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.tab{padding-top:12px}.charthead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--dim)}
+.fig{margin-top:8px;height:190px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c,#fff);border-radius:6px;padding:10px 14px}
+.kpi b{display:block;font-size:26px;line-height:1.1}.kpi span{color:var(--dim);font-size:13px}
+table{min-width:560px}th,td{padding:6px 12px}
+.notes{padding:12px 0 0;max-width:110ch}
+#hud{max-width:min(560px,62%);font-size:12.5px;padding:8px 10px}
+.hudt td,.hudt th{padding:2px 12px 2px 0}.hudt td small{color:#99a}
+.hudkey{display:flex;gap:10px;flex-wrap:wrap;color:#99a;font-size:11.5px;margin-top:3px}.hudkey i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.episodeCard{font-size:13px;padding:8px 12px}.episodeCard .strip{background:none;padding:2px 0}
+.pn .err{font-size:11.5px;max-width:70%}
+.grid .pn{aspect-ratio:auto;height:max(230px,calc((100vh - 200px)/2))}
+@media(max-width:1100px){.grid .pn{height:auto;aspect-ratio:16/10}}
 </style>
 </head>
 <body>
 <header>
-  <div>
-    <h1>Real duels, raced against ghosts from all five models</h1>
-    <p>Each translucent ghost drives the path a model predicted at the moment its forecast was issued; then a fresh forecast starts again from the real car. The further the ghost drifts from its car, the worse the forecast. The grey ghost is plain physics: the qualifying-lap speed profile at the car's recent pace. Qatar 2026 was never seen by any model or analysis.</p>
+  <div class="ttl">
+    <h1>Ghost cars: AI forecasts raced against real duels</h1>
+    <p>At the start of each 8-second clip, every model forecasts where both duellists will be. Its ghost then drives that forecast.</p>
   </div>
+  <ol class="howto" aria-label="How to read">
+    <li><span class="k k-real"></span><span><b>Solid car</b><br>what really happened</span></li>
+    <li><span class="k k-ghost"></span><span><b>Ghost</b><br>a model's forecast</span></li>
+    <li><span class="k k-gap"></span><span><b>Ghost ↔ car distance</b><br>forecast error, smaller is better</span></li>
+  </ol>
 </header>
 <div class="bar">
   <div class="seg" id="modes" role="group" aria-label="View">
-    <button data-m="grid" aria-pressed="true">All models</button>
+    <button data-m="ghost3d" aria-pressed="false">3D</button>
+    <button data-m="grid" aria-pressed="true">Top view</button>
     <button data-m="circuits" aria-pressed="false">All circuits</button>
-    <button data-m="ghost3d" aria-pressed="false">3D ghost</button>
   </div>
   <select id="race" aria-label="Circuit"></select>
   <select id="model" aria-label="Forecaster" class="hide"></select>
-  <label id="gridPhysics"><input type="checkbox"> Physics rule (simple baseline)</label>
-  <label>Focus: <select id="focus"></select></label><span id="attacker"></span><button id="play">Play</button>
+  <label class="lbl">Focus <select id="focus" aria-label="Focus driver"></select></label>
+  <span class="sep"></span>
+  <button id="prev" class="ico" aria-label="Previous clip">◀</button><select id="episode" aria-label="Forecast clip"></select><button id="next" class="ico" aria-label="Next clip">▶</button>
+  <button id="play">Play</button>
   <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Playback position">
   <span class="clock" id="clock">0.0 s</span>
-  <button id="prev">Prev forecast</button><select id="episode" aria-label="Forecast episode"></select><button id="next">Next forecast</button>
-  <label><input id="auto" type="checkbox" checked> Auto-advance</label>
   <div class="seg" id="spd" role="group" aria-label="Speed">
     <button data-s="0.5" aria-pressed="false">½×</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button>
   </div>
+  <details class="opts"><summary>Options</summary><div>
+    <label><input id="auto" type="checkbox" checked> Auto-advance to the next clip</label>
+    <label id="gridPhysics"><input type="checkbox"> Show the physics rule (simple baseline)</label>
+  </div></details>
 </div>
 <main>
   <div id="load">Loading race data…</div>
-  <section id="team"></section>
-  <div id="grid" class="grid"></div>
-  <div id="w3" class="hide">
-    <div class="bar" style="position:static;padding:0 0 10px;border:0;background:none">
-      <div class="chips" id="ghostChips"></div>
-      <div class="seg" id="cam" role="group" aria-label="Camera">
-        <button data-c="chase" aria-pressed="true">Chase</button><button data-c="lead" aria-pressed="false">Leader</button><button data-c="tv" aria-pressed="false">TV</button><button data-c="orbit" aria-pressed="false">Orbit (drag)</button>
+  <div class="stage">
+    <div class="view">
+      <div id="grid" class="grid"></div>
+      <div id="w3" class="hide">
+        <div id="v3">
+          <div class="v3bar">
+            <div class="chips" id="ghostChips"></div>
+            <div class="seg" id="cam" role="group" aria-label="Camera">
+              <button data-c="chase" aria-pressed="true">Chase</button><button data-c="lead" aria-pressed="false">Leader</button><button data-c="tv" aria-pressed="false">TV</button><button data-c="orbit" aria-pressed="false">Orbit</button>
+            </div>
+          </div>
+          <div class="hud" id="hud"></div><div class="tower" id="tower"></div>
+        </div>
       </div>
     </div>
-    <div id="v3"><div class="hud" id="hud"></div><div class="tower" id="tower"></div></div>
+    <aside id="team" aria-live="polite"></aside>
   </div>
-  <details open><summary>How to read this</summary><p>Each ghost runs one forecast made where the cars start. After 8 s, the results show how far each ghost finished ahead or behind. The next forecast starts from the cars’ recorded positions. The optional physics rule guesses pace from the last 4 s, so it slows after slow corners.</p><p>Slipstream and DRS are not written as equations. The models see the gap, the closing speed, DRS state and the rival’s last 4 s, and learn their effect from 2018–2023 races. Measured on those races, a following car is 2–3 km/h faster at the end of a straight per half-second closer with DRS closed, and about 15 km/h faster with DRS open; adding that term to the physics rule did not make its forecasts better, because its pace guess dominates its error.</p></details>
-  <label>Chart <select id="metric"><option value="gap">Gap (s)</option><option value="miss">Forecast miss (m)</option><option value="speed">Speed (km/h)</option></select></label> <label id="carControl" hidden>Car <select id="chartCar"></select></label>
-  <div class="fig" id="gapfig"><svg id="gapsvg"></svg></div><p id="gapcaption"></p>
-  <h2 style="margin:28px 0 4px;font-size:24px">How accurate are the ghosts?</h2>
-  <p id="verdict" style="margin:0 0 10px;color:var(--dim);max-width:75ch"></p>
-  <div class="scroll"><table id="score"></table></div><p id="closest"></p>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="chart" aria-selected="true">Live chart</button>
+    <button role="tab" data-t="score" aria-selected="false">How accurate?</button>
+    <button role="tab" data-t="about" aria-selected="false">About the data</button>
+  </div>
+  <section class="tab" id="tab-chart">
+    <div class="charthead"><select id="metric" aria-label="Chart"><option value="gap">Gap between the two cars (s)</option><option value="miss">Forecast error (m)</option><option value="speed">Speed (km/h)</option></select> <label id="carControl" hidden>Car <select id="chartCar"></select></label><span id="gapcaption"></span></div>
+    <div class="fig" id="gapfig"><svg id="gapsvg"></svg></div>
+  </section>
+  <section class="tab hide" id="tab-score">
+    <div class="kpis" id="verdict"></div>
+    <div class="scroll"><table id="score"></table></div>
+    <details><summary>Per circuit</summary><div class="scroll"><table id="scoreCirc"></table></div></details>
+    <p class="fine" id="closest"></p>
+  </section>
+  <section class="tab hide notes" id="tab-about">
+    <ul>
+      <li><b>Real cars</b>: actual 2024 or 2026 timing telemetry, replayed on each circuit's racing line. Side-by-side positions are illustrative; the models forecast progress along the track only.</li>
+      <li><b>Ghosts</b>: the median of 100 sampled futures from the previous 4 s; the faint bar in the top view marks the 10–90% range. FLOW = SlipstreamFlow, GNN = ST-GNN-SSM, XGB = Kin-XGBoost, FLOW·NR = SlipstreamFlow without the rival's data, PHYS = qualifying-lap speed at recent pace.</li>
+      <li><b>Data</b>: the 2024 races are validation races used to choose models, so they flatter them. Qatar 2026 was never seen by any model or analysis, and its cars run without DRS.</li>
+      <li><b>Slipstream and DRS</b> are learned, not hand-coded: the models see the gap, closing speed, DRS state and the rival's last 4 s. Adding a measured tow term to the physics rule did not improve it.</li>
+      <li><b>Duel choice</b>: on each circuit, the battle with the most overtake windows, 75 s around the pass. This is an illustration; no number here enters the report.</li>
+    </ul>
+  </section>
 </main>
-<section class="notes">
-  <h2>What you are watching</h2>
-  <ul>
-    <li><b>Real cars</b> are the actual 2024 or 2026 telemetry, replayed on each circuit's reference line. Team colours come from the official results.</li>
-    <li><b>Ghost cars</b>: every 0.27 s, each trained model, held fixed after training with random seed 0, forecasts the next 8 s of both duellists from the previous 4 s (100 samples; the ghost is the median, and the faint bar beside the ghost in the 2D view marks its 10–90% range). Each car uses the model trained for its role (follower or leader).</li>
-    <li><b>Physics rule (simple baseline)</b> drives each car along the circuit's qualifying-lap speed profile, scaled to its recent pace, with braking and traction limits; it is the starting point every model is given, so the distance between the grey ghost and the coloured ones is what the models learned.</li>
-    <li><b>SlipstreamFlow without rival</b> is the same model trained without the rival's trajectory: the study uses this comparison to measure the effect of seeing the rival.</li>
-    <li><b>The 2024 races</b> come from the validation season, which the team used to choose models, so they flatter the models. <b>Qatar 2026</b> (29 November) was downloaded for this replay only; no model, threshold or analysis has touched it. 2026 cars run without DRS under new rules.</li>
-    <li><b>Lateral positions are illustrative.</b> The models forecast progress along the track only; cars are spread across the track when side by side so both are visible. Elevation in the 3D view comes from qualifying telemetry.</li>
-    <li><b>Which duel:</b> on each circuit the battle with the most overtake windows was picked automatically, 75 s around the pass, skipping battles hit by the recording issue described in the report, where a moving car’s recorded position stops changing. Forecasts are issued every 0.27 s here (the study scores every fourth one).</li>
-    <li>This is an exploratory demonstration, not a score; no statistic here enters the report.</li>
-  </ul>
-</section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
@@ -329,18 +397,22 @@ function lean(e){return Math.abs(e)<0.05?"on the car":e>0?"ahead · car slower t
 function readout(d,c,m,fr,result){
   const g=ghostS(d,m,c,fr),e=g.p50-realS(d,c,fr),v=velocity(d,c,fr)/3.6;
   const sign=e>=0?"+":"−",sec=v>0?(Math.abs(e)/v).toFixed(2):"—";
-  const value=result?`${Math.abs(e).toFixed(1)} m ${e>=0?"ahead":"behind"} (${sec} s)`:`${sign}${Math.abs(e).toFixed(1)} m / ${sign}${sec} s · ${Math.round(velocity(d,c,fr,m,g))} km/h`;
+  const value=`${Math.abs(e).toFixed(1)} m ${e>=0?"ahead":"behind"}`;
   return `<span style="color:${accColour(Math.abs(e),fr-g.anchor)}">${TAG[m]} ${value}</span>`;
 }
 function hudTable(d,fr){
   const ms=MODELS.map(([m])=>m).filter(m=>st.show.has(m));
-  const cell=(c,m)=>{const g=ghostS(d,m,c,fr);if(!g)return `<td>—</td>`;const e=g.p50-realS(d,c,fr),v=velocity(d,c,fr)/3.6,a=Math.abs(e);
-    return `<td style="color:${accColour(a,fr-g.anchor)}">ghost ${a.toFixed(1)} m <small>${lean(e)} · ${v>0?(a/v).toFixed(2):"—"} s</small></td>`};
-  const head=`<tr><th>ghost vs real car<br>(smaller distance = better forecast)</th>${d.pair.map(c=>`<th><span style="color:${d.colour(c)}">▌</span>${esc(c)} <small>${Math.round(velocity(d,c,fr))} km/h</small></th>`).join("")}</tr>`;
+  const cell=(c,m)=>{const g=ghostS(d,m,c,fr);if(!g)return `<td>—</td>`;const e=g.p50-realS(d,c,fr),a=Math.abs(e);
+    return `<td style="color:${accColour(a,fr-g.anchor)}">${a.toFixed(1)} m <small>${a<0.05?"":e>0?"ahead":"behind"}</small></td>`};
+  const head=`<tr><th>Ghost distance</th>${d.pair.map(c=>`<th><span style="color:${d.colour(c)}">▌</span>${esc(c)} <small>${Math.round(velocity(d,c,fr))} km/h</small></th>`).join("")}</tr>`;
   const rows=ms.map(m=>`<tr><td><span style="color:${MC[m]}">●</span> ${TAG[m]}</td>${d.pair.map(c=>cell(c,m)).join("")}</tr>`).join("");
-  return `<div class="hudtop"><b>${esc(RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id)}</b> · lap ${lapAt(d,anchor(d))} · forecast ${st.ep+1}/${count()}<progress max="${dur()}" value="${st.tau}"></progress><span>${st.tau.toFixed(1)} s</span></div><table class="hudt">${head}${rows}</table><div class="hudnote">${(()=>{const b=bands()[Math.max(1,Math.min(30,Math.round(fr-anchor(d))))];return `Colour = forecast accuracy only, compared with the models' usual miss at this moment (${Math.max(0,fr-anchor(d))*d.dt<0.05?"start":((fr-anchor(d))*d.dt).toFixed(1)+" s"} into the forecast): <span style="color:#88e391">green</span> closer than usual (≤ ${b.q50.toFixed(1)} m), <span style="color:#ffc960">amber</span> usual range (≤ ${b.q90.toFixed(1)} m), <span style="color:#ff8383">red</span> unusually far off.<br>The ghost is the model's expected path, not a best lap: "car slower than forecast" is not a lost opportunity.`})()}</div>`;
+  const h=Math.max(1,Math.min(30,Math.round(fr-anchor(d)))),b=bands()[h];
+  return `<div class="hudtop"><b>${esc(raceName(d))}</b> · lap ${lapAt(d,anchor(d))} · clip ${st.ep+1}/${count()}<progress max="${dur()}" value="${st.tau}"></progress><span>${st.tau.toFixed(1)} s</span></div><table class="hudt">${head}${rows}</table>
+  <div class="hudkey" title="Colour compares the miss with the four learned models' usual miss at the same point of a forecast (median and 90th percentile over all clips). 'Behind' means the real car was faster than forecast; the ghost is the expected path, not a target lap."><span><i style="background:#88e391"></i>better than usual (≤ ${b.q50.toFixed(1)} m)</span><span><i style="background:#ffc960"></i>typical</span><span><i style="background:#ff8383"></i>far off (&gt; ${b.q90.toFixed(1)} m)</span></div>`;
 }
-function errText(d,m){return ageBar(d)+d.pair.map(c=>strip(d,c,frameOf(d),[m])).join("")}
+const raceName=d=>RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id;
+function errText(d,m){const fr=frameOf(d);return d.pair.filter(c=>ghostDrivers(d).includes(c)).map(c=>{const g=ghostS(d,m,c,fr);if(!g)return "";const e=g.p50-realS(d,c,fr),a=Math.abs(e);
+  return `<div>${esc(c)} ghost <b style="color:${accColour(a,fr-g.anchor)}">${a.toFixed(1)} m ${a<0.05?"":e>0?"ahead":"behind"}</b></div>`}).join("")}
 function gridModels(){return MODELS.filter(([m])=>m!=="kinematic"||st.gridPhysics)}
 function buildGrid(){
   const G=$("#grid");const items=st.mode==="grid"?gridModels().map(m=>[st.race,m[0]]):RACES.map(r=>[r[0],st.model]);
@@ -407,7 +479,7 @@ function drawGap(){
       markup+=`<path d="${path}" fill="none" opacity="${opacity}" stroke="${colour}" stroke-linecap="round" stroke-width="2"/>`;
     }
     svg.innerHTML=markup+`<line id="playhead" y1="4" y2="${H-12}" stroke="#e10600" stroke-width="2"/>`;
-    $("#gapcaption").textContent=RACES.find(([r])=>r===st.race)[1]+" · "+(speed?"If a ghost's line dips while the white line does not, the forecast slowed down where the driver did not.":miss?"Mean absolute forecast miss across both cars. Lower is better.":`White shows the real gap. Each coloured line shows the difference of the two cars’ forecasts, converted to seconds using the trailing car’s telemetry. Positive means ${a} leads ${b}.`);
+    $("#gapcaption").textContent=speed?"White = real speed. A coloured dip the white line lacks = the forecast braked where the driver did not.":miss?"Average distance between ghost and real car for this clip. Lower is better.":`White = real gap; coloured = gap forecast by each model (bold = current clip). Above zero: ${a} ahead.`;
   }
   const x=X(frameOf(d));$("#playhead").setAttribute("x1",x);$("#playhead").setAttribute("x2",x);
 }
@@ -542,7 +614,7 @@ function pathFor(d,m,c,fr){ // the forecast the ghost is currently running, from
   return [d.S[c][a],...f[1]];
 }
 function strip(d,c,fr,models=MODELS.map(([m])=>m).filter(m=>st.show.has(m))){
-  return `<div class="strip"><b>${esc(c)} · ${Math.round(velocity(d,c,fr))} km/h</b><div class="chips2">${models.map(m=>readout(d,c,m,fr,st.phase==="result")).join(" ")}</div></div>`;
+  return `<div class="strip"><b>${esc(c)}</b><div class="chips2">${models.map(m=>readout(d,c,m,fr,st.phase==="result")).join(" ")}</div></div>`;
 }
 function damp(position,velocity,goal,rate,dt){
   const decay=Math.exp(-rate*dt);
@@ -623,25 +695,21 @@ function render3D(){
 }
 
 function renderScore(){
-  const groups=[["2024 validation",RACES.slice(1)],["Unseen Qatar 2026",RACES.slice(0,1)],
-    ...RACES.slice(1).map(r=>[r[1]+" · validation",[r]])];
-  const verdict=[];
-  let rows="";
-  for(const [name,races] of groups){
-    const values=MODELS.map(([m])=>[8,15,30,15].map((h,i)=>{
-      let total=0,count=0;for(const [r] of races){const q=score(DATA[r],m,h);if(q.n){total+=q[i===3?"bias":"mae"]*q.n;count+=q.n}}
-      return total/count;
-    }));
-    const best=values[0].map((_,i)=>Math.min(...values.map(v=>Math.abs(v[i]))));
+  const pooled=[["2024 validation races",RACES.slice(1)],["Unseen race · Qatar 2026",RACES.slice(0,1)]];
+  const circ=RACES.slice(1).map(r=>[r[1],[r]]);
+  const calc=races=>MODELS.map(([m])=>[8,15,30,15].map((h,i)=>{let total=0,count=0;for(const [r] of races){const q=score(DATA[r],m,h);if(q.n){total+=q[i===3?"bias":"mae"]*q.n;count+=q.n}}return total/count}));
+  const table=groups=>'<caption style="text-align:left;color:var(--dim);padding:8px 12px;font-size:13px">Average distance between ghost and real car, every forecast, both drivers. Lower is better; green = best in its column.</caption><thead><tr><th>Model</th><th>error after 2 s</th><th>after 4 s</th><th>after 8 s</th><th>usual lean</th></tr></thead><tbody>'+groups.map(([name,races])=>{
+    const values=calc(races),best=[0,1,2].map(i=>Math.min(...values.map(v=>v[i]))),max=Math.max(...values.flatMap(v=>v.slice(0,3)));
     const ranked=MODELS.map(([m,n],j)=>({m,n,v:values[j]})).sort((a,b)=>a.v[1]-b.v[1]);
-    const max=Math.max(...values.flatMap(v=>v.slice(0,3)));
-    rows+=`<tr><th colspan="5">${name}</th></tr>`+ranked.map(({m,n,v},rank)=>
-      `<tr><td style="border-left:3px solid ${MC[m]}">#${rank+1} ${esc(n)}</td>${v.slice(0,3).map((x,i)=>`<td class="${x===best[i]?"best":""}">${x.toFixed(1)}<i class="missbar" style="width:${100*x/max}%;background:${MC[m]}"></i></td>`).join("")}<td>${Math.abs(v[3]).toFixed(1)} m ${v[3]<0?"behind":"ahead"}</td></tr>`).join("");
-    const winner=values.findIndex(v=>v[1]===best[1]);
-    if(name==="2024 validation"||name==="Unseen Qatar 2026")verdict.push(`${name} at 4 s: ${MODELS[winner][1]} has the lowest mean miss (${best[1].toFixed(1)} m), while the physics rule averages ${values[4][1].toFixed(1)} m, ${(values[4][1]/best[1]).toFixed(1)} times the best model’s miss. SlipstreamFlow averages ${values[0][1].toFixed(1)} m with the rival and ${values[3][1].toFixed(1)} m without it.`);
-  }
-  $("#score").innerHTML='<thead><tr><th rowspan="2">Model</th><th colspan="3">Average distance from the real car (m) — lower is better</th><th rowspan="2">Typical lean at 4 s</th></tr><tr><th>after 2 s</th><th>after 4 s</th><th>after 8 s</th></tr></thead><tbody>'+rows+'</tbody>';
-  $("#verdict").textContent=verdict.join(" ")+" Green marks the lowest mean miss. The 2025 test found a 1.6% advantage from seeing the rival across thousands of forecast distributions. These individual duels illustrate how predictions vary.";
+    return `<tr><th colspan="5" style="text-align:left;color:var(--ink);padding-top:14px">${name}</th></tr>`+ranked.map(({m,n,v})=>
+      `<tr><td style="border-left:3px solid ${MC[m]}">${esc(n)}</td>${v.slice(0,3).map((x,i)=>`<td class="${x===best[i]?"best":""}">${x.toFixed(1)} m<i class="missbar" style="width:${100*x/max}%;background:${MC[m]}"></i></td>`).join("")}<td>${Math.abs(v[3]).toFixed(1)} m ${v[3]<0?"behind":"ahead"}</td></tr>`).join("")}).join("")+'</tbody>';
+  $("#score").innerHTML=table(pooled);$("#scoreCirc").innerHTML=table(circ);
+  const v24=calc(RACES.slice(1)),vq=calc(RACES.slice(0,1)),bi=v=>v.slice(0,4).reduce((b,x,i)=>x[1]<v[b][1]?i:b,0);
+  const tile=(c,val,txt)=>`<div class="kpi" style="--c:${c}"><b>${val}</b><span>${txt}</span></div>`;
+  $("#verdict").innerHTML=tile(MC[MODELS[bi(v24)][0]],v24[bi(v24)][1].toFixed(1)+" m",`best model at 4 s, 2024 races (${MODELS[bi(v24)][1]})`)
+    +tile(MC[MODELS[bi(vq)][0]],vq[bi(vq)][1].toFixed(1)+" m",`best model at 4 s, unseen Qatar 2026 (${MODELS[bi(vq)][1]})`)
+    +tile(MC.kinematic,v24[4][1].toFixed(1)+" m",`physics rule at 4 s, 2024 races: ${(v24[4][1]/v24[bi(v24)][1]).toFixed(1)}× the best model`)
+    +tile("var(--red)","+1.6%","better forecast score from seeing the rival (SlipstreamFlow, scored once on the full 2025 test, not on these clips)");
 }
 
 /* ---------- loop and controls ---------- */
@@ -659,29 +727,28 @@ function closest(races){
 }
 const viewed=new Map(),joint=MODELS.slice(0,3);
 function teamPanel(d){
-  const a=anchor(d),j=d.anc.get(a),c=focused(d),leader=c===d.leader[j];
+  const a=anchor(d),j=d.anc.get(a),c=focused(d),leader=c===d.leader[j],rival=d.pair.find(x=>x!==c);
   const labels=["no change",leader?"gets passed":"passes",leader?"holds under pressure":"closes, no pass",leader?"pulls away":"drops back"];
   const colors=["#768698","#dd608b","#5aaed1","#d1a64a"];
   const result=st.phase==="result"||st.tau>=dur(),actual=result?d.label[j]:-1;
   if(actual>=0)viewed.set(d.race_id+a,joint.map(([m])=>d.outcomes[m][j][actual]));
-  const gap=(pair,k)=>{const v=gapSeconds(d,...pair,k);return v==null?"unavailable":Math.abs(v).toFixed(2)+" s · "+esc(d.pair[pair[0]>=pair[1]?0:1])+" ahead"};
+  const gapAt=(pair,k)=>{const v=gapSeconds(d,...pair,k);return v==null?"—":Math.abs(v).toFixed(2)+" s"};
   const fr=frameOf(d);
-  $("#team").innerHTML=`<b>${esc(c)} · Next 8 s, as forecast now</b><p>Current real gap: ${gap(d.pair.map(id=>realS(d,id,fr)),fr)}</p>`+joint.map(([m])=>{
-    const probs=d.outcomes[m][j];
-    return `<b>${TAG[m]}</b> · Expected time gap in 8 s: ${gap(d.pair.map(id=>ghostAt(d,m,id,a+d.H).p50),a+d.H)}
-      <div class="outbar">${probs.map((v,i)=>`<i class="${i===actual?"actual":""}" style="flex:${v};background:${colors[i]}"></i>`).join("")}</div>
-      <p>${probs.map((v,i)=>`<span style="color:${colors[i]}">${labels[i]} ${Math.round(v*100)}%${i===actual?" (actual)":""}</span>`).join(" · ")}</p>`;
-  }).join("")+MODELS.slice(3).map(([m])=>`<p><b>${TAG[m]}</b> · Expected time gap in 8 s: ${gap(d.pair.map(id=>ghostAt(d,m,id,a+d.H).p50),a+d.H)}</p>`).join("")+`<p>Uncalibrated model probabilities (the 2025 test calibrated them; log loss 1.022 → 0.972).</p>
-  <p>Average probability given to what really happened (${viewed.size} completed labelled episodes; higher is better): ${joint.map(([m],i)=>TAG[m]+" "+(viewed.size?Math.round(100*Array.from(viewed.values()).reduce((sum,p)=>sum+p[i],0)/viewed.size)+"%":"—")).join(", ")}</p>
-  <p>These are forecasts of what will happen, not advice; choosing a racing strategy would need a decision model (the project's RL extension, tested only in simulation).</p>`;
+  $("#team").innerHTML=`<h3>What happens next for ${esc(c)}?<small>${leader?"Defending from":"Attacking"} ${esc(rival)} · forecast for the next 8 s · <span style="white-space:nowrap">gap now ${gapAt(d.pair.map(id=>realS(d,id,fr)),fr)}</span></small></h3>
+  <div class="oc-key">${labels.slice(1).map((l,i)=>`<span><i style="background:${colors[i+1]}"></i>${l}</span>`).join("")}<span><i style="background:${colors[0]}"></i>${labels[0]}</span></div>`+
+  joint.map(([m])=>{const probs=d.outcomes[m][j],top=probs.indexOf(Math.max(...probs));
+    return `<div class="oc"><div class="oc-h"><b><span style="color:${MC[m]}">●</span> ${TAG[m]}</b><span>most likely: <b style="color:${colors[top]}">${labels[top]} ${Math.round(probs[top]*100)}%</b></span></div>
+      <div class="outbar" style="display:flex">${probs.map((v,i)=>`<i class="${i===actual?"actual":""}" style="flex:${v};background:${colors[i]}" title="${labels[i]} ${Math.round(v*100)}%"></i>`).join("")}</div></div>`}).join("")+
+  `<div class="oc-real">${actual>=0?`What really happened: <b style="color:${colors[actual]}">${labels[actual]}</b> (outlined)`:"The real outcome appears when the clip ends."}</div>
+  <p class="fine">Share of probability given to the real outcome, clips watched so far (${viewed.size}): ${joint.map(([m],i)=>TAG[m]+" "+(viewed.size?Math.round(100*Array.from(viewed.values()).reduce((sum,p)=>sum+p[i],0)/viewed.size)+"%":"—")).join(" · ")}</p>
+  <p class="fine">Raw model probabilities, not calibrated; a forecast of what will happen, not race advice.</p>`;
 }
 function picker(){
-  const d=DATA[st.race];$("#focus").innerHTML=[1,0,2].map(i=>`<option value="${i}">${esc(d.focusOrder[i]||"Both")}</option>`).join("");$("#focus").value=focusSlot;
-  $("#attacker").textContent="Attacker: "+d.focusOrder[0];
-  $("#closest").innerHTML="Closest at the end of each 8 s forecast: "+closest(Object.values(DATA))+"<br>"+esc(RACES.find(([id])=>id===st.race)[1])+": "+closest([d])+"<br>Each driver counts once per completed 8 s window.";
+  const d=DATA[st.race];$("#focus").innerHTML=[0,1,2].map(i=>`<option value="${i}">${i===2?"Both drivers":esc(d.focusOrder[i])+(i?" (defender)":" (attacker)")}</option>`).join("");$("#focus").value=focusSlot;
+  $("#closest").innerHTML="Closest ghost at the end of each 8 s clip (each driver counted once per clip): "+closest(Object.values(DATA))+".";
   $("#episode").innerHTML=d.episodes.slice(0,count()).map((a,i)=>{
     const [c,b]=d.pair,gaps=d.S[c].slice(a,a+d.H+1).map((s,j)=>s-d.S[b][a+j]);
-    return `<option value="${i}">Forecast ${i+1} of ${count()} · lap ${lapAt(d,a)} · ${(a*d.dt).toFixed(1)} s${Math.min(...gaps)<0&&Math.max(...gaps)>0?" · overtake":""}</option>`;
+    return `<option value="${i}">Clip ${i+1}/${count()} · lap ${lapAt(d,a)}${Math.min(...gaps)<0&&Math.max(...gaps)>0?" · overtake":""}</option>`;
   }).join("");$("#episode").value=st.ep;
 }
 function jump(i,title=false){
@@ -696,7 +763,7 @@ function render(){const D=dur();$("#scrub").value=Math.round(st.tau/D*1000);$("#
   hosts.forEach(host=>{let card=host.querySelector(".episodeCard");if(!card){card=document.createElement("div");card.className="episodeCard";host.append(card)}
     card.hidden=st.phase==="run";if(card.hidden)return;
     const [r,m]=st.mode==="ghost3d"?[st.race,null]:$("#grid")._items[host.dataset.i],d=DATA[r];
-    card.innerHTML=st.phase==="title"?"New forecast made here":"Final miss"+d.pair.map(c=>strip(d,c,frameOf(d),m?[m]:undefined)).join("");
+    card.innerHTML=st.phase==="title"?"<b>New forecast</b> · issued from the real cars' positions":"<b>Final miss after 8 s</b>"+d.pair.map(c=>strip(d,c,frameOf(d),m?[m]:undefined)).join("");
   });
 }
 function tick(t){
@@ -720,7 +787,6 @@ function tick(t){
 function setMode(m){st.mode=m;st.ep=Math.min(st.ep,count()-1);picker();st.tau=Math.min(st.tau,dur());document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
   $("#gridPhysics").hidden=m!=="grid";
   $("#grid").classList.toggle("hide",m==="ghost3d");$("#w3").classList.toggle("hide",m!=="ghost3d");$("#race").classList.toggle("hide",m==="circuits");$("#model").classList.toggle("hide",m!=="circuits");
-  const team=$("#team");if(m==="ghost3d")$("#w3").after(team);else $("#grid").before(team);
   if(m!=="ghost3d")buildGrid();else if(R3)R3.snap=true;if(location.hash.slice(1)!==m)history.replaceState(null,"","#"+m);render()}
 function seg(id,key,attr,conv){document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{st[key]=conv(b.dataset[attr]);st.tau=Math.min(st.tau,dur());document.querySelectorAll(`#${id} button`).forEach(z=>z.setAttribute("aria-pressed",z===b));if(R3)R3.snap=true;render()}))}
 async function boot(){
@@ -729,7 +795,7 @@ async function boot(){
   $("#load").remove();renderScore();
   $("#race").innerHTML=RACES.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join("");
   $("#model").innerHTML=MODELS.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join("");
-  $("#ghostChips").innerHTML=MODELS.map(m=>`<label style="--c:${MC[m[0]]}"><input type="checkbox" value="${m[0]}" ${st.show.has(m[0])?"checked":""}><i></i>${badge(m[0])} ${TAG[m[0]]} · ${esc(m[1])}</label>`).join("");
+  $("#ghostChips").innerHTML=MODELS.map(m=>`<label style="--c:${MC[m[0]]}" title="${esc(m[1])}"><input type="checkbox" value="${m[0]}" ${st.show.has(m[0])?"checked":""}><i></i>${TAG[m[0]]}</label>`).join("");
   $("#focus").onchange=e=>{focusSlot=+e.target.value;if(focusSlot!==2)lastSingle=focusSlot;st.epoch++;if(R3)R3.snap=true;render()};
   $("#ghostChips").addEventListener("change",e=>{e.target.checked?st.show.add(e.target.value):st.show.delete(e.target.value);render()});
   $("#race").addEventListener("change",e=>{st.race=e.target.value;st.ep=0;st.epoch++;st.phase="run";previous.clear();st.tau=0;if(R3)R3.snap=true;setMode(st.mode)});
@@ -738,6 +804,8 @@ async function boot(){
   $("#episode").onchange=e=>jump(+e.target.value,st.playing);
   $("#prev").onclick=()=>jump(st.ep-1,st.playing);$("#next").onclick=()=>jump(st.ep+1,st.playing);
   addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key)||/INPUT|SELECT/.test(e.target.tagName))return;e.preventDefault();jump(st.ep+(e.key==="ArrowRight"?1:-1),st.playing)});
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(z=>z.setAttribute("aria-selected",z===b));
+    document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hide",t.id!=="tab-"+b.dataset.t));chartKey="";render()});
   seg("spd","speed","s",Number);seg("cam","cam","c",String);
   const physicsTip="A slow corner in the last 4 s makes the rule underestimate speed along the next straight.";
   $("#gridPhysics").title=physicsTip;
@@ -751,7 +819,7 @@ async function boot(){
   addEventListener("keydown",e=>{if(e.key===" "&&e.target===document.body){e.preventDefault();$("#play").click()}});
   addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(["grid","circuits","ghost3d"].includes(h)&&h!==st.mode)setMode(h)});
   new ResizeObserver(()=>render()).observe($("main"));
-  const h=location.hash.slice(1);setMode(["grid","circuits","ghost3d"].includes(h)?h:"grid");requestAnimationFrame(tick);
+  const h=location.hash.slice(1);setMode(["grid","circuits","ghost3d"].includes(h)?h:"ghost3d");requestAnimationFrame(tick);
 }
 boot();
 }
