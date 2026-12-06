@@ -39,8 +39,8 @@ main{padding:12px max(3vw,14px) 24px}
 .flag{position:absolute;right:8px;top:10px;background:#ffd400;color:#000;font-weight:900;padding:2px 9px;font-size:13px;display:none}
 #v3{position:relative;height:min(74vh,760px);background:#000;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
 #v3 canvas{display:block;width:100%;height:100%}
-.lab{position:absolute;transform:translate(-50%,-100%);font:700 13px "Titillium Web";padding:1px 7px;background:rgba(10,10,14,.8);border-bottom:2px solid var(--c);white-space:nowrap;pointer-events:none}
-.gtag{position:absolute;transform:translate(-50%,-100%);font:700 12px "Titillium Web";padding:0 6px;color:#0b0b0e;background:var(--c);border-radius:3px;white-space:nowrap;pointer-events:none;opacity:.92}
+.lab{position:absolute;top:0;left:0;transform:translate(-50%,-100%);font:700 13px "Titillium Web";padding:1px 7px;background:rgba(10,10,14,.8);border-bottom:2px solid var(--c);white-space:nowrap;pointer-events:none}
+.gtag{position:absolute;top:0;left:0;transform:translate(-50%,-100%);font:700 12px "Titillium Web";padding:0 6px;color:#0b0b0e;background:var(--c);border-radius:3px;white-space:nowrap;pointer-events:none;opacity:.92}
 .hud{position:absolute;left:12px;bottom:12px;top:auto;display:grid;gap:8px;width:min(520px,calc(100% - 24px))}
 .strip{background:rgba(10,10,14,.86);padding:6px 10px 8px;border-radius:4px}
 .sh{display:flex;justify-content:space-between;align-items:baseline;border-left:5px solid var(--c);padding-left:8px;font-size:14px}.sh span{color:var(--dim);font-size:13px}
@@ -71,13 +71,13 @@ main{padding:12px max(3vw,14px) 24px}
 <body>
 <header>
   <div>
-    <h1>Real duels, raced against four forecasters' ghosts</h1>
-    <p>Each translucent ghost drives the path a model predicted at the moment its forecast was issued; then a fresh forecast starts again from the real car. The further the ghost drifts from its car, the worse the forecast. The grey ghost is plain physics: the qualifying-lap speed profile at the car's recent pace. Qatar 2026 was never seen by any model or analysis.</p>
+    <h1>Real duels, raced against ghosts from all five models</h1>
+    <p>Each translucent ghost drives the path a model predicted at the moment its forecast was issued; then a fresh forecast starts again from the real car. Rolling forecast instead shows the prediction issued one selected horizon earlier. The further the ghost drifts from its car, the worse the forecast. The grey ghost is plain physics: the qualifying-lap speed profile at the car's recent pace. Qatar 2026 was never seen by any model or analysis.</p>
   </div>
 </header>
 <div class="bar">
   <div class="seg" id="modes" role="group" aria-label="View">
-    <button data-m="grid" aria-pressed="true">Four forecasters</button>
+    <button data-m="grid" aria-pressed="true">All models</button>
     <button data-m="circuits" aria-pressed="false">All circuits</button>
     <button data-m="ghost3d" aria-pressed="false">3D ghost</button>
   </div>
@@ -109,7 +109,8 @@ main{padding:12px max(3vw,14px) 24px}
     </div>
     <div id="v3"><div class="hud" id="hud"></div><div class="tower" id="tower"></div></div>
   </div>
-  <div class="fig" id="gapfig" aria-label="Gap between the two duellists, real and forecast"><svg id="gapsvg"></svg></div>
+  <label>Chart <select id="metric"><option value="gap">Gap (s)</option><option value="miss">Forecast miss (m)</option></select></label>
+  <div class="fig" id="gapfig" aria-label="Gap between the two duellists, real and forecast"><svg id="gapsvg"></svg></div><p id="gapcaption"></p>
   <h2 style="margin:28px 0 4px;font-size:24px">How accurate are the ghosts?</h2>
   <p id="verdict" style="margin:0 0 10px;color:var(--dim);max-width:75ch"></p>
   <div class="scroll"><table id="score"></table></div>
@@ -118,13 +119,13 @@ main{padding:12px max(3vw,14px) 24px}
   <h2>What you are watching</h2>
   <ul>
     <li><b>Real cars</b> are the actual 2024 or 2026 telemetry, replayed on each circuit's reference line. Team colours come from the official results.</li>
-    <li><b>Ghost cars</b>: every 0.27 s, each frozen seed-0 model forecasts the next 8 s of both duellists from the previous 4 s (100 samples; the ghost is the median, and the faint bar beside the ghost in the 2D view marks its 10–90% range). Each car uses the model trained for its role (follower or leader).</li>
+    <li><b>Ghost cars</b>: every 0.27 s, each trained model, held fixed after training with random seed 0, forecasts the next 8 s of both duellists from the previous 4 s (100 samples; the ghost is the median, and the faint bar beside the ghost in the 2D view marks its 10–90% range). Each car uses the model trained for its role (follower or leader).</li>
     <li><b>Ghost runs one forecast</b> (default) replays a single forecast smoothly for 2, 4 or 8 s, like a broadcast ghost car, then restarts at the real car with a new forecast. <b>Rolling forecast</b> shows, at each moment, the forecast made 2, 4 or 8 s earlier; because a different forecast is used every frame, that ghost looks jittery even when each forecast is reasonable.</li>
     <li><b>Physics baseline</b> drives each car along the circuit's qualifying-lap speed profile, scaled to its recent pace, with braking and traction limits; it is the starting point every model is given, so the distance between the grey ghost and the coloured ones is what the models learned.</li>
-    <li><b>SlipstreamFlow without rival</b> is the same model trained without the rival's trajectory: the study's summary contrast.</li>
+    <li><b>SlipstreamFlow without rival</b> is the same model trained without the rival's trajectory: the study uses this comparison to measure the effect of seeing the rival.</li>
     <li><b>The 2024 races</b> come from the validation season, which the team used to choose models, so they flatter the models. <b>Qatar 2026</b> (29 November) was downloaded for this replay only; no model, threshold or analysis has touched it. 2026 cars run without DRS under new rules.</li>
     <li><b>Lateral positions are illustrative.</b> The models forecast progress along the track only; cars are spread across the track when side by side so both are visible. Elevation in the 3D view comes from qualifying telemetry.</li>
-    <li><b>Which duel:</b> on each circuit the battle with the most overtake windows was picked automatically, 75 s around the pass, skipping battles hit by the known frozen-position defect described in the report. Forecasts are issued every 0.27 s here (the study scores every fourth one).</li>
+    <li><b>Which duel:</b> on each circuit the battle with the most overtake windows was picked automatically, 75 s around the pass, skipping battles hit by the recording issue described in the report, where a moving car’s recorded position stops changing. Forecasts are issued every 0.27 s here (the study scores every fourth one).</li>
     <li>This is an exploratory demonstration, not a score; no statistic here enters the report.</li>
   </ul>
 </section>
@@ -144,7 +145,8 @@ function prep(d){
   const mx=x.reduce((a,b)=>a+b,0)/N,my=y.reduce((a,b)=>a+b,0)/N,mz=Math.min(...z);
   for(let i=0;i<N;i++){const j=(i+1)%N;cum[i+1]=cum[i]+Math.hypot(x[j]-x[i],y[j]-y[i])}
   d.geo={N,cum,x:x.map(v=>v-mx),y:y.map(v=>v-my),z:z.map(v=>v-mz),tot:cum[N]};
-  d.F=d.S[d.pair[0]].length;d.anc=new Map(d.anchors.map((a,j)=>[a,j]));d.colour=c=>d.colours[c]||"#cccccc";
+  d.F=d.S[d.pair[0]].length;d.anc=new Map(d.anchors.map((a,j)=>[a,j]));const teams={McLaren:"#ff8000",Ferrari:"#e8002d",Mercedes:"#27f4d2",Alpine:"#ff87bc",Williams:"#64c4ff","Red Bull Racing":"#3671c6","Aston Martin":"#229971","Haas F1 Team":"#b6babd","Kick Sauber":"#52e252",Audi:"#e60012",Cadillac:"#aca9a2",RB:"#6692ff","Racing Bulls":"#6692ff"};
+  d.colour=c=>d.colours?.[c]||teams[d.teams?.[c]]||"#cccccc";
   return d;
 }
 function at(d,S){ // progress (m) -> {x,y,z,hx,hy}
@@ -156,15 +158,48 @@ function at(d,S){ // progress (m) -> {x,y,z,hx,hy}
 }
 function realS(d,c,fr){const a=d.S[c];const i=Math.floor(fr),f=fr-i;const u=a[i],v=a[Math.min(i+1,d.F-1)];if(u==null)return null;if(v==null)return u;return u+(v-u)*f}
 function fcAt(d,m,c,a,k){const fc=d.forecasts[m]&&d.forecasts[m][c];const j=d.anc.get(a),h=k-a;if(j==null||!fc||!fc[j]||h<1||h>d.H)return null;return {p10:fc[j][0][h-1],p50:fc[j][1][h-1],p90:fc[j][2][h-1]}}
+function replayAnchor(d,k){
+  const limit=Math.min(st.h,d.H);
+  if(d.period!==limit){
+    d.period=limit;d.issue=[];let j=-1,active=null;
+    for(let i=0;i<=d.F;i++){
+      while(j+1<d.anchors.length&&d.anchors[j+1]<=i-1)j++;
+      if(active==null||i-active>limit)active=d.anchors[j];
+      d.issue[i]=active!=null&&i-active<=limit?active:null;
+    }
+  }
+  return d.issue[k];
+}
 function ghostAt(d,m,c,k){
-  if(st.gm==="replay"){ // one forecast runs for the whole period, then a fresh one starts at the car
-    const A0=d.anchors[0],P=st.h;let a=A0+Math.floor((k-1-A0)/P)*P;
-    for(let back=0;back<4;back++){const g=fcAt(d,m,c,a-back,k);if(g)return g}return null}
-  for(const dh of [0,1,-1,2,-2,3,-3]){const g=fcAt(d,m,c,k-(st.h+dh),k);if(g)return g}
+  if(st.gm==="replay")return ghostS(d,m,c,k);
+  for(const dh of [0,1,-1,2,-2,3,-3]){
+    const anchor=k-st.h-dh,g=fcAt(d,m,c,anchor,k);
+    if(g)return {...g,anchor};
+  }
   return null;
 }
-function ghostS(d,m,c,fr){const i=Math.floor(fr),f=fr-i;const a=ghostAt(d,m,c,i),b=ghostAt(d,m,c,i+1);if(!a)return b;if(!b)return a;return {p10:a.p10+(b.p10-a.p10)*f,p50:a.p50+(b.p50-a.p50)*f,p90:a.p90+(b.p90-a.p90)*f}}
-function lane(d,c,fr){const k=d.pair.indexOf(c);if(k<0)return 0;const g=Math.abs((realS(d,d.pair[0],fr)??0)-(realS(d,d.pair[1],fr)??0));const p=Math.max(0,Math.min(1,1-(g-8)/30));return (k?1:-1)*2.6*p}
+function ghostS(d,m,c,fr){
+  const i=Math.floor(fr),f=fr-i;
+  let u,v,anchor;
+  if(st.gm==="replay"){
+    anchor=fr===d.anchors[0]?fr:replayAnchor(d,Math.ceil(fr));
+    if(anchor==null||!d.forecasts[m][c][d.anc.get(anchor)])return null;
+    const start=d.S[c][anchor];
+    u=i===anchor&&start!=null?{p10:start,p50:start,p90:start}:fcAt(d,m,c,anchor,i);
+    v=fcAt(d,m,c,anchor,i+1);
+  }else{
+    u=ghostAt(d,m,c,i);v=f?ghostAt(d,m,c,i+1):null;anchor=u?.anchor;
+  }
+  if(!u)return null;
+  const g={...u,anchor};
+  if(f&&v)for(const key of ["p10","p50","p90"])g[key]+=f*(v[key]-u[key]);
+  return g;
+}
+function pose(d,S){
+  const p=at(d,S),a=at(d,S-10),b=at(d,S+10),dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;
+  return {...p,hx:dx/n,hy:dy/n,pitch:Math.atan2(b.z-a.z,n)};
+}
+function lane(d,c,fr){const k=d.pair.indexOf(c);if(k<0)return 0;const g=Math.abs((realS(d,d.pair[0],fr)??0)-(realS(d,d.pair[1],fr)??0));const p=Math.max(0,Math.min(1,1-(g-8)/30));return (k?1:-1)*2.6*p*p*(3-2*p)}
 const frames=d=>d.F-1;const dur=()=>Math.max(...(st.mode==="circuits"?Object.values(DATA):[DATA[st.race]]).map(d=>(d.F-1-d.anchors[0]-off())*d.dt));
 const off=()=>st.gm==="replay"?1:st.h;const frameOf=d=>Math.min(st.tau/d.dt+d.anchors[0]+off(),frames(d));
 
@@ -173,57 +208,106 @@ function drawPanel(cv,d,m){
   const W=cv.clientWidth,Hh=cv.clientHeight,r=devicePixelRatio||1;if(cv.width!==W*r){cv.width=W*r;cv.height=Hh*r}
   const x=cv.getContext("2d");x.setTransform(r,0,0,r,0,0);x.fillStyle="#1f3320";x.fillRect(0,0,W,Hh);
   const fr=frameOf(d);const [a,b]=d.pair;const sa=realS(d,a,fr),sb=realS(d,b,fr);if(sa==null||sb==null)return;
-  const mid=at(d,(sa+sb)/2),gap=Math.abs(sa-sb);const span=Math.max(70,gap*1.8+45),sc=Hh/span;
-  const ang=Math.atan2(mid.hy,mid.hx);
+  const center=(sa+sb)/2,mid=at(d,center),before=at(d,center-25),after=at(d,center+25);
+  const forecasts=d.pair.map(c=>ghostS(d,m,c,fr));
+  const spread=Math.max(...[sa,sb,...forecasts.filter(Boolean).flatMap(g=>[g.p10,g.p50,g.p90])].map(s=>Math.abs(s-center)));
+  const sc=Math.min(W,Hh)/Math.min(220,Math.max(90,spread*2.5+24));
+  const ang=Math.atan2(after.y-before.y,after.x-before.x);
   x.save();x.translate(W/2,Hh*.56);x.scale(sc,-sc);x.rotate(Math.PI/2-ang);x.translate(-mid.x,-mid.y);
   const g=d.geo;x.lineJoin="round";x.lineCap="round";
   x.beginPath();g.x.forEach((v,i)=>i?x.lineTo(v,g.y[i]):x.moveTo(v,g.y[i]));x.closePath();
   x.strokeStyle="#d8d8d8";x.lineWidth=15.5;x.stroke();x.strokeStyle="#3a3a40";x.lineWidth=14;x.stroke();
   x.setLineDash([3,6]);x.strokeStyle="rgba(255,255,255,.12)";x.lineWidth=.25;x.stroke();x.setLineDash([]);
   const car=(S,c,col,ghost,lo,hi)=>{const p=at(d,S),o=lane(d,c,fr),nx=-p.hy,ny=p.hx,X=p.x+nx*o,Y=p.y+ny*o;
-    if(ghost&&lo!=null){const A=at(d,lo),B=at(d,hi);x.strokeStyle=col;x.globalAlpha=.35;x.lineWidth=1.6;x.beginPath();x.moveTo(A.x+nx*o,A.y+ny*o);x.lineTo(B.x+nx*o,B.y+ny*o);x.stroke();x.globalAlpha=1}
+    if(ghost){
+      x.strokeStyle=col;x.globalAlpha=.3;x.lineWidth=1.6;x.beginPath();
+      const steps=Math.max(1,Math.ceil(Math.abs(hi-lo)/4));
+      for(let i=0;i<=steps;i++){const q=pose(d,lo+(hi-lo)*i/steps);x[i?"lineTo":"moveTo"](q.x-q.hy*o,q.y+q.hx*o)}
+      x.stroke();const q=pose(d,realS(d,c,fr));x.beginPath();x.moveTo(q.x-q.hy*o,q.y+q.hx*o);x.lineTo(X,Y);
+      x.setLineDash([1,.8]);x.lineWidth=.45;x.globalAlpha=.85;x.stroke();x.setLineDash([]);
+    }
     x.save();x.translate(X,Y);x.rotate(Math.atan2(p.hy,p.hx));
-    x.globalAlpha=ghost?.42:1;x.fillStyle=col;
+    x.globalAlpha=ghost?0:1;x.fillStyle=col;
     x.fillRect(-2.6,-.55,5.0,1.1);x.fillRect(-.8,-.95,2.3,1.9);x.fillRect(2.2,-1.0,.45,2.0);x.fillRect(-2.9,-.8,.5,1.6);
     x.fillStyle=ghost?col:"#111";[[1.6,.95],[1.6,-.95],[-1.8,.95],[-1.8,-.95]].forEach(([u,v])=>x.fillRect(u-.36,v-.22,.72,.44));
-    if(ghost){x.globalAlpha=.95;x.strokeStyle=col;x.lineWidth=.18;x.strokeRect(-2.9,-1.0,5.55,2.0)}
+    if(ghost){x.globalAlpha=.95;x.strokeStyle=col;x.lineWidth=.18;x.strokeRect(-2.9,-1.0,5.55,2.0);x.fillStyle=d.colour(c);x.fillRect(1.6,-.5,.85,1)}
     x.restore();x.globalAlpha=1;return [X,Y]};
   for(const c of d.drivers){if(d.pair.includes(c))continue;const s=realS(d,c,fr);if(s!=null)car(s,c,d.colour(c),false)}
   const labels=[];
-  for(const c of d.pair){if(m){const gs=ghostS(d,m,c,fr);if(gs)car(gs.p50,c,MC[m],true,gs.p10,gs.p90)}const P=car(realS(d,c,fr),c,d.colour(c),false);labels.push([c,P])}
+  for(const c of d.pair)labels.push([c,car(realS(d,c,fr),c,d.colour(c),false)]);
+  forecasts.forEach((g,i)=>{if(g)car(g.p50,d.pair[i],MC[m],true,g.p10,g.p90)});
   const T=x.getTransform();x.restore();
-  x.font="700 13px Titillium Web";labels.forEach(([c,[X,Y]])=>{const q=T.transformPoint(new DOMPoint(X,Y));const px=q.x/r,py=q.y/r;
+  x.font="700 13px Titillium Web";let previous;labels.forEach(([c,[X,Y]],i)=>{const q=T.transformPoint(new DOMPoint(X,Y));const px=Math.max(2,Math.min(W-38,q.x/r+(i?14:-50)))-14;
+    let py=Math.max(11,Math.min(Hh-10,q.y/r));
+    if(previous&&Math.abs(previous[0]-px)<38&&Math.abs(previous[1]-py)<20)py=previous[1]+20<=Hh-10?previous[1]+20:previous[1]-20;
+    previous=[px,py];
     x.fillStyle="rgba(10,10,14,.85)";x.fillRect(px+14,py-10,36,19);x.fillStyle=d.colour(c);x.fillRect(px+14,py-10,3,19);x.fillStyle="#fff";x.fillText(c,px+20,py+4)});
 }
 const SC={};function score(d,m,h){const key=d.race_id+m+h;if(SC[key]==null){let s=0,b=0,n=0;for(const c of d.pair)d.anchors.forEach((a,j)=>{const f=d.forecasts[m][c][j],r=d.S[c][a+h];if(f&&r!=null){const e=f[1][h-1]-r;s+=Math.abs(e);b+=e;n++}});SC[key]={mae:n?s/n:NaN,bias:n?b/n:NaN,n}}return SC[key]}
-function errText(d,m){const fr=frameOf(d);return `<span style="color:var(--dim)">typical miss at 4 s: ${score(d,m,15).mae.toFixed(1)} m</span><br>`+d.pair.map(c=>{const gs=ghostS(d,m,c,fr),s=realS(d,c,fr);if(!gs||s==null)return `${esc(c)} —`;const e=gs.p50-s;return `${esc(c)} ghost ${e>=0?"+":"−"}${Math.abs(e).toFixed(1)} m`}).join("<br>")}
+function errText(d,m){const fr=frameOf(d);return `<span style="color:var(--dim)">mean miss at ${Math.round(st.h*d.dt)} s: ${score(d,m,st.h).mae.toFixed(1)} m</span><br>`+d.pair.map(c=>{const gs=ghostS(d,m,c,fr),s=realS(d,c,fr);if(!gs||s==null)return `${esc(c)} · no forecast here (data-quality filter)`;const e=gs.p50-s;return `${esc(c)} ghost ${Math.abs(e).toFixed(1)} m ${e>=0?"ahead":"behind"}${st.gm==="replay"?" · age "+((fr-gs.anchor)*d.dt).toFixed(1)+" s":""}`}).join("<br>")}
 function buildGrid(){
   const G=$("#grid");const items=st.mode==="grid"?MODELS.map(m=>[st.race,m[0]]):RACES.map(r=>[r[0],st.model]);
   G.innerHTML=items.map(([r,m],i)=>{const name=st.mode==="grid"?MODELS.find(z=>z[0]===m)[1]:RACES.find(z=>z[0]===r)[1];
     const sub=st.mode==="grid"?RACES.find(z=>z[0]===r)[1]:MODELS.find(z=>z[0]===m)[1];
     return `<div class="pn" data-i="${i}"><canvas></canvas><div class="tag" style="--c:${MC[m]}">${esc(name)}<small>${esc(sub)} · ${esc(DATA[r].pair.join(" v "))}</small></div><div class="flag">SAFETY CAR</div><div class="err"></div></div>`}).join("");
   G._items=items;
+  if(st.mode==="circuits")items.forEach(([r],i)=>{
+    const panel=G.children[i];panel.tabIndex=0;panel.setAttribute("role","button");
+    panel.onclick=()=>{st.race=r;$("#race").value=r;drawGap()};
+    panel.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();panel.click()}};
+  });
 }
 function renderGrid(){const G=$("#grid");(G._items||[]).forEach(([r,m],i)=>{const el=G.children[i],d=DATA[r];drawPanel(el.querySelector("canvas"),d,m);el.querySelector(".err").innerHTML=errText(d,m);
   const s=d.status[Math.floor(frameOf(d))];el.querySelector(".flag").style.display=(s==="4"||s==="6"||s==="7")?"block":"none"})}
 
 /* ---------- gap chart ---------- */
+function timeAtPosition(samples,s,k){
+  let i=Math.min(k,samples.length-2);
+  while(i<samples.length-2&&samples[i+1]!=null&&samples[i+1]<s)i++;
+  while(i>0&&samples[i]!=null&&samples[i]>s)i--;
+  const a=samples[i],b=samples[i+1];
+  return a==null||b==null||b<=a?null:i+(s-a)/(b-a);
+}
+let chartKey="";
 function drawGap(){
-  const s=$("#gapsvg"),d=DATA[st.race],W=s.clientWidth,Hh=s.clientHeight;if(!W)return;const [a,b]=d.pair;const pad=34;
-  const real=[...Array(d.F).keys()].map(k=>{const u=d.S[a][k],v=d.S[b][k];return u==null||v==null?null:u-v});
-  const k0=d.anchors[0]+st.h,k1=d.F-1;const ms=st.mode==="ghost3d"?[...st.show]:st.mode==="grid"?MODELS.map(m=>m[0]):[st.model];
-  const series=ms.map(m=>[m,[...Array(d.F).keys()].map(k=>{const p=ghostAt(d,m,a,k),q=ghostAt(d,m,b,k);return p&&q?p.p50-q.p50:null})]);
-  const all=real.concat(...series.map(z=>z[1])).filter((v,k)=>v!=null);const lo=Math.min(-5,...all),hi=Math.max(5,...all);
-  const X=k=>pad+(k-k0)/(k1-k0)*(W-pad-10),Y=v=>10+(hi-v)/(hi-lo)*(Hh-34);
-  const path=arr=>{let o="",on=false;arr.forEach((v,k)=>{if(k<k0||v==null){on=false;return}o+=(on?"L":"M")+X(k).toFixed(1)+" "+Y(v).toFixed(1);on=true});return o};
-  const fr=frameOf(d);const small=W<520;
-  s.innerHTML=`<line x1="${pad}" x2="${W-10}" y1="${Y(0)}" y2="${Y(0)}" stroke="#555" stroke-dasharray="4 4"/>`+
-   (small?"":`<text x="${pad+4}" y="${Y(0)-5}" fill="#9a9aa6" font-size="13">level · above: ${esc(a)} ahead</text>`)+
-   `<text x="4" y="${Y(hi)+10}" fill="#9a9aa6" font-size="13">${Math.round(hi)} m</text><text x="4" y="${Y(lo)}" fill="#9a9aa6" font-size="13">${Math.round(lo)} m</text>`+
-   series.map(([m,v])=>`<path d="${path(v)}" fill="none" stroke="${MC[m]}" stroke-width="1.8" opacity=".9"/>`).join("")+
-   `<path d="${path(real)}" fill="none" stroke="#fff" stroke-width="2.6"/>`+
-   `<line x1="${X(fr)}" x2="${X(fr)}" y1="6" y2="${Hh-22}" stroke="#e10600" stroke-width="2"/>`+
-   `<text x="${pad}" y="${Hh-6}" fill="#9a9aa6" font-size="13">${esc(RACES.find(z=>z[0]===st.race)[1])} · gap ${esc(a)} − ${esc(b)}: real (white) and each ghost's forecast</text>`;
+  const svg=$("#gapsvg"),d=DATA[st.race],W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const [a,b]=d.pair,k0=d.anchors[0]+off(),miss=$("#metric").value==="miss";
+  const models=st.mode==="ghost3d"?[...st.show]:st.mode==="grid"?MODELS.map(([m])=>m):[st.model];
+  const X=k=>48+(k-k0)/(d.F-1-k0)*(W-60);
+  const key=[st.race,st.gm,st.h,models,miss,W,H].join("|");
+  if(key!==chartKey){
+    chartKey=key;
+    const gap=(sa,sb,k)=>{
+      if(sa==null||sb==null)return null;
+      const samples=d.S[sa>=sb?b:a],u=timeAtPosition(samples,sb,k),v=timeAtPosition(samples,sa,k);
+      return u==null||v==null?null:(v-u)*d.dt;
+    };
+    const frames=Array.from({length:d.F-k0},(_,i)=>k0+i);
+    const series=[],refresh=new Set();
+    if(!miss)series.push(["#fff",frames.map(k=>gap(d.S[a][k],d.S[b][k],k)),new Set()]);
+    for(const m of models){
+      const breaks=new Set();let previous;
+      const values=frames.map(k=>{
+        const p=ghostAt(d,m,a,k),q=ghostAt(d,m,b,k),sa=d.S[a][k],sb=d.S[b][k];
+        if(!p||!q)return null;
+        if(st.gm==="replay"&&previous!=null&&previous!==p.anchor){breaks.add(k);refresh.add(k)}
+        previous=p.anchor;
+        return miss?(sa==null||sb==null?null:(Math.abs(p.p50-sa)+Math.abs(q.p50-sb))/2):gap(p.p50,q.p50,k);
+      });series.push([MC[m],values,breaks]);
+    }
+    const all=series.flatMap(z=>z[1]).filter(Number.isFinite),lo=all.length?Math.min(...all):0,hi=all.length?Math.max(...all):1;
+    const Y=v=>15+(hi-v)/(hi-lo||1)*(H-40);
+    let markup=[hi,lo].map(v=>`<text x="3" y="${Y(v)+4}" fill="#aaa">${v.toFixed(miss?0:2)} ${miss?"m":"s"}</text>`).join("");
+    for(const k of refresh)markup+=`<path d="M${X(k)} 8V${H-18}" stroke="#777" opacity=".4" stroke-dasharray="3 5"/>`;
+    for(const [colour,values,breaks] of series){
+      let path="",on=false;values.forEach((v,i)=>{if(v==null){on=false;return}const k=k0+i;
+        path+=(on&&!breaks.has(k)?"L":"M")+X(k).toFixed(1)+" "+Y(v).toFixed(1);on=true});
+      markup+=`<path d="${path}" fill="none" stroke="${colour}" stroke-width="2"/>`;
+    }
+    svg.innerHTML=markup+`<line id="playhead" y1="4" y2="${H-12}" stroke="#e10600" stroke-width="2"/>`;
+    $("#gapcaption").textContent=RACES.find(([r])=>r===st.race)[1]+" · "+(miss?"Mean absolute forecast miss across both cars. Lower is better.":`White shows the real gap. Each coloured line shows the difference of the two cars’ forecasts, converted to seconds using the trailing car’s telemetry. Positive means ${a} leads ${b}.`);
+  }
+  const x=X(frameOf(d));$("#playhead").setAttribute("x1",x);$("#playhead").setAttribute("x2",x);
 }
 
 /* ---------- 3D ---------- */
@@ -236,12 +320,12 @@ const SKY={"2026_Qatar":{top:"#050b1e",bot:"#27314f",fog:0x141a2e,ground:0x6b5a3
 function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);return t}
 function carMesh(col,ghost){
   const g=new THREE.Group();const parts=new THREE.Group();g.add(parts);
-  const body=ghost?new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.2,depthWrite:false,blending:THREE.AdditiveBlending})
+  const body=ghost?new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.2,depthWrite:false,blending:THREE.NormalBlending,fog:false})
                  :new THREE.MeshStandardMaterial({color:col,metalness:.45,roughness:.3});
   const carbon=ghost?body:new THREE.MeshStandardMaterial({color:0x16161a,metalness:.2,roughness:.55});
   const tyre=ghost?body:new THREE.MeshStandardMaterial({color:0x0b0b0b,roughness:.9});
   const add=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=!ghost;parts.add(o);
-    if(ghost){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,35),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.9}));e.position.copy(o.position);e.rotation.copy(o.rotation);parts.add(e)}return o};
+    if(ghost){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,35),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false,fog:false}));e.position.copy(o.position);e.rotation.copy(o.rotation);parts.add(e)}return o};
   add(new THREE.CylinderGeometry(.3,.42,2.4,6),body,.35,.42,0,0,0,Math.PI/2);          // monocoque, tapering forward
   add(new THREE.ConeGeometry(.3,1.5,6),body,2.25,.36,0,0,0,-Math.PI/2);                 // nose
   add(new THREE.BoxGeometry(1.7,.42,1.55),body,-.35,.4,0);                              // sidepods
@@ -256,11 +340,12 @@ function carMesh(col,ghost){
   const wheels=[];[[1.75,.86],[1.75,-.86],[-1.75,.84],[-1.75,-.84]].forEach(([u,v])=>{const hub=new THREE.Group();hub.position.set(u,.36,v);parts.add(hub);
     const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,v>0?.38:.38,ghost?10:20),tyre);w.rotation.x=Math.PI/2;w.castShadow=!ghost;hub.add(w);
     if(!ghost){const rim=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.4,6),new THREE.MeshStandardMaterial({color:0x777777,metalness:.8,roughness:.3}));rim.rotation.x=Math.PI/2;hub.add(rim)}
-    else{const e=new THREE.LineSegments(new THREE.EdgesGeometry(w.geometry,35),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.9}));e.rotation.copy(w.rotation);hub.add(e)}
+    else{const e=new THREE.LineSegments(new THREE.EdgesGeometry(w.geometry,35),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false,fog:false}));e.rotation.copy(w.rotation);hub.add(e)}
     wheels.push(hub)});
   g.userData.wheels=wheels;
-  if(ghost){const glow=new THREE.Mesh(new THREE.PlaneGeometry(7.5,3.4),new THREE.MeshBasicMaterial({map:GLOW,color:col,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));
+  if(ghost){const glow=new THREE.Mesh(new THREE.PlaneGeometry(7.5,3.4),new THREE.MeshBasicMaterial({map:GLOW,color:col,transparent:true,depthWrite:false,blending:THREE.NormalBlending,fog:false}));
     glow.rotation.x=-Math.PI/2;glow.position.y=.05;g.add(glow)}
+  if(ghost){g.userData.materials=new Set();g.traverse(o=>{if(o.material){o.material.userData.base=o.material.opacity;g.userData.materials.add(o.material)}})}
   return g;
 }
 let GLOW=null;
@@ -269,70 +354,83 @@ function ribbon(d,half,lift,mat,opts={}){
   for(let i=0;i<=N;i++){const k=i%N,j=(k+1)%N,p=(k+N-1)%N;let tx=g.x[j]-g.x[p],ty=g.y[j]-g.y[p];const n=Math.hypot(tx,ty)||1;tx/=n;ty/=n;
     const nx=-ty,ny=tx,o=opts.off||0;
     if(opts.wall){pos.push(g.x[k]+nx*o,g.z[k]+lift,-(g.y[k]+ny*o),g.x[k]+nx*o,g.z[k]+lift+opts.wall,-(g.y[k]+ny*o))}
-    else pos.push(g.x[k]+nx*(o-half),g.z[k]+lift,-(g.y[k]+ny*(o-half)),g.x[k]+nx*(o+half),g.z[k]+lift,-(g.y[k]+ny*(o+half)));
-    const v=g.cum[i]/8;uv.push(0,v,1,v);
-    if(i<N)idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}
+    else pos.push(g.x[k]+nx*(o-half),g.z[k]+lift-(opts.bank===-1?opts.depth[k]:0),-(g.y[k]+ny*(o-half)),g.x[k]+nx*(o+half),g.z[k]+lift-(opts.bank===1?opts.depth[k]:0),-(g.y[k]+ny*(o+half)));
+    const v=g.cum[i]/(opts.repeat||8);uv.push(0,v,1,v);
+    if(i<N&&(!opts.mask||opts.mask[i]))idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}
   const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;return m;
 }
-function kerbs(d){ // red/white blocks only where the track bends (radius under ~120 m)
-  const g=d.geo,N=g.N,list=[];
-  for(let k=0;k<N;k++){const p=(k+N-2)%N,j=(k+2)%N;const a1=Math.atan2(g.y[k]-g.y[p],g.x[k]-g.x[p]),a2=Math.atan2(g.y[j]-g.y[k],g.x[j]-g.x[k]);
-    const da=Math.abs(((a2-a1+3*Math.PI)%(2*Math.PI))-Math.PI);const ds=Math.hypot(g.x[j]-g.x[p],g.y[j]-g.y[p])/2||1;if(da/ds>1/120)list.push(k)}
-  const im=new THREE.InstancedMesh(new THREE.BoxGeometry(1,.12,1.1),new THREE.MeshStandardMaterial({roughness:.6}),Math.max(1,list.length*2));const M=new THREE.Matrix4(),q=new THREE.Quaternion(),c=new THREE.Color();let n=0;
-  list.forEach(k=>{const j=(k+1)%N;const dx=g.x[j]-g.x[k],dy=g.y[j]-g.y[k],L=Math.hypot(dx,dy)||1;const nx=-dy/L,ny=dx/L;
-    for(const s of [-1,1]){M.compose(new THREE.Vector3(g.x[k]+dx/2+nx*s*7.6,g.z[k]+.03,-(g.y[k]+dy/2+ny*s*7.6)),q.setFromEuler(new THREE.Euler(0,Math.atan2(dy,dx),0)),new THREE.Vector3(L,1,1));
-      im.setMatrixAt(n,M);im.setColorAt(n,c.set(Math.floor(g.cum[k]/4)%2?0xc8000a:0xeeeeee));n++}});
-  im.count=n;im.receiveShadow=true;return im;
+function kerbs(d){
+  const tex=canvasTex(8,32,(x,w,h)=>{x.fillStyle="#eee";x.fillRect(0,0,w,h);x.fillStyle="#c61020";x.fillRect(0,0,w,h/2)});
+  tex.wrapT=THREE.RepeatWrapping;
+  const mat=new THREE.MeshStandardMaterial({map:tex,side:THREE.DoubleSide});
+  const mask=d.geo.x.map((_,i)=>{const s=d.geo.cum[i]*d.L/d.geo.tot,a=pose(d,s-8),b=pose(d,s+8);
+    return Math.abs(a.hx*b.hy-a.hy*b.hx)>16/120});
+  const group=new THREE.Group();
+  for(const side of [-1,1])group.add(ribbon(d,.55,.035,mat,{off:side*7.5,repeat:2.4,mask}));
+  return group;
 }
 function init3D(){
   const host=$("#v3");const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
   ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
   host.prepend(ren.domElement);
-  const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(52,1,.3,4000);
+  const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(42,1,1,1800);
   const hemi=new THREE.HemisphereLight(0xdfefff,0x2b3a1f,.75);scene.add(hemi);
   const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
-  Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:400});sun.shadow.bias=-.0005;scene.add(sun,sun.target);
+  Object.assign(sun.shadow.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:400});sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
   GLOW=canvasTex(128,64,(x,w,h)=>{const gr=x.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);gr.addColorStop(0,"rgba(255,255,255,.9)");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,w,h)});
   R3={ren,scene,cam,host,hemi,sun,race:null,yaw:0,dist:22,labels:{},tags:{},paths:{}};
   let drag=null;ren.domElement.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];ren.domElement.setPointerCapture(e.pointerId)});
-  ren.domElement.addEventListener("pointermove",e=>{if(drag&&st.cam==="orbit"){R3.yaw+=(e.clientX-drag[0])*.008;drag=[e.clientX,e.clientY]}});
+  ren.domElement.addEventListener("pointermove",e=>{if(drag&&st.cam==="orbit"){R3.yaw+=(e.clientX-drag[0])*.008;drag=[e.clientX,e.clientY];if(!st.playing){R3.snap=true;render3D()}}});
   ren.domElement.addEventListener("pointerup",()=>drag=null);
-  ren.domElement.addEventListener("wheel",e=>{if(st.cam==="orbit"){e.preventDefault();R3.dist=Math.max(8,Math.min(120,R3.dist*(e.deltaY>0?1.1:.9)))}},{passive:false});
+  ren.domElement.addEventListener("wheel",e=>{if(st.cam==="orbit"){e.preventDefault();R3.dist=Math.max(8,Math.min(120,R3.dist*(e.deltaY>0?1.1:.9)));if(!st.playing){R3.snap=true;render3D()}}},{passive:false});
 }
 function scene3D(){
   const d=DATA[st.race];if(R3.race===st.race)return;const S=R3.scene,sk=SKY[st.race]||SKY["2024_Italian"];
   if(R3.world)S.remove(R3.world);const w=new THREE.Group();R3.world=w;S.add(w);
-  S.background=canvasTex(4,256,(x,W,H)=>{const gr=x.createLinearGradient(0,0,0,H);gr.addColorStop(0,sk.top);gr.addColorStop(1,sk.bot);x.fillStyle=gr;x.fillRect(0,0,W,H)});
-  S.background.encoding=THREE.sRGBEncoding;S.fog=new THREE.Fog(sk.fog,150,sk.night?650:1100);
+  S.background=new THREE.Color(sk.fog);S.fog=new THREE.Fog(sk.fog,150,sk.night?650:1100);
   R3.hemi.intensity=sk.night?.45:.75;R3.sun.intensity=sk.night?.9:1.15;R3.sun.color.set(sk.night?0xdfe6ff:0xfff4e0);
   const asphalt=canvasTex(128,128,(x,W,H)=>{x.fillStyle="#3a3a3f";x.fillRect(0,0,W,H);for(let i=0;i<2600;i++){const v=40+Math.random()*40;x.fillStyle=`rgb(${v},${v},${v+4})`;x.fillRect(Math.random()*W,Math.random()*H,1.5,1.5)}});
-  asphalt.wrapS=asphalt.wrapT=THREE.RepeatWrapping;asphalt.repeat.set(2,1);
+  asphalt.wrapS=asphalt.wrapT=THREE.RepeatWrapping;asphalt.anisotropy=R3.ren.capabilities.getMaxAnisotropy();asphalt.repeat.set(2,1);
   const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.95,side:THREE.DoubleSide},o));
-  w.add(ribbon(d,60,-.25,M(sk.ground)));w.add(ribbon(d,14,-.08,M(sk.run)));
+  // Reach the terrain except above another section of the circuit, where the bridge needs clearance.
+  const geo=d.geo,depth=geo.z.map((z,i)=>{
+    for(let j=0;j<geo.N;j++){
+      const ds=Math.abs(geo.cum[j]-geo.cum[i]);
+      if(Math.min(ds,geo.tot-ds)>80&&z-geo.z[j]>3&&Math.hypot(geo.x[i]-geo.x[j],geo.y[i]-geo.y[j])<38)return .65;
+    }
+    return z+1.5;
+  });
+  for(const side of [-1,1])w.add(ribbon(d,3,-.08,M(sk.ground),{off:side*17,bank:side,depth}));
+  w.add(ribbon(d,14,-.08,M(sk.run)));
   w.add(ribbon(d,7,0,new THREE.MeshStandardMaterial({map:asphalt,roughness:.85,side:THREE.DoubleSide})));
-  w.add(ribbon(d,.18,.02,M(0xf2f2f2),{off:6.85}));w.add(ribbon(d,.18,.02,M(0xf2f2f2),{off:-6.85}));
+  w.add(ribbon(d,.18,.02,M(0xf2f2f2,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),{off:6.85}));w.add(ribbon(d,.18,.02,M(0xf2f2f2,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),{off:-6.85}));
   w.add(kerbs(d));
-  for(const s of [-1,1]){w.add(ribbon(d,0,-.25,M(0xd9dde3,{roughness:.6}),{off:s*21,wall:1.1}));w.add(ribbon(d,0,.85,M(0x1d4fa0,{roughness:.6}),{off:s*21,wall:.25}))}
-  const sf=at(d,0),chk=canvasTex(64,8,(x,W,H)=>{for(let i=0;i<16;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?"#111":"#fff";x.fillRect(i*4,j*4,4,4)}});
-  const line=new THREE.Mesh(new THREE.PlaneGeometry(1.2,14),new THREE.MeshBasicMaterial({map:chk}));line.rotation.set(-Math.PI/2,0,Math.atan2(sf.hy,sf.hx));line.position.set(sf.x,sf.z+.03,-sf.y);w.add(line);
+  for(const s of [-1,1]){w.add(ribbon(d,0,-.25,M(0xd9dde3,{roughness:.6}),{off:s*14,wall:1.1}));w.add(ribbon(d,0,.85,M(0x1d4fa0,{roughness:.6}),{off:s*14,wall:.25}))}
+  const chk=canvasTex(64,8,(x,W,H)=>{for(let i=0;i<16;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?"#111":"#fff";x.fillRect(i*4,j*4,4,4)}});
+  const startGeo=new THREE.PlaneGeometry(14,1.2),verts=startGeo.attributes.position;
+  for(let i=0;i<verts.count;i++){const o=verts.getX(i),q=pose(d,verts.getY(i));verts.setXYZ(i,q.x-q.hy*o,q.z+.04,-q.y-q.hx*o)}
+  w.add(new THREE.Mesh(startGeo,new THREE.MeshBasicMaterial({map:chk,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})));
   const gp=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),M(sk.ground));gp.rotation.x=-Math.PI/2;gp.position.y=-1.5;gp.receiveShadow=true;w.add(gp);
   R3.cars={};for(const c of d.drivers){const m=carMesh(new THREE.Color(d.colour(c)),false);w.add(m);R3.cars[c]=m}
-  R3.ghosts={};R3.paths={};for(const [m] of MODELS)for(const c of d.pair){const g=carMesh(new THREE.Color(MC[m]),true);w.add(g);R3.ghosts[m+c]=g;
+  R3.bands={};R3.ghosts={};R3.paths={};for(const [m] of MODELS)for(const c of d.pair){const g=carMesh(new THREE.Color(MC[m]),true);w.add(g);R3.ghosts[m+c]=g;
     const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(new Float32Array(31*3),3));
-    const ln=new THREE.Line(geo,new THREE.LineBasicMaterial({color:MC[m],transparent:true,opacity:.85}));w.add(ln);R3.paths[m+c]=ln}
+    const ln=new THREE.Line(geo,new THREE.LineBasicMaterial({color:MC[m],transparent:true,opacity:.85}));w.add(ln);R3.paths[m+c]=ln;
+    const bandGeo=new THREE.PlaneGeometry(1,1,1,24);
+    const band=new THREE.Mesh(bandGeo,new THREE.MeshBasicMaterial({color:MC[m],transparent:true,opacity:.22,depthWrite:false,fog:false,side:THREE.DoubleSide}));
+    w.add(band);R3.bands[m+c]=band}
   R3.host.querySelectorAll(".lab,.gtag").forEach(e=>e.remove());R3.labels={};R3.tags={};
   for(const c of d.drivers){const e=document.createElement("div");e.className="lab";e.style.setProperty("--c",d.colour(c));e.textContent=c;R3.host.append(e);R3.labels[c]=e}
-  for(const [m] of MODELS)for(const c of d.pair){const e=document.createElement("div");e.className="gtag";e.style.setProperty("--c",MC[m]);R3.host.append(e);R3.tags[m+c]=e}
-  R3.race=st.race;
+  for(const [m] of MODELS)for(const c of d.pair){const e=document.createElement("div");e.className="gtag";e.textContent=TAG[m]+" · "+c;e.style.setProperty("--c",MC[m]);R3.host.append(e);R3.tags[m+c]=e}
+  R3.race=st.race;R3.snap=true;R3.fol=null;
 }
-function place(obj,d,S,c,fr){const p=at(d,S),q=at(d,S+3),o=lane(d,c,fr);const X=p.x-p.hy*o,Y=p.y+p.hx*o;obj.position.set(X,p.z+.02,-Y);
-  obj.rotation.set(0,Math.atan2(p.hy,p.hx),0);obj.rotateZ(Math.atan2(q.z-p.z,3));obj.visible=true;
+function place(obj,d,S,c,fr,fan=0){const p=pose(d,S),o=lane(d,c,fr)+fan;
+  const prev=Math.max(0,fr-.25),next=Math.min(d.F-1,fr+.25);
+  const steering=Math.atan2(lane(d,c,next)-lane(d,c,prev),Math.max(.1,realS(d,c,next)-realS(d,c,prev)));const X=p.x-p.hy*o,Y=p.y+p.hx*o;obj.position.set(X,p.z+.02,-Y);
+  obj.rotation.set(0,Math.atan2(p.hy,p.hx)+steering,0);obj.rotateZ(p.pitch);obj.visible=true;
   for(const w of obj.userData.wheels||[])w.rotation.z=-S/.36;return obj.position}
 function pathFor(d,m,c,fr){ // the forecast the ghost is currently running, from its issue point to its horizon
-  const k=Math.floor(fr);let a=null;
-  if(st.gm==="replay"){const A0=d.anchors[0],P=st.h;const a0=A0+Math.floor((k-1-A0)/P)*P;for(let b=0;b<4;b++)if(d.anc.has(a0-b)){a=a0-b;break}}
-  else{for(const dh of [0,1,-1,2,-2,3,-3])if(d.anc.has(k-(st.h+dh))){a=k-(st.h+dh);break}}
+  const a=ghostS(d,m,c,fr)?.anchor;
   const j=a==null?null:d.anc.get(a),f=j==null?null:d.forecasts[m][c][j];if(!f)return null;
   const n=st.gm==="replay"?st.h:Math.min(d.H,st.h+8);const S0=d.S[c][a];return [S0??f[1][0],...f[1].slice(0,n)];
 }
@@ -341,7 +439,12 @@ function strip(d,c,fr){ // broadcast-style gap ruler: real car at 0, each ghost 
   const ms=MODELS.filter(([m])=>st.show.has(m)).map(([m,n])=>{const g=ghostS(d,m,c,fr);return g?[m,g.p50-s]:null}).filter(Boolean).sort((a,b)=>a[1]-b[1]);
   const dots=ms.map(([m,e])=>{const x=50+Math.max(-R,Math.min(R,e))/R*46;return `<i class="tk${Math.abs(e)>R?" out":""}" style="--c:${MC[m]};left:${x}%"></i>`}).join("");
   const chips=ms.map(([m,e])=>`<span style="--c:${MC[m]}"><i></i>${TAG[m]} <b>${e>=0?"+":"−"}${Math.abs(e/v).toFixed(2)} s</b></span>`).join("");
-  return `<div class="strip"><div class="sh" style="--c:${d.colour(c)}"><b>${esc(c)}</b><span>where each ghost is vs the real car</span></div><div class="ruler"><span class="end l">${R} m behind</span><span class="zero"></span>${dots}<span class="end r">${R} m ahead</span></div><div class="chips2">${chips}</div></div>`;
+  return `<div class="strip"><div class="sh" style="--c:${d.colour(c)}"><b>${esc(c)}</b><span>where each ghost is vs the real car</span></div><div class="ruler"><span class="end l">${R} m behind</span><span class="zero"></span>${dots}<span class="end r">${R} m ahead</span></div><div class="chips2">${chips||(!ms.length&&st.show.size?"no forecast here (data-quality filter)":"")}</div></div>`;
+}
+function damp(position,velocity,goal,rate,dt){
+  const decay=Math.exp(-rate*dt);
+  for(const axis of ["x","y","z"]){const delta=position[axis]-goal[axis],step=(velocity[axis]+rate*delta)*dt;
+    position[axis]=goal[axis]+(delta+step)*decay;velocity[axis]=(velocity[axis]-rate*step)*decay}
 }
 function render3D(){
   if(!R3)init3D();scene3D();const d=DATA[st.race],{ren,cam,host}=R3;const W=host.clientWidth,Hh=host.clientHeight;
@@ -349,47 +452,89 @@ function render3D(){
   const fr=frameOf(d);const pos={},gpos={};
   for(const c of d.drivers){const s=realS(d,c,fr);if(s==null){R3.cars[c].visible=false;continue}pos[c]=place(R3.cars[c],d,s,c,fr).clone()}
   for(const [m] of MODELS)for(const c of d.pair){const g=R3.ghosts[m+c],ln=R3.paths[m+c],gs=st.show.has(m)?ghostS(d,m,c,fr):null;
-    if(!gs){g.visible=false;ln.visible=false;continue}gpos[m+c]=place(g,d,gs.p50,c,fr).clone();
-    const pth=pathFor(d,m,c,fr);ln.visible=!!pth;if(pth){const a=ln.geometry.attributes.position;const o=lane(d,c,fr);
-      for(let i=0;i<31;i++){const S=pth[Math.min(i,pth.length-1)],p=at(d,S);a.setXYZ(i,p.x-p.hy*o,p.z+.12,-(p.y+p.hx*o))}a.needsUpdate=true;ln.geometry.computeBoundingSphere()}}
+    const band=R3.bands[m+c];band.visible=!!gs;
+    if(!gs){g.visible=false;ln.visible=false;continue}const fan=(MODELS.findIndex(([id])=>id===m)-2)*.25,o=lane(d,c,fr)+fan;
+    gpos[m+c]=place(g,d,gs.p50,c,fr,fan).clone();
+    const fade=.15+.85*Math.min(1,Math.abs(gs.p50-realS(d,c,fr))/3);
+    for(const mat of g.userData.materials)mat.opacity=mat.userData.base*fade;
+    const verts=band.geometry.attributes.position;
+    for(let i=0;i<=24;i++){const p=pose(d,gs.p10+(gs.p90-gs.p10)*i/24);
+      for(let j=0;j<2;j++){const offset=o+(j-.5)*1.4;verts.setXYZ(i*2+j,p.x-p.hy*offset,p.z+.08,-p.y-p.hx*offset)}}
+    verts.needsUpdate=true;band.geometry.computeBoundingSphere();
+    const pth=pathFor(d,m,c,fr);ln.visible=!!pth;if(pth){const a=ln.geometry.attributes.position;
+      for(let i=0;i<31;i++){const S=pth[Math.min(i,pth.length-1)],p=pose(d,S);a.setXYZ(i,p.x-p.hy*o,p.z+.12,-(p.y+p.hx*o))}a.needsUpdate=true;ln.geometry.computeBoundingSphere()}}
+  const now=performance.now(),dt=Math.min(.1,(now-(R3.t??now))/1000);R3.t=now;
+  if(now-(R3.hudTime??-Infinity)>=100||R3.snap||!st.playing){
+  R3.hudTime=now;
   $("#hud").innerHTML=d.pair.map(c=>strip(d,c,fr)).join("");
-  const order=d.drivers.filter(c=>pos[c]).sort((a,b)=>realS(d,b,fr)-realS(d,a,fr));
+  const lead=Math.max(...d.pair.map(c=>realS(d,c,fr)));
+  const laps=c=>Math.round((lead-realS(d,c,fr))/d.L);
+  const local=c=>realS(d,c,fr)+laps(c)*d.L;
+  const order=d.drivers.filter(c=>pos[c]).sort((a,b)=>local(b)-local(a));
   const ival=(ah,s)=>{const A=d.S[ah];for(let k=Math.floor(fr);k>0;k--){const u=A[k-1],w=A[k];if(u==null||w==null)break;if(u<=s){return fr-(k-1+(s-u)/Math.max(w-u,1e-6))}}return null};
   const pi=order.map((c,i)=>d.pair.includes(c)?i:-1).filter(i=>i>=0);const lo=Math.max(0,Math.min(...pi)-4),hi=Math.max(...pi)+4;
-  $("#tower").innerHTML=`<div style="--c:transparent;color:var(--dim)"><span>Nearby, in order</span><span>Interval</span></div>`+order.slice(lo,hi+1).map((c,i)=>{const n=lo+i;const s=realS(d,c,fr),g=n?ival(order[n-1],s):null;
-    return `<div style="--c:${d.colour(c)}${d.pair.includes(c)?";background:rgba(225,6,0,.25)":""}"><b>${esc(c)}</b><span>${n===0?"—":g==null?"…":"+"+(g*d.dt).toFixed(2)}</span></div>`}).join("");
-  const [a,b]=d.pair;const fol=realS(d,a,fr)<realS(d,b,fr)?a:b,ldr=fol===a?b:a;const tgt=st.cam==="lead"?ldr:fol;const P=pos[tgt];
-  if(P){const p=at(d,realS(d,tgt,fr));const hx=p.hx,hy=-p.hy;let want,look;
-    if(st.cam==="tv"){want=new THREE.Vector3(P.x-hy*45-hx*25,P.y+22,P.z+hx*45-hy*25);look=P}
+  $("#tower").innerHTML=`<div style="--c:transparent;color:var(--dim)"><span>Nearby, in order</span><span>Interval</span></div>`+order.slice(lo,hi+1).map((c,i)=>{const n=lo+i;const s=realS(d,c,fr),g=n?ival(order[n-1],local(c)-laps(order[n-1])*d.L):null;
+    return `<div style="--c:${d.colour(c)}${d.pair.includes(c)?";background:rgba(225,6,0,.25)":""}"><b>${esc(c)}${laps(c)>0?" · lapped ×"+laps(c):""}</b><span>${n===0?"—":g==null?"…":"+"+(g*d.dt).toFixed(2)}</span></div>`}).join("");
+  }
+  const [a,b]=d.pair,delta=realS(d,a,fr)-realS(d,b,fr);
+  if(!R3.fol||R3.snap||R3.fol===a&&delta>4||R3.fol===b&&delta<-4)R3.fol=delta<0?a:b;
+  const tgt=st.cam==="lead"?(R3.fol===a?b:a):R3.fol,P=pos[tgt];
+  if(P){const s=realS(d,tgt,fr);let want,look;
+    const fov=st.cam==="tv"?22:42;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+    if(st.cam==="tv"){const p=pose(d,Math.round(s/220)*220);want=new THREE.Vector3(p.x-p.hy*85,p.z+18,-p.y-p.hx*85);look=P}
     else if(st.cam==="orbit"){want=new THREE.Vector3(P.x+Math.cos(R3.yaw)*R3.dist,P.y+R3.dist*.35,P.z+Math.sin(R3.yaw)*R3.dist);look=P}
-    else{want=new THREE.Vector3(P.x-hx*12,P.y+5.2,P.z-hy*12);look=new THREE.Vector3(P.x+hx*12,P.y+.5,P.z+hy*12)}
-    cam.position.lerp(want,R3.snap?1:.15);R3.snap=false;cam.lookAt(look);
-    R3.sun.position.set(P.x+60,P.y+120,P.z+40);R3.sun.target.position.copy(P)}
+    else{const back=pose(d,s-10),ahead=pose(d,s+16),o=lane(d,tgt,fr);
+      want=new THREE.Vector3(back.x-back.hy*o,back.z+3.4,-back.y-back.hx*o);
+      look=new THREE.Vector3(ahead.x-ahead.hy*o,ahead.z+.8,-ahead.y-ahead.hx*o)}
+    R3.look??=new THREE.Vector3();R3.cv??=new THREE.Vector3();R3.lv??=new THREE.Vector3();
+    if(R3.snap||st.cam==="tv"){cam.position.copy(want);R3.cv.set(0,0,0)}else damp(cam.position,R3.cv,want,12,dt);
+    if(R3.snap){R3.look.copy(look);R3.lv.set(0,0,0)}else damp(R3.look,R3.lv,look,15,dt);
+    cam.lookAt(R3.look);
+    const texel=180/2048,target=R3.sun.target.position.copy(P);
+    for(const axis of ["x","y","z"])target[axis]=Math.round(target[axis]/texel)*texel;
+    R3.sun.position.set(target.x+60,target.y+120,target.z+40)}
+
   ren.render(R3.scene,cam);
-  const v=new THREE.Vector3(),proj=(p,lift)=>{v.copy(p);v.y+=lift;v.project(cam);return {ok:v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&cam.position.distanceTo(p)<260,x:(v.x+1)/2*W,y:(1-v.y)/2*Hh}};
-  for(const c of d.drivers){const e=R3.labels[c];if(!pos[c]){e.style.display="none";continue}const q=proj(pos[c],1.9);e.style.display=q.ok?"block":"none";e.style.left=q.x+"px";e.style.top=q.y+"px"}
-  const placed=[];for(const c of d.pair)for(const [m] of MODELS){const e=R3.tags[m+c];const p=gpos[m+c];if(!p){e.style.display="none";continue}const q=proj(p,1.3);
-    if(!q.ok){e.style.display="none";continue}let y=q.y;while(placed.some(([px,py])=>Math.abs(px-q.x)<70&&Math.abs(py-y)<17))y-=18;placed.push([q.x,y]);
-    e.style.display="block";e.style.left=q.x+"px";e.style.top=y+"px";e.textContent=`${TAG[m]} · ${c}`}
+  const v=new THREE.Vector3(),proj=(p,lift)=>{v.copy(p);v.y+=lift;v.project(cam);return {ok:v.z>-1&&v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&cam.position.distanceTo(p)<260,x:(v.x+1)/2*W,y:(1-v.y)/2*Hh}};
+  const placed=[];
+  function label(e,p,lift){
+    const q=p&&proj(p,lift);if(!q?.ok){e.style.display="none";e._y=null;return}
+    let y=q.y;while(placed.some(([px,py])=>Math.abs(px-q.x)<76&&Math.abs(py-y)<18))y-=19;
+    placed.push([q.x,y]);e._y=e._y==null||R3.snap?y:e._y+(y-e._y)*(1-Math.exp(-18*dt));
+    e.style.display="block";e.style.transform=`translate3d(${q.x}px,${e._y}px,0) translate(-50%,-100%)`;
+  }
+  for(const c of d.drivers)label(R3.labels[c],pos[c],1.9);
+  for(const c of d.pair)for(const [m] of MODELS)label(R3.tags[m+c],gpos[m+c],1.3);
+  R3.snap=false;
 }
 
 function renderScore(){
-  const H3=[[8,"2 s"],[15,"4 s"],[30,"8 s"]];const pooled=(m,h)=>{let s=0,n=0;RACES.forEach(([r])=>{const q=score(DATA[r],m,h);s+=q.mae*q.n;n+=q.n});return s/n};
-  const cols=[...H3.map(([h,l])=>["All four duels, "+l,m=>pooled(m,h)]),...RACES.map(([r,l])=>[l.replace(" · unseen race"," (unseen)")+", 4 s",m=>score(DATA[r],m,15).mae])];
-  const vals=MODELS.map(([m])=>cols.map(([,f])=>f(m)));const best=cols.map((_,i)=>Math.min(...vals.slice(0,4).map(v=>v[i])));
-  $("#score").innerHTML=`<thead><tr><th>Typical miss (mean distance, m)</th>${cols.map(c=>`<th>${esc(c[0])}</th>`).join("")}</tr></thead><tbody>`+
-   MODELS.map(([m,n],i)=>`<tr><td><span style="display:inline-block;width:10px;height:10px;background:${MC[m]};margin-right:8px"></span>${esc(n)}</td>${vals[i].map((v,k)=>`<td class="${i<4&&v===best[k]?"best":""}">${v.toFixed(1)}</td>`).join("")}</tr>`).join("")+"</tbody>";
-  const fa=pooled("flow_actual",15),fs=pooled("flow_summary",15),kin=pooled("kinematic",15),lm=MODELS.slice(0,4).map(([m])=>pooled(m,15)),lo=Math.min(...lm),hi=Math.max(...lm);
-  $("#verdict").textContent=`At 4 s, every learned model misses by ${lo.toFixed(0)}–${hi.toFixed(0)} m on average, against ${kin.toFixed(0)} m for the physics baseline: learning how drivers really brake and accelerate roughly halves the error. Between the learned models the gaps are small and change from circuit to circuit. ${fa<=fs?`Here SlipstreamFlow with the rival misses by ${fa.toFixed(1)} m against ${fs.toFixed(1)} m without it.`:`In these four duels SlipstreamFlow without the rival is even marginally closer (${fs.toFixed(1)} m against ${fa.toFixed(1)} m with it).`} That is not a contradiction: the study's edge from seeing the rival is about 1.6% (2025 test), measured on whole forecast distributions over thousands of windows, far too small to see in one duel, so treat these duels as illustrations, not a ranking. Green marks the best learned model in each column.`;
+  const groups=[["2024 validation",RACES.slice(1)],["Unseen Qatar 2026",RACES.slice(0,1)],
+    ...RACES.slice(1).map(r=>[r[1]+" · validation",[r]])];
+  const verdict=[];
+  let rows="";
+  for(const [name,races] of groups){
+    const values=MODELS.map(([m])=>[8,15,30,15].map((h,i)=>{
+      let total=0,count=0;for(const [r] of races){const q=score(DATA[r],m,h);if(q.n){total+=q[i===3?"bias":"mae"]*q.n;count+=q.n}}
+      return total/count;
+    }));
+    const best=values[0].map((_,i)=>Math.min(...values.map(v=>Math.abs(v[i]))));
+    rows+=`<tr><th colspan="5">${name}</th></tr>`+MODELS.map(([m,n],j)=>`<tr><td style="border-left:3px solid ${MC[m]}">${esc(n)}</td>${values[j].map((v,i)=>`<td class="${Math.abs(v)===best[i]?"best":""}">${Math.abs(v).toFixed(1)}${i===3?(v<0?" behind":" ahead"):""}</td>`).join("")}</tr>`).join("");
+    const winner=values.findIndex(v=>v[1]===best[1]);
+    if(name==="2024 validation"||name==="Unseen Qatar 2026")verdict.push(`${name} at 4 s: ${MODELS[winner][1]} has the lowest mean miss (${best[1].toFixed(1)} m), ${(best[1]/values[4][1]).toFixed(2)} times the physics baseline’s ${values[4][1].toFixed(1)} m. SlipstreamFlow averages ${values[0][1].toFixed(1)} m with the rival and ${values[3][1].toFixed(1)} m without it.`);
+  }
+  $("#score").innerHTML='<thead><tr><th>Model</th><th>2 s miss (m)</th><th>4 s miss (m)</th><th>8 s miss (m)</th><th>4 s mean bias (m)</th></tr></thead><tbody>'+rows+'</tbody>';
+  $("#verdict").textContent=verdict.join(" ")+" Green marks the lowest mean miss or the bias closest to zero. The 2025 test found a 1.6% advantage from seeing the rival across thousands of forecast distributions. These individual duels illustrate how predictions vary.";
 }
+
 /* ---------- loop and controls ---------- */
 function render(){const D=dur();$("#scrub").value=Math.round(st.tau/D*1000);$("#clock").textContent=`${st.tau.toFixed(1)} / ${D.toFixed(0)} s`;
   if(st.mode==="ghost3d")render3D();else renderGrid();drawGap()}
 let last=null;function tick(t){if(st.playing){if(last!=null){st.tau+=(t-last)/1000*st.speed;if(st.tau>=dur()){st.tau=0;if(R3)R3.snap=true}}last=t;render()}else last=null;requestAnimationFrame(tick)}
-function setMode(m){st.mode=m;document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+function setMode(m){st.mode=m;st.tau=Math.min(st.tau,dur());document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
   $("#grid").classList.toggle("hide",m==="ghost3d");$("#w3").classList.toggle("hide",m!=="ghost3d");$("#race").classList.toggle("hide",m==="circuits");$("#model").classList.toggle("hide",m!=="circuits");
   if(m!=="ghost3d")buildGrid();else if(R3)R3.snap=true;if(location.hash.slice(1)!==m)history.replaceState(null,"","#"+m);render()}
-function seg(id,key,attr,conv){document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{st[key]=conv(b.dataset[attr]);document.querySelectorAll(`#${id} button`).forEach(z=>z.setAttribute("aria-pressed",z===b));if(R3)R3.snap=true;render()}))}
+function seg(id,key,attr,conv){document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{st[key]=conv(b.dataset[attr]);st.tau=Math.min(st.tau,dur());document.querySelectorAll(`#${id} button`).forEach(z=>z.setAttribute("aria-pressed",z===b));if(R3)R3.snap=true;render()}))}
 async function boot(){
   try{await Promise.all(RACES.map(async([r])=>{const res=await fetch(`data/${r}.json`);if(!res.ok)throw new Error(r);DATA[r]=prep(await res.json())}))}
   catch(e){$("#load").textContent="Could not load the race data ("+e.message+").";return}
@@ -402,6 +547,7 @@ async function boot(){
   $("#model").addEventListener("change",e=>{st.model=e.target.value;setMode(st.mode)});
   document.querySelectorAll("#modes button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.m)));
   seg("hz","h","h",Number);seg("gm","gm","g",String);document.querySelectorAll("#gm button").forEach(b=>b.addEventListener("click",()=>{$("#hzl").textContent=st.gm==="replay"?"new forecast every":"ghost made this long ago:"}));seg("spd","speed","s",Number);seg("cam","cam","c",String);
+  $("#metric").onchange=drawGap;
   $("#play").addEventListener("click",()=>{st.playing=!st.playing;$("#play").textContent=st.playing?"Pause":"Play"});
   $("#scrub").addEventListener("input",e=>{st.tau=e.target.value/1000*dur();if(R3)R3.snap=true;render()});
   addEventListener("keydown",e=>{if(e.key===" "&&e.target===document.body){e.preventDefault();$("#play").click()}});
