@@ -37,10 +37,33 @@ def frozen_future(D: dict) -> np.ndarray:
     return ((integ > 80) & (rec < 0.2 * integ)).any(1)
 
 
-def pick_window_span(meta: pd.DataFrame, ok: np.ndarray, battle: str | None, frozen: np.ndarray):
+def implausible(S: np.ndarray) -> np.ndarray:
+    """Per-frame flags for progress that no car can produce: speed < 0 or > 105 m/s, or a speed
+    change beyond +6 / -16 m/s in one 0.27 s frame (about 2.3 g traction, 6 g braking)."""
+    v = np.diff(S) / DT
+    dv = np.diff(v)
+    bad = np.zeros(len(S), bool)
+    bad[1:] |= (v < 0) | (v > 105)
+    bad[2:] |= (dv > 6) | (dv < -16)
+    return bad
+
+
+def glitchy_battles(G: dict, meta: pd.DataFrame) -> set:
+    out = set()
+    for bid, g in meta.groupby("battle_id"):
+        k_lo, k_hi = int(g["k0"].min()) - 15, int(g["k0"].max()) + H
+        for i in {int(g["leader"].iloc[0]), int(g["follower"].iloc[0])}:
+            S = G["S"][i, max(k_lo, 0):k_hi + 1]
+            if np.isfinite(S).all() and implausible(S).any():
+                out.add(bid)
+                break
+    return out
+
+
+def pick_window_span(meta: pd.DataFrame, ok: np.ndarray, battle: str | None, frozen: np.ndarray, glitchy: set | None = None):
     """Battle with an on-track overtake and the most usable windows; span centred on the pass.
     Battles with any frozen-future window are skipped (their real replay would be wrong)."""
-    bad = set(meta.loc[frozen, "battle_id"])
+    bad = set(meta.loc[frozen, "battle_id"]) | (glitchy or set())
     m = meta[ok & ~meta["battle_id"].isin(bad).to_numpy()]
     if battle is None:
         g = m.groupby("battle_id").agg(n=("k0", "size"), ov=("label", lambda s: int((s == 1).sum())))
@@ -105,7 +128,7 @@ def main():
             G = pickle.load(fh)
         meta = D["meta"]
         ok = DS.quality_mask(D)
-        battle, rows = pick_window_span(meta, ok, forced.get(race), frozen_future(D))
+        battle, rows = pick_window_span(meta, ok, forced.get(race), frozen_future(D), glitchy_battles(G, meta))
         # Rebuild the chosen stretch with an anchor at EVERY grid step (the study uses every 4th
         # step); same extractor, labels and inputs, so ghosts can be shown at an exact horizon.
         import src.data.encounters as E
@@ -132,7 +155,8 @@ def main():
         out = {"race_id": race, "battle": battle, "dt": DT, "H": H, "L": L, "k_lo": k_lo,
                "t0": float(G["t"][k_lo]), "drivers": [G["drivers"][i] for i in near],
                "pair": [G["drivers"][i] for i in pair],
-               "S": {G["drivers"][i]: [None if not np.isfinite(v) else round(float(v), 2) for v in S[i]]
+               "S": {G["drivers"][i]: [None if (not np.isfinite(v) or (bad and i not in pair)) else round(float(v), 2)
+                                       for v, bad in zip(S[i], implausible(S[i]))]
                      for i in near},
                "status": [str(s) for s in G["status"][k_lo:k_hi + 1]],
                "lap": {G["drivers"][i]: int(np.nanmax(G["lap"][i, k_lo:k_hi + 1])) for i in pair},
@@ -150,7 +174,7 @@ def main():
                 V = make_view(D, direction)
                 use_rival = var == "actual"
                 ego, _ = sample_run(fam, model, T, V, idx, prep, use_rival, dev, K=K, seed=0)
-                ego_car = foll if direction == "F2L" else lead
+                ego_car = lead if direction == "F2L" else foll  # F2L forecasts the LEADER (window slot 0)
                 for j in range(len(idx)):
                     base = float(G["S"][ego_car[j], k0[j]])
                     q = np.percentile(ego[j], [10, 50, 90], axis=0) + base
@@ -160,7 +184,7 @@ def main():
         per_car = {G["drivers"][i]: [None] * len(idx) for i in pair}
         for direction in ("F2L", "L2F"):
             V = make_view(D, direction)
-            ego_car = foll if direction == "F2L" else lead
+            ego_car = lead if direction == "F2L" else foll  # F2L forecasts the LEADER (window slot 0)
             for j, i in enumerate(idx):
                 kin = np.round(float(G["S"][ego_car[j], k0[j]]) + V.ctx[i, -H:].astype(float), 1).tolist()
                 per_car[G["drivers"][ego_car[j]]][j] = [kin, kin, kin]
