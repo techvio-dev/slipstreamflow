@@ -23,6 +23,8 @@ from src.data import dataset as DS
 from src.models.common import H, make_view
 from src.models.registry import load_run, sample_run
 from src.models.train_nn import Prep
+from src.eval.metrics import probs_from_samples
+from scripts.run_stage4_smoke_train import labels_from_windows
 
 MODELS = [("flow", "actual"), ("stgnn", "actual"), ("kinxgb", "actual"), ("flow", "summary")]
 SPAN_S = 75.0     # seconds of racing exported per race
@@ -117,10 +119,12 @@ def main():
             use_q = json.loads((ART / "runs" / "full" / f"{name}.json").read_text()).get("quality_filter") is not None
             if (direction, use_q) not in preps:
                 Vtr = make_view(restrict(Dtr, qtr) if use_q else Dtr, direction)
-                preps[(direction, use_q)] = (Prep(Vtr), Vtr.ctx.shape[1])
-            prep, d_ctx = preps[(direction, use_q)]
+                lab = Vtr.label[Vtr.label >= 0]
+                base = np.bincount(lab, minlength=4) / max(len(lab), 1)   # same prior as scripts.score_test
+                preps[(direction, use_q)] = (Prep(Vtr), Vtr.ctx.shape[1], base)
+            prep, d_ctx, base = preps[(direction, use_q)]
             model, T, _ = load_run("full", name, d_ctx, dev)
-            models[name] = (model, T, prep)
+            models[name] = (model, T, prep, base)
     del Dtr
     for race in a.races:
         D = DS.load(CACHE / "dataset" / "playback" / "races" / race)
@@ -160,7 +164,10 @@ def main():
                      for i in near},
                "status": [str(s) for s in G["status"][k_lo:k_hi + 1]],
                "lap": {G["drivers"][i]: int(np.nanmax(G["lap"][i, k_lo:k_hi + 1])) for i in pair},
-               "anchors": [int(k) - k_lo for k in k0], "forecasts": {}}
+               "anchors": [int(k) - k_lo for k in k0], "forecasts": {},
+               "outcome_classes": ["no change", "overtake completed", "gap closed, leader holds", "follower dropped back"],
+               "label": [int(x) for x in rows["label"]],
+               "leader": [G["drivers"][int(i)] for i in lead]}
         xy = np.asarray(G["ref"]["xy"], float)
         z = elevation(race, xy)
         step = 4
@@ -169,17 +176,25 @@ def main():
         for fam, var in use_models:
             key = f"{fam}_{var}"
             per_car = {G["drivers"][i]: [None] * len(idx) for i in pair}
+            probs = []
             for direction in ("F2L", "L2F"):
-                model, T, prep = models[f"{fam}_{var}_{direction}_s0"]
+                model, T, prep, base = models[f"{fam}_{var}_{direction}_s0"]
                 V = make_view(D, direction)
                 use_rival = var == "actual"
-                ego, _ = sample_run(fam, model, T, V, idx, prep, use_rival, dev, K=K, seed=0)
+                ego, riv = sample_run(fam, model, T, V, idx, prep, use_rival, dev, K=K, seed=0)
+                # duel outcome probabilities exactly as the scorer computes them (uncalibrated)
+                if riv is not None:
+                    probs.append(probs_from_samples(labels_from_windows(ego, riv, D, idx, direction), 4, prior=base))
+                elif fam == "kinxgb" and use_rival:
+                    probs.append(model.predict_proba(V.subset(idx)))
                 ego_car = lead if direction == "F2L" else foll  # F2L forecasts the LEADER (window slot 0)
                 for j in range(len(idx)):
                     base = float(G["S"][ego_car[j], k0[j]])
                     q = np.percentile(ego[j], [10, 50, 90], axis=0) + base
                     per_car[G["drivers"][ego_car[j]]][j] = np.round(q, 1).tolist()
             out["forecasts"][key] = per_car
+            if probs:   # mean of the F2L and L2F systems' probabilities; classes as in CLASSES
+                out.setdefault("outcomes", {})[key] = np.round(np.mean(probs, 0), 3).tolist()
         # physics baseline: the constant-pace kinematic extrapolation every model receives as input
         per_car = {G["drivers"][i]: [None] * len(idx) for i in pair}
         for direction in ("F2L", "L2F"):
