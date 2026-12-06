@@ -1,8 +1,10 @@
 # Multi-model ghost playback (exploratory demo)
 
-Real duels on four circuits replayed with each model's "ghost car": where the model (the saved
-seed-0 checkpoint of each family) said the car would be, from a forecast made 2, 4 or 8 s earlier.
-A physics baseline (the kinematic extrapolation every model receives as input) is shown for
+Real duels on four circuits replayed one forecast at a time: each model's "ghost car" (the saved
+seed-0 checkpoint of each family) starts on the real car, drives its 8 s forecast on its own, and
+the episode ends with how far off it was. Forecasts from different windows are never stitched
+together (stitching made ghosts look like they braked and surged).
+A physics rule (off by default; the kinematic extrapolation every model receives as input) is shown for
 reference. Views: all models on one circuit, all circuits at once, and a 3D ghost mode (three.js)
 with chase, leader, trackside-TV and orbit cameras. The gap chart shows the gap in seconds, or each
 model's forecast miss in metres. Qatar 2026 (29 Nov) was never used

@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
 <title>Forecast ghosts on track</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
@@ -63,16 +64,18 @@ main{padding:12px max(3vw,14px) 24px}
 .notes li{margin:3px 0}
 #load{padding:40px;color:var(--dim)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:640px;width:100%;background:var(--panel)}th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-weight:600;font-size:14px}td.best{color:#7dff9a;font-weight:700}
-.hide{display:none!important}
+details{background:var(--panel);border:1px solid var(--line);padding:12px 16px;margin:14px 0}summary{cursor:pointer;font-weight:bold}details li{max-width:90ch;margin:.5em 0}.age progress{width:48px;height:6px;vertical-align:middle}.hide{display:none!important}
 @media(max-width:600px){header p{font-size:14px}.pn{aspect-ratio:4/3}#v3{height:62vh}.tower{display:none}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.lab{opacity:0;transition:opacity .18s;z-index:1}.hud,.tower,.err,.tag{z-index:2}.episodeCard{position:absolute;z-index:4;top:12%;left:50%;transform:translateX(-50%);background:#14151cef;color:white;padding:10px;border-radius:6px;width:max-content;max-width:90%;pointer-events:none}.episodeCard[hidden]{display:none}#hud{top:auto;bottom:10px;left:10px;width:auto;max-width:60%;background:#0d0e13d9;padding:6px 8px;border-left:3px solid #e10600;border-radius:4px;font-size:12px;gap:4px;font-variant-numeric:tabular-nums}
+.hudtop{display:flex;align-items:center;gap:6px;white-space:nowrap}.hudtop progress{width:70px;height:6px}.hudt{border-collapse:collapse}.hudt th,.hudt td{padding:1px 8px 1px 0;text-align:left;white-space:nowrap;font-weight:500}.hudt th{color:#aab;font-weight:600}.hudt small{color:#889;margin-left:3px}.hudnote{color:#778;font-size:10.5px}.pn .err{font-size:11px}.pn .strip{padding:1px 4px}
 </style>
 </head>
 <body>
 <header>
   <div>
     <h1>Real duels, raced against ghosts from all five models</h1>
-    <p>Each translucent ghost drives the path a model predicted at the moment its forecast was issued; then a fresh forecast starts again from the real car. Rolling forecast instead shows the prediction issued one selected horizon earlier. The further the ghost drifts from its car, the worse the forecast. The grey ghost is plain physics: the qualifying-lap speed profile at the car's recent pace. Qatar 2026 was never seen by any model or analysis.</p>
+    <p>Each translucent ghost drives the path a model predicted at the moment its forecast was issued; then a fresh forecast starts again from the real car. The further the ghost drifts from its car, the worse the forecast. The grey ghost is plain physics: the qualifying-lap speed profile at the car's recent pace. Qatar 2026 was never seen by any model or analysis.</p>
   </div>
 </header>
 <div class="bar">
@@ -83,16 +86,12 @@ main{padding:12px max(3vw,14px) 24px}
   </div>
   <select id="race" aria-label="Circuit"></select>
   <select id="model" aria-label="Forecaster" class="hide"></select>
+  <label id="gridPhysics"><input type="checkbox"> Physics rule (simple baseline)</label>
   <button id="play">Play</button>
   <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Playback position">
   <span class="clock" id="clock">0.0 s</span>
-  <div class="seg" id="gm" role="group" aria-label="Ghost mode">
-    <button data-g="replay" aria-pressed="true">Ghost runs one forecast</button><button data-g="rolling" aria-pressed="false">Rolling forecast</button>
-  </div>
-  <span class="lbl" id="hzl">new forecast every</span>
-  <div class="seg" id="hz" role="group" aria-label="Ghost horizon">
-    <button data-h="8" aria-pressed="false">2 s</button><button data-h="15" aria-pressed="false">4 s</button><button data-h="30" aria-pressed="true">8 s</button>
-  </div>
+  <button id="prev">Prev forecast</button><select id="episode" aria-label="Forecast episode"></select><button id="next">Next forecast</button>
+  <label><input id="auto" type="checkbox" checked> Auto-advance</label>
   <div class="seg" id="spd" role="group" aria-label="Speed">
     <button data-s="0.5" aria-pressed="false">½×</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button>
   </div>
@@ -109,8 +108,9 @@ main{padding:12px max(3vw,14px) 24px}
     </div>
     <div id="v3"><div class="hud" id="hud"></div><div class="tower" id="tower"></div></div>
   </div>
-  <label>Chart <select id="metric"><option value="gap">Gap (s)</option><option value="miss">Forecast miss (m)</option></select></label>
-  <div class="fig" id="gapfig" aria-label="Gap between the two duellists, real and forecast"><svg id="gapsvg"></svg></div><p id="gapcaption"></p>
+  <details open><summary>How to read this</summary><p>Each ghost runs one forecast made where the cars start. After 8 s, the results show how far each ghost finished ahead or behind. The next forecast starts from the cars’ recorded positions. The optional physics rule guesses pace from the last 4 s, so it slows after slow corners.</p></details>
+  <label>Chart <select id="metric"><option value="gap">Gap (s)</option><option value="miss">Forecast miss (m)</option><option value="speed">Speed (km/h)</option></select></label> <label id="carControl" hidden>Car <select id="chartCar"></select></label>
+  <div class="fig" id="gapfig"><svg id="gapsvg"></svg></div><p id="gapcaption"></p>
   <h2 style="margin:28px 0 4px;font-size:24px">How accurate are the ghosts?</h2>
   <p id="verdict" style="margin:0 0 10px;color:var(--dim);max-width:75ch"></p>
   <div class="scroll"><table id="score"></table></div>
@@ -120,8 +120,7 @@ main{padding:12px max(3vw,14px) 24px}
   <ul>
     <li><b>Real cars</b> are the actual 2024 or 2026 telemetry, replayed on each circuit's reference line. Team colours come from the official results.</li>
     <li><b>Ghost cars</b>: every 0.27 s, each trained model, held fixed after training with random seed 0, forecasts the next 8 s of both duellists from the previous 4 s (100 samples; the ghost is the median, and the faint bar beside the ghost in the 2D view marks its 10–90% range). Each car uses the model trained for its role (follower or leader).</li>
-    <li><b>Ghost runs one forecast</b> (default) replays a single forecast smoothly for 2, 4 or 8 s, like a broadcast ghost car, then restarts at the real car with a new forecast. <b>Rolling forecast</b> shows, at each moment, the forecast made 2, 4 or 8 s earlier; because a different forecast is used every frame, that ghost looks jittery even when each forecast is reasonable.</li>
-    <li><b>Physics baseline</b> drives each car along the circuit's qualifying-lap speed profile, scaled to its recent pace, with braking and traction limits; it is the starting point every model is given, so the distance between the grey ghost and the coloured ones is what the models learned.</li>
+    <li><b>Physics rule (simple baseline)</b> drives each car along the circuit's qualifying-lap speed profile, scaled to its recent pace, with braking and traction limits; it is the starting point every model is given, so the distance between the grey ghost and the coloured ones is what the models learned.</li>
     <li><b>SlipstreamFlow without rival</b> is the same model trained without the rival's trajectory: the study uses this comparison to measure the effect of seeing the rival.</li>
     <li><b>The 2024 races</b> come from the validation season, which the team used to choose models, so they flatter the models. <b>Qatar 2026</b> (29 November) was downloaded for this replay only; no model, threshold or analysis has touched it. 2026 cars run without DRS under new rules.</li>
     <li><b>Lateral positions are illustrative.</b> The models forecast progress along the track only; cars are spread across the track when side by side so both are visible. Elevation in the 3D view comes from qualifying telemetry.</li>
@@ -133,10 +132,10 @@ main{padding:12px max(3vw,14px) 24px}
 <script>
 {
 const RACES=[["2026_Qatar","Lusail 2026 · unseen race"],["2024_Italian","Monza 2024"],["2024_Belgian","Spa-Francorchamps 2024"],["2024_Japanese","Suzuka 2024"]];
-const MODELS=[["flow_actual","SlipstreamFlow","--flow"],["stgnn_actual","ST-GNN-SSM","--stgnn"],["kinxgb_actual","Kin-XGBoost","--kinxgb"],["flow_summary","SlipstreamFlow, no rival","--flowsum"],["kinematic","Physics baseline","--kin"]];
+const MODELS=[["flow_actual","SlipstreamFlow","--flow"],["stgnn_actual","ST-GNN-SSM","--stgnn"],["kinxgb_actual","Kin-XGBoost","--kinxgb"],["flow_summary","SlipstreamFlow, no rival","--flowsum"],["kinematic","Physics rule (simple baseline)","--kin"]];
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const MC=Object.fromEntries(MODELS.map(m=>[m[0],css(m[2])]));
-const st={mode:"grid",race:RACES[0][0],model:"flow_actual",h:30,gm:"replay",speed:1,playing:false,tau:0,cam:"chase",show:new Set(["flow_actual","stgnn_actual","kinxgb_actual","kinematic"])};
+const st={mode:"grid",race:RACES[0][0],model:"flow_actual",ep:0,phase:"run",elapsed:0,epoch:0,speed:1,playing:false,tau:0,cam:"chase",show:new Set(["flow_actual","stgnn_actual","kinxgb_actual"]),gridPhysics:false};
 const DATA={};const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -147,6 +146,12 @@ function prep(d){
   d.geo={N,cum,x:x.map(v=>v-mx),y:y.map(v=>v-my),z:z.map(v=>v-mz),tot:cum[N]};
   d.F=d.S[d.pair[0]].length;d.anc=new Map(d.anchors.map((a,j)=>[a,j]));const teams={McLaren:"#ff8000",Ferrari:"#e8002d",Mercedes:"#27f4d2",Alpine:"#ff87bc",Williams:"#64c4ff","Red Bull Racing":"#3671c6","Aston Martin":"#229971","Haas F1 Team":"#b6babd","Kick Sauber":"#52e252",Audi:"#e60012",Cadillac:"#aca9a2",RB:"#6692ff","Racing Bulls":"#6692ff"};
   d.colour=c=>d.colours?.[c]||teams[d.teams?.[c]]||"#cccccc";
+  d.episodes=[];
+  const valid=d.anchors.filter(a=>a+d.H<d.F&&d.pair.every(c=>d.S[c].slice(a,a+d.H+1).every(Number.isFinite)&&MODELS.every(([m])=>d.forecasts[m][c][d.anc.get(a)])));
+  for(let target=d.anchors[0];target+d.H<d.F;target+=d.H){
+    const a=valid.filter(a=>Math.abs(a-target)<d.H/2).sort((a,b)=>Math.abs(a-target)-Math.abs(b-target))[0];
+    if(a!=null)d.episodes.push(a);
+  }
   return d;
 }
 function at(d,S){ // progress (m) -> {x,y,z,hx,hy}
@@ -156,54 +161,107 @@ function at(d,S){ // progress (m) -> {x,y,z,hx,hy}
   const dx=g.x[j]-g.x[lo],dy=g.y[j]-g.y[lo],n=Math.hypot(dx,dy)||1;
   return {x:g.x[lo]+dx*f,y:g.y[lo]+dy*f,z:g.z[lo]+(g.z[j]-g.z[lo])*f,hx:dx/n,hy:dy/n};
 }
-function realS(d,c,fr){const a=d.S[c];const i=Math.floor(fr),f=fr-i;const u=a[i],v=a[Math.min(i+1,d.F-1)];if(u==null)return null;if(v==null)return u;return u+(v-u)*f}
-function fcAt(d,m,c,a,k){const fc=d.forecasts[m]&&d.forecasts[m][c];const j=d.anc.get(a),h=k-a;if(j==null||!fc||!fc[j]||h<1||h>d.H)return null;return {p10:fc[j][0][h-1],p50:fc[j][1][h-1],p90:fc[j][2][h-1]}}
-function replayAnchor(d,k){
-  const limit=Math.min(st.h,d.H);
-  if(d.period!==limit){
-    d.period=limit;d.issue=[];let j=-1,active=null;
-    for(let i=0;i<=d.F;i++){
-      while(j+1<d.anchors.length&&d.anchors[j+1]<=i-1)j++;
-      if(active==null||i-active>limit)active=d.anchors[j];
-      d.issue[i]=active!=null&&i-active<=limit?active:null;
-    }
-  }
-  return d.issue[k];
+function cubic(samples,t,derivative=false){
+  if(t<0||t>samples.length-1)return null;
+  const i=Math.min(Math.floor(t),samples.length-2), f=t-i, a=samples[i],b=samples[i+1];
+  if(a==null||b==null)return derivative?null:(f===1?b:a);
+  const delta=b-a, tangent=v=>v*delta>0?2*v*delta/(v+delta):0;
+  const left=samples[i-1]==null?delta:tangent(a-samples[i-1]);
+  const right=samples[i+2]==null?delta:tangent(samples[i+2]-b);
+  const q=3*delta-2*left-right,r=left+right-2*delta;
+  return derivative?left+f*(2*q+3*f*r):a+f*(left+f*(q+f*r));
 }
-function ghostAt(d,m,c,k){
-  if(st.gm==="replay")return ghostS(d,m,c,k);
-  for(const dh of [0,1,-1,2,-2,3,-3]){
-    const anchor=k-st.h-dh,g=fcAt(d,m,c,anchor,k);
-    if(g)return {...g,anchor};
-  }
-  return null;
+const realS=(d,c,fr)=>cubic(d.S[c],fr);
+const anchor=d=>d.episodes[st.ep];
+function ghostAt(d,m,c,fr,a=anchor(d)){
+  const fc=d.forecasts[m][c][d.anc.get(a)];
+  if(!fc||fr<a||fr>a+d.H)return null;
+  fc.paths??=fc.map(path=>[d.S[c][a],...path]);
+  const [p10,p50,p90]=fc.paths.map(path=>cubic(path,fr-a));
+  return {p10,p50,p90,anchor:a,path:fc.paths[1]};
 }
-function ghostS(d,m,c,fr){
-  const i=Math.floor(fr),f=fr-i;
-  let u,v,anchor;
-  if(st.gm==="replay"){
-    anchor=fr===d.anchors[0]?fr:replayAnchor(d,Math.ceil(fr));
-    if(anchor==null||!d.forecasts[m][c][d.anc.get(anchor)])return null;
-    const start=d.S[c][anchor];
-    u=i===anchor&&start!=null?{p10:start,p50:start,p90:start}:fcAt(d,m,c,anchor,i);
-    v=fcAt(d,m,c,anchor,i+1);
-  }else{
-    u=ghostAt(d,m,c,i);v=f?ghostAt(d,m,c,i+1):null;anchor=u?.anchor;
-  }
-  if(!u)return null;
-  const g={...u,anchor};
-  if(f&&v)for(const key of ["p10","p50","p90"])g[key]+=f*(v[key]-u[key]);
-  return g;
-}
+const ghostS=ghostAt;
+function velocity(d,c,fr,m,g){return cubic(m?g.path:d.S[c],m?fr-g.anchor:fr,true)*3.6/d.dt}
+const dur=()=>DATA[st.race].H*DATA[st.race].dt;
+const frameOf=d=>anchor(d)+Math.min(d.H,st.tau/d.dt);
+const count=()=>st.mode==="circuits"?Math.min(...Object.values(DATA).map(d=>d.episodes.length)):DATA[st.race].episodes.length;
+function ageBar(d){return `<b>${esc(RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id)} · lap ${lapAt(d,anchor(d))} · Forecast ${st.ep+1} of ${count()}</b><div>forecast made ${st.tau.toFixed(1)} s ago / ${dur()} s <progress max="${dur()}" value="${st.tau}"></progress></div>`}
+function lapAt(d,a){const c=d.pair[0];return d.lap[c]+Math.floor(d.S[c][a]/d.L)-Math.floor(d.S[c].find(Number.isFinite)/d.L)}
+function ghostAlpha(){return st.phase==="title"?0:st.phase==="result"?Math.min(1,Math.max(0,(1.5-st.elapsed)/.3)):Math.min(1,st.tau/.3)}
 function pose(d,S){
   const p=at(d,S),a=at(d,S-10),b=at(d,S+10),dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;
   return {...p,hx:dx/n,hy:dy/n,pitch:Math.atan2(b.z-a.z,n)};
 }
 function lane(d,c,fr){const k=d.pair.indexOf(c);if(k<0)return 0;const g=Math.abs((realS(d,d.pair[0],fr)??0)-(realS(d,d.pair[1],fr)??0));const p=Math.max(0,Math.min(1,1-(g-8)/30));return (k?1:-1)*2.6*p*p*(3-2*p)}
-const frames=d=>d.F-1;const dur=()=>Math.max(...(st.mode==="circuits"?Object.values(DATA):[DATA[st.race]]).map(d=>(d.F-1-d.anchors[0]-off())*d.dt));
-const off=()=>st.gm==="replay"?1:st.h;const frameOf=d=>Math.min(st.tau/d.dt+d.anchors[0]+off(),frames(d));
-
-/* ---------- 2D panels ---------- */
+const debug=new URLSearchParams(location.search).get("debug")==="1";
+let tagMax=0;
+function layoutTags(host,d,real,ghost,models,follower){
+  // Tags are placed in a fixed priority order using their real on-screen boxes:
+  // 1 duellists' name tags, 2 each duellist's ghost tags (merged chip or fixed per-model stack, moved
+  // to the next free slot below the car only when needed), 3 other cars' tags, nearest first, which
+  // fade out instead of overlapping. Every state change needs a clear margin and a 0.5 s hold, a tag
+  // only jumps to a new place while fully hidden, and visible tags glide (time constant 0.12 s).
+  const now=performance.now(),dt=Math.min((now-(host.tagTime??now))/1000,.1);host.tagTime=now;
+  const nodes=host.tagNodes??=new Map(),state=host.tagState??=new Map(),seen=new Set(),placed=[];
+  const S=k=>{let v=state.get(k);if(!v){v={on:true,t:-1e9,slot:0,merged:null};state.set(k,v)}return v};
+  const node=(key,content,colour)=>{let el=nodes.get(key);
+    if(!el){el=document.createElement("div");el.className="lab";el.style.opacity=0;el.alpha=0;el.hid=now-1e4;host.append(el);nodes.set(key,el)}
+    seen.add(key);if(el.content!==content){el.innerHTML=content;el.content=content}el.style.setProperty("--c",colour);return el};
+  const box=(el,q,left,dy)=>{const w=el.offsetWidth,h=el.offsetHeight;return {x:q.x+(left?-8-w:8),y:q.y+dy-h,w,h}};
+  const hits=(r,m=0)=>placed.some(o=>r.x-m<o.x+o.w&&o.x-m<r.x+r.w&&r.y-m<o.y+o.h&&o.y-m<r.y+r.h);
+  const hide=el=>{if(el.alpha>0){el.alpha=0;el.hid=now;el.style.opacity=0}};
+  const show=(el,r,alpha)=>{
+    const hiddenLong=el.alpha===0&&now-el.hid>200;
+    if(el.x==null||hiddenLong||(el.epoch!==st.epoch&&Math.hypot(r.x-el.x,r.y-el.y)>40&&el.alpha===0)){el.x=r.x;el.y=r.y}
+    else if(el.epoch!==st.epoch&&Math.hypot(r.x-el.x,r.y-el.y)>40){ // cut: hide now, reappear in place next frame
+      el.style.transition="none";el.style.opacity=0;void el.offsetWidth;el.style.transition="";el.alpha=0;el.hid=now-1e4;el.x=r.x;el.y=r.y}
+    el.epoch=st.epoch;
+    const dx=r.x-el.x,dy=r.y-el.y,k=Math.min(1-Math.exp(-dt/.12),5.8/(Math.hypot(dx,dy)||1));
+    el.x+=dx*k;el.y+=dy*k;
+    if(debug&&st.playing&&st.phase==="run"&&el.alpha>0)tagMax=Math.max(tagMax,Math.hypot(dx*k,dy*k));
+    el.style.transform=`translate3d(${el.x}px,${el.y}px,0)`;
+    if(alpha!==el.alpha){el.alpha=alpha;el.style.opacity=alpha;if(!alpha)el.hid=now}
+    placed.push({x:r.x,y:r.y,w:r.w,h:r.h})};
+  // 1. duellists
+  for(const c of d.pair){const q=real[c],el=node(c,esc(c),d.colour(c));if(q?.ok)show(el,box(el,q,c===follower,-4),1);else hide(el)}
+  // 2. duellists' ghost tags
+  const ga=ghostAlpha(),dot=m=>`<span style="color:${MC[m]}">●</span> ${TAG[m]}`;
+  for(const c of d.pair){
+    const visible=models.filter(m=>ghost[m+c]?.ok),pts=[real[c],...visible.map(m=>ghost[m+c])].filter(p=>p?.ok),g=S("g"+c);
+    let dist=Infinity;pts.forEach((p,i)=>pts.slice(i+1).forEach(q=>dist=Math.min(dist,Math.hypot(p.x-q.x,p.y-q.y))));
+    if(g.merged==null||g.epoch!==st.epoch){g.merged=dist<70;g.mt=now;g.epoch=st.epoch}
+    else if(now-g.mt>=500&&(g.merged?dist>110:dist<70)){g.merged=!g.merged;g.mt=now}
+    const left=c===follower,anchor=real[c]?.ok?real[c]:ghost[visible[0]+c];
+    const items=!visible.length||!anchor?.ok?[]:g.merged
+      ?[["group"+c,esc(c)+" ghosts: "+visible.map(dot).join(" "),d.colour(c),anchor,22]]
+      :visible.map(m=>[m+c,dot(m)+" · "+esc(c),MC[m],ghost[m+c],22+MODELS.findIndex(([id])=>id===m)*18]);
+    const used=new Set(items.map(i=>i[0]));
+    for(const k of ["group"+c,...MODELS.map(([m])=>m+c)])if(!used.has(k)&&nodes.has(k))hide(nodes.get(k));
+    if(!items.length)continue;
+    const els=items.map(([k,html,col])=>node(k,html,col));
+    const boxes=slot=>items.map(([, , ,q,dy],i)=>box(els[i],q,left,dy+slot*22));
+    const free=(slot,m)=>!boxes(slot).some(b=>hits(b,m));
+    let slot=g.slot??0;
+    if(!free(slot,0)){slot=[0,1,2,3,4].find(s=>free(s,0))??slot;g.st=now}
+    else if(slot>0&&now-(g.st??0)>=500){const up=[...Array(slot).keys()].find(s=>free(s,8));if(up!=null){slot=up;g.st=now}}
+    g.slot=slot;boxes(slot).forEach((b,i)=>show(els[i],b,ga));
+  }
+  // 3. other cars, nearest (lowest on screen) first
+  const others=Object.entries(real).filter(([c])=>!d.pair.includes(c));
+  others.sort(([,a],[,b])=>(b?.ok?b.y:-1e9)-(a?.ok?a.y:-1e9));
+  for(const [c,q] of others){const el=node(c,esc(c),d.colour(c)),h=S("r"+c);
+    if(!q?.ok){hide(el);continue}
+    const r=box(el,q,false,-4);
+    if(h.on&&hits(r,0)){h.on=false;h.t=now}
+    else if(!h.on&&now-h.t>=500&&!hits(r,10)){h.on=true;h.t=now}
+    if(h.on)show(el,r,1);else hide(el)}
+  for(const [key,el] of nodes)if(!seen.has(key))hide(el);
+}
+function followerAt(host,d,fr){
+  const [a,b]=d.pair,delta=realS(d,a,fr)-realS(d,b,fr);
+  if(!host.follower||host.epoch!==st.epoch||host.follower===a&&delta>4||host.follower===b&&delta< -4)host.follower=delta<0?a:b;
+  host.epoch=st.epoch;return host.follower;
+}
 function drawPanel(cv,d,m){
   const W=cv.clientWidth,Hh=cv.clientHeight,r=devicePixelRatio||1;if(cv.width!==W*r){cv.width=W*r;cv.height=Hh*r}
   const x=cv.getContext("2d");x.setTransform(r,0,0,r,0,0);x.fillStyle="#1f3320";x.fillRect(0,0,W,Hh);
@@ -218,46 +276,58 @@ function drawPanel(cv,d,m){
   x.beginPath();g.x.forEach((v,i)=>i?x.lineTo(v,g.y[i]):x.moveTo(v,g.y[i]));x.closePath();
   x.strokeStyle="#d8d8d8";x.lineWidth=15.5;x.stroke();x.strokeStyle="#3a3a40";x.lineWidth=14;x.stroke();
   x.setLineDash([3,6]);x.strokeStyle="rgba(255,255,255,.12)";x.lineWidth=.25;x.stroke();x.setLineDash([]);
-  const car=(S,c,col,ghost,lo,hi)=>{const p=at(d,S),o=lane(d,c,fr),nx=-p.hy,ny=p.hx,X=p.x+nx*o,Y=p.y+ny*o;
+  const car=(S,c,col,ghost,lo,hi,alpha=1,atFrame=fr)=>{const p=pose(d,S),o=lane(d,c,atFrame),nx=-p.hy,ny=p.hx,X=p.x+nx*o,Y=p.y+ny*o;
     if(ghost){
-      x.strokeStyle=col;x.globalAlpha=.3;x.lineWidth=1.6;x.beginPath();
+      x.strokeStyle=col;x.globalAlpha=.3*alpha;x.lineWidth=1.6;x.beginPath();
       const steps=Math.max(1,Math.ceil(Math.abs(hi-lo)/4));
       for(let i=0;i<=steps;i++){const q=pose(d,lo+(hi-lo)*i/steps);x[i?"lineTo":"moveTo"](q.x-q.hy*o,q.y+q.hx*o)}
       x.stroke();const q=pose(d,realS(d,c,fr));x.beginPath();x.moveTo(q.x-q.hy*o,q.y+q.hx*o);x.lineTo(X,Y);
-      x.setLineDash([1,.8]);x.lineWidth=.45;x.globalAlpha=.85;x.stroke();x.setLineDash([]);
+      x.setLineDash([1,.8]);x.lineWidth=.45;x.globalAlpha=.85*alpha;x.stroke();x.setLineDash([]);
     }
     x.save();x.translate(X,Y);x.rotate(Math.atan2(p.hy,p.hx));
     x.globalAlpha=ghost?0:1;x.fillStyle=col;
     x.fillRect(-2.6,-.55,5.0,1.1);x.fillRect(-.8,-.95,2.3,1.9);x.fillRect(2.2,-1.0,.45,2.0);x.fillRect(-2.9,-.8,.5,1.6);
     x.fillStyle=ghost?col:"#111";[[1.6,.95],[1.6,-.95],[-1.8,.95],[-1.8,-.95]].forEach(([u,v])=>x.fillRect(u-.36,v-.22,.72,.44));
-    if(ghost){x.globalAlpha=.95;x.strokeStyle=col;x.lineWidth=.18;x.strokeRect(-2.9,-1.0,5.55,2.0);x.fillStyle=d.colour(c);x.fillRect(1.6,-.5,.85,1)}
+    if(ghost){x.globalAlpha=.95*alpha;x.strokeStyle=col;x.lineWidth=.18;x.strokeRect(-2.9,-1.0,5.55,2.0);x.fillStyle=d.colour(c);x.fillRect(1.6,-.5,.85,1)}
     x.restore();x.globalAlpha=1;return [X,Y]};
   for(const c of d.drivers){if(d.pair.includes(c))continue;const s=realS(d,c,fr);if(s!=null)car(s,c,d.colour(c),false)}
   const labels=[];
   for(const c of d.pair)labels.push([c,car(realS(d,c,fr),c,d.colour(c),false)]);
-  forecasts.forEach((g,i)=>{if(g)car(g.p50,d.pair[i],MC[m],true,g.p10,g.p90)});
+  const dots={};forecasts.forEach((g,i)=>{if(g)dots[m+d.pair[i]]=car(g.p50,d.pair[i],MC[m],true,g.p10,g.p90,ghostAlpha())});
   const T=x.getTransform();x.restore();
-  x.font="700 13px Titillium Web";let previous;labels.forEach(([c,[X,Y]],i)=>{const q=T.transformPoint(new DOMPoint(X,Y));const px=Math.max(2,Math.min(W-38,q.x/r+(i?14:-50)))-14;
-    let py=Math.max(11,Math.min(Hh-10,q.y/r));
-    if(previous&&Math.abs(previous[0]-px)<38&&Math.abs(previous[1]-py)<20)py=previous[1]+20<=Hh-10?previous[1]+20:previous[1]-20;
-    previous=[px,py];
-    x.fillStyle="rgba(10,10,14,.85)";x.fillRect(px+14,py-10,36,19);x.fillStyle=d.colour(c);x.fillRect(px+14,py-10,3,19);x.fillStyle="#fff";x.fillText(c,px+20,py+4)});
+  function project([X,Y]){const q=T.transformPoint(new DOMPoint(X,Y)),x=q.x/r,y=q.y/r;return {x,y,ok:x>=0&&y>=0&&x<W&&y<Hh}}
+  layoutTags(cv.parentNode,d,Object.fromEntries(labels.map(([c,p])=>[c,project(p)])),Object.fromEntries(Object.entries(dots).map(([id,p])=>[id,project(p)])),[m],followerAt(cv,d,fr));
 }
 const SC={};function score(d,m,h){const key=d.race_id+m+h;if(SC[key]==null){let s=0,b=0,n=0;for(const c of d.pair)d.anchors.forEach((a,j)=>{const f=d.forecasts[m][c][j],r=d.S[c][a+h];if(f&&r!=null){const e=f[1][h-1]-r;s+=Math.abs(e);b+=e;n++}});SC[key]={mae:n?s/n:NaN,bias:n?b/n:NaN,n}}return SC[key]}
-function errText(d,m){const fr=frameOf(d);return `<span style="color:var(--dim)">mean miss at ${Math.round(st.h*d.dt)} s: ${score(d,m,st.h).mae.toFixed(1)} m</span><br>`+d.pair.map(c=>{const gs=ghostS(d,m,c,fr),s=realS(d,c,fr);if(!gs||s==null)return `${esc(c)} · no forecast here (data-quality filter)`;const e=gs.p50-s;return `${esc(c)} ghost ${Math.abs(e).toFixed(1)} m ${e>=0?"ahead":"behind"}${st.gm==="replay"?" · age "+((fr-gs.anchor)*d.dt).toFixed(1)+" s":""}`}).join("<br>")}
+function readout(d,c,m,fr,result){
+  const g=ghostS(d,m,c,fr),e=g.p50-realS(d,c,fr),v=velocity(d,c,fr)/3.6;
+  const sign=e>=0?"+":"−",sec=v>0?(Math.abs(e)/v).toFixed(2):"—";
+  const value=result?`${Math.abs(e).toFixed(1)} m ${e>=0?"ahead":"behind"} (${sec} s)`:`${sign}${Math.abs(e).toFixed(1)} m / ${sign}${sec} s · ${Math.round(velocity(d,c,fr,m,g))} km/h`;
+  return `<span style="color:${Math.abs(e)<3?"#88e391":Math.abs(e)<8?"#ffc960":"#ff8383"}">${TAG[m]} ${value}</span>`;
+}
+function hudTable(d,fr){
+  const ms=MODELS.map(([m])=>m).filter(m=>st.show.has(m)),res=st.phase==="result";
+  const cell=(c,m)=>{const g=ghostS(d,m,c,fr);if(!g)return `<td>—</td>`;const e=g.p50-realS(d,c,fr),v=velocity(d,c,fr)/3.6,a=Math.abs(e);
+    return `<td style="color:${a<3?"#88e391":a<8?"#ffc960":"#ff8383"}">${e>=0?"+":"−"}${a.toFixed(1)} m<small> ${v>0?(a/v).toFixed(2):"—"} s</small></td>`};
+  const head=`<tr><th>${res?"miss after 8 s":"ghost vs car"}</th>${d.pair.map(c=>`<th><span style="color:${d.colour(c)}">▌</span>${esc(c)} <small>${Math.round(velocity(d,c,fr))} km/h</small></th>`).join("")}</tr>`;
+  const rows=ms.map(m=>`<tr><td><span style="color:${MC[m]}">●</span> ${TAG[m]}</td>${d.pair.map(c=>cell(c,m)).join("")}</tr>`).join("");
+  return `<div class="hudtop"><b>${esc(RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id)}</b> · lap ${lapAt(d,anchor(d))} · forecast ${st.ep+1}/${count()}<progress max="${dur()}" value="${st.tau}"></progress><span>${st.tau.toFixed(1)} s</span></div><table class="hudt">${head}${rows}</table><div class="hudnote">+ ahead / − behind the real car · green &lt; 3 m, amber &lt; 8 m</div>`;
+}
+function errText(d,m){return ageBar(d)+d.pair.map(c=>strip(d,c,frameOf(d),[m])).join("")}
+function gridModels(){return MODELS.filter(([m])=>m!=="kinematic"||st.gridPhysics)}
 function buildGrid(){
-  const G=$("#grid");const items=st.mode==="grid"?MODELS.map(m=>[st.race,m[0]]):RACES.map(r=>[r[0],st.model]);
+  const G=$("#grid");const items=st.mode==="grid"?gridModels().map(m=>[st.race,m[0]]):RACES.map(r=>[r[0],st.model]);
   G.innerHTML=items.map(([r,m],i)=>{const name=st.mode==="grid"?MODELS.find(z=>z[0]===m)[1]:RACES.find(z=>z[0]===r)[1];
     const sub=st.mode==="grid"?RACES.find(z=>z[0]===r)[1]:MODELS.find(z=>z[0]===m)[1];
     return `<div class="pn" data-i="${i}"><canvas></canvas><div class="tag" style="--c:${MC[m]}">${esc(name)}<small>${esc(sub)} · ${esc(DATA[r].pair.join(" v "))}</small></div><div class="flag">SAFETY CAR</div><div class="err"></div></div>`}).join("");
   G._items=items;
   if(st.mode==="circuits")items.forEach(([r],i)=>{
     const panel=G.children[i];panel.tabIndex=0;panel.setAttribute("role","button");
-    panel.onclick=()=>{st.race=r;$("#race").value=r;drawGap()};
+    panel.onclick=()=>{st.race=r;$("#race").value=r;picker();drawGap()};
     panel.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();panel.click()}};
   });
 }
-function renderGrid(){const G=$("#grid");(G._items||[]).forEach(([r,m],i)=>{const el=G.children[i],d=DATA[r];drawPanel(el.querySelector("canvas"),d,m);el.querySelector(".err").innerHTML=errText(d,m);
+function renderGrid(){const G=$("#grid");(G._items||[]).forEach(([r,m],i)=>{const el=G.children[i],d=DATA[r];drawPanel(el.querySelector("canvas"),d,m);if(hudDue)el.querySelector(".err").innerHTML=errText(d,m);
   const s=d.status[Math.floor(frameOf(d))];el.querySelector(".flag").style.display=(s==="4"||s==="6"||s==="7")?"block":"none"})}
 
 /* ---------- gap chart ---------- */
@@ -269,43 +339,47 @@ function timeAtPosition(samples,s,k){
   return a==null||b==null||b<=a?null:i+(s-a)/(b-a);
 }
 let chartKey="";
+function metricStart(d){return $("#metric").value==="gap"?0:anchor(d)}
 function drawGap(){
   const svg=$("#gapsvg"),d=DATA[st.race],W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
-  const [a,b]=d.pair,k0=d.anchors[0]+off(),miss=$("#metric").value==="miss";
-  const models=st.mode==="ghost3d"?[...st.show]:st.mode==="grid"?MODELS.map(([m])=>m):[st.model];
-  const X=k=>48+(k-k0)/(d.F-1-k0)*(W-60);
-  const key=[st.race,st.gm,st.h,models,miss,W,H].join("|");
+  const [a,b]=d.pair,k0=metricStart(d),metric=$("#metric").value,miss=metric==="miss",speed=metric==="speed";
+  const picker=$("#chartCar");$("#carControl").hidden=!speed;
+  if(picker.dataset.race!==st.race){picker.innerHTML=d.pair.map(c=>`<option>${esc(c)}</option>`).join("");picker.dataset.race=st.race}
+  const car=picker.value;
+  const models=st.mode==="ghost3d"?[...st.show]:st.mode==="grid"?gridModels().map(([m])=>m):[st.model];
+  const end=metric==="gap"?d.F-1:anchor(d)+d.H;
+  const X=k=>48+(k-k0)/(end-k0)*(W-60);
+  const key=[st.race,st.ep,st.mode,models,metric,car,W,H].join("|");
   if(key!==chartKey){
-    chartKey=key;
+    chartKey=key;svg.setAttribute("role","img");svg.setAttribute("aria-label",speed?`Speed of ${car} and its ghosts in km/h`:miss?"Forecast miss in metres":"Gap between the duellists in seconds");
     const gap=(sa,sb,k)=>{
       if(sa==null||sb==null)return null;
       const samples=d.S[sa>=sb?b:a],u=timeAtPosition(samples,sb,k),v=timeAtPosition(samples,sa,k);
       return u==null||v==null?null:(v-u)*d.dt;
     };
-    const frames=Array.from({length:d.F-k0},(_,i)=>k0+i);
-    const series=[],refresh=new Set();
-    if(!miss)series.push(["#fff",frames.map(k=>gap(d.S[a][k],d.S[b][k],k)),new Set()]);
-    for(const m of models){
-      const breaks=new Set();let previous;
+    const frames=Array.from({length:end-k0+1},(_,i)=>k0+i);
+    const series=[];
+    if(!miss)series.push(["#fff",frames.map(k=>speed?velocity(d,car,k):gap(d.S[a][k],d.S[b][k],k)),new Set()]);
+    for(const ep of metric==="gap"?d.episodes:[anchor(d)])for(const m of models){
       const values=frames.map(k=>{
-        const p=ghostAt(d,m,a,k),q=ghostAt(d,m,b,k),sa=d.S[a][k],sb=d.S[b][k];
-        if(!p||!q)return null;
-        if(st.gm==="replay"&&previous!=null&&previous!==p.anchor){breaks.add(k);refresh.add(k)}
-        previous=p.anchor;
-        return miss?(sa==null||sb==null?null:(Math.abs(p.p50-sa)+Math.abs(q.p50-sb))/2):gap(p.p50,q.p50,k);
-      });series.push([MC[m],values,breaks]);
+        if(k<ep||k>ep+d.H)return null;
+        const p=ghostAt(d,m,a,k,ep),q=ghostAt(d,m,b,k,ep);
+        if(speed)return velocity(d,car,k,m,car===a?p:q);
+        return miss?(Math.abs(p.p50-d.S[a][k])+Math.abs(q.p50-d.S[b][k]))/2:gap(p.p50,q.p50,k);
+      });
+      series.push([MC[m],values,new Set(),ep===anchor(d)?1:.3]);
     }
     const all=series.flatMap(z=>z[1]).filter(Number.isFinite),lo=all.length?Math.min(...all):0,hi=all.length?Math.max(...all):1;
     const Y=v=>15+(hi-v)/(hi-lo||1)*(H-40);
-    let markup=[hi,lo].map(v=>`<text x="3" y="${Y(v)+4}" fill="#aaa">${v.toFixed(miss?0:2)} ${miss?"m":"s"}</text>`).join("");
-    for(const k of refresh)markup+=`<path d="M${X(k)} 8V${H-18}" stroke="#777" opacity=".4" stroke-dasharray="3 5"/>`;
-    for(const [colour,values,breaks] of series){
+    let markup=[hi,lo].map(v=>`<text x="3" y="${Y(v)+4}" fill="#aaa">${v.toFixed(miss||speed?0:2)} ${speed?"km/h":miss?"m":"s"}</text>`).join("");
+    for(const [colour,values,breaks,opacity=1] of series){
       let path="",on=false;values.forEach((v,i)=>{if(v==null){on=false;return}const k=k0+i;
-        path+=(on&&!breaks.has(k)?"L":"M")+X(k).toFixed(1)+" "+Y(v).toFixed(1);on=true});
-      markup+=`<path d="${path}" fill="none" stroke="${colour}" stroke-width="2"/>`;
+        path+=(on&&!breaks.has(k)?"L":"M")+X(k).toFixed(1)+" "+Y(v).toFixed(1);
+        on=true});
+      markup+=`<path d="${path}" fill="none" opacity="${opacity}" stroke="${colour}" stroke-linecap="round" stroke-width="2"/>`;
     }
     svg.innerHTML=markup+`<line id="playhead" y1="4" y2="${H-12}" stroke="#e10600" stroke-width="2"/>`;
-    $("#gapcaption").textContent=RACES.find(([r])=>r===st.race)[1]+" · "+(miss?"Mean absolute forecast miss across both cars. Lower is better.":`White shows the real gap. Each coloured line shows the difference of the two cars’ forecasts, converted to seconds using the trailing car’s telemetry. Positive means ${a} leads ${b}.`);
+    $("#gapcaption").textContent=RACES.find(([r])=>r===st.race)[1]+" · "+(speed?"If a ghost's line dips while the white line does not, the forecast slowed down where the driver did not.":miss?"Mean absolute forecast miss across both cars. Lower is better.":`White shows the real gap. Each coloured line shows the difference of the two cars’ forecasts, converted to seconds using the trailing car’s telemetry. Positive means ${a} leads ${b}.`);
   }
   const x=X(frameOf(d));$("#playhead").setAttribute("x1",x);$("#playhead").setAttribute("x2",x);
 }
@@ -419,9 +493,8 @@ function scene3D(){
     const bandGeo=new THREE.PlaneGeometry(1,1,1,24);
     const band=new THREE.Mesh(bandGeo,new THREE.MeshBasicMaterial({color:MC[m],transparent:true,opacity:.22,depthWrite:false,fog:false,side:THREE.DoubleSide}));
     w.add(band);R3.bands[m+c]=band}
-  R3.host.querySelectorAll(".lab,.gtag").forEach(e=>e.remove());R3.labels={};R3.tags={};
-  for(const c of d.drivers){const e=document.createElement("div");e.className="lab";e.style.setProperty("--c",d.colour(c));e.textContent=c;R3.host.append(e);R3.labels[c]=e}
-  for(const [m] of MODELS)for(const c of d.pair){const e=document.createElement("div");e.className="gtag";e.textContent=TAG[m]+" · "+c;e.style.setProperty("--c",MC[m]);R3.host.append(e);R3.tags[m+c]=e}
+  for(const el of R3.host.tagNodes?.values()||[])el.remove();
+  R3.host.tagNodes=new Map();
   R3.race=st.race;R3.snap=true;R3.fol=null;
 }
 function place(obj,d,S,c,fr,fan=0){const p=pose(d,S),o=lane(d,c,fr)+fan;
@@ -432,14 +505,10 @@ function place(obj,d,S,c,fr,fan=0){const p=pose(d,S),o=lane(d,c,fr)+fan;
 function pathFor(d,m,c,fr){ // the forecast the ghost is currently running, from its issue point to its horizon
   const a=ghostS(d,m,c,fr)?.anchor;
   const j=a==null?null:d.anc.get(a),f=j==null?null:d.forecasts[m][c][j];if(!f)return null;
-  const n=st.gm==="replay"?st.h:Math.min(d.H,st.h+8);const S0=d.S[c][a];return [S0??f[1][0],...f[1].slice(0,n)];
+  return [d.S[c][a],...f[1]];
 }
-function strip(d,c,fr){ // broadcast-style gap ruler: real car at 0, each ghost where its forecast puts it
-  const s=realS(d,c,fr);if(s==null)return "";const v=Math.max(((realS(d,c,fr+1)??s+60*d.dt)-s)/d.dt,1),R=40;
-  const ms=MODELS.filter(([m])=>st.show.has(m)).map(([m,n])=>{const g=ghostS(d,m,c,fr);return g?[m,g.p50-s]:null}).filter(Boolean).sort((a,b)=>a[1]-b[1]);
-  const dots=ms.map(([m,e])=>{const x=50+Math.max(-R,Math.min(R,e))/R*46;return `<i class="tk${Math.abs(e)>R?" out":""}" style="--c:${MC[m]};left:${x}%"></i>`}).join("");
-  const chips=ms.map(([m,e])=>`<span style="--c:${MC[m]}"><i></i>${TAG[m]} <b>${e>=0?"+":"−"}${Math.abs(e/v).toFixed(2)} s</b></span>`).join("");
-  return `<div class="strip"><div class="sh" style="--c:${d.colour(c)}"><b>${esc(c)}</b><span>where each ghost is vs the real car</span></div><div class="ruler"><span class="end l">${R} m behind</span><span class="zero"></span>${dots}<span class="end r">${R} m ahead</span></div><div class="chips2">${chips||(!ms.length&&st.show.size?"no forecast here (data-quality filter)":"")}</div></div>`;
+function strip(d,c,fr,models=MODELS.map(([m])=>m).filter(m=>st.show.has(m))){
+  return `<div class="strip"><b>${esc(c)} · ${Math.round(velocity(d,c,fr))} km/h</b><div class="chips2">${models.map(m=>readout(d,c,m,fr,st.phase==="result")).join(" ")}</div></div>`;
 }
 function damp(position,velocity,goal,rate,dt){
   const decay=Math.exp(-rate*dt);
@@ -453,10 +522,11 @@ function render3D(){
   for(const c of d.drivers){const s=realS(d,c,fr);if(s==null){R3.cars[c].visible=false;continue}pos[c]=place(R3.cars[c],d,s,c,fr).clone()}
   for(const [m] of MODELS)for(const c of d.pair){const g=R3.ghosts[m+c],ln=R3.paths[m+c],gs=st.show.has(m)?ghostS(d,m,c,fr):null;
     const band=R3.bands[m+c];band.visible=!!gs;
-    if(!gs){g.visible=false;ln.visible=false;continue}const fan=(MODELS.findIndex(([id])=>id===m)-2)*.25,o=lane(d,c,fr)+fan;
+    if(!gs){g.visible=false;ln.visible=false;continue}const fan=0,o=lane(d,c,fr)+fan;
     gpos[m+c]=place(g,d,gs.p50,c,fr,fan).clone();
+    band.material.opacity=.22*ghostAlpha();ln.material.opacity=.85*ghostAlpha();
     const fade=.15+.85*Math.min(1,Math.abs(gs.p50-realS(d,c,fr))/3);
-    for(const mat of g.userData.materials)mat.opacity=mat.userData.base*fade;
+    for(const mat of g.userData.materials)mat.opacity=mat.userData.base*fade*ghostAlpha();
     const verts=band.geometry.attributes.position;
     for(let i=0;i<=24;i++){const p=pose(d,gs.p10+(gs.p90-gs.p10)*i/24);
       for(let j=0;j<2;j++){const offset=o+(j-.5)*1.4;verts.setXYZ(i*2+j,p.x-p.hy*offset,p.z+.08,-p.y-p.hx*offset)}}
@@ -464,17 +534,16 @@ function render3D(){
     const pth=pathFor(d,m,c,fr);ln.visible=!!pth;if(pth){const a=ln.geometry.attributes.position;
       for(let i=0;i<31;i++){const S=pth[Math.min(i,pth.length-1)],p=pose(d,S);a.setXYZ(i,p.x-p.hy*o,p.z+.12,-(p.y+p.hx*o))}a.needsUpdate=true;ln.geometry.computeBoundingSphere()}}
   const now=performance.now(),dt=Math.min(.1,(now-(R3.t??now))/1000);R3.t=now;
-  if(now-(R3.hudTime??-Infinity)>=100||R3.snap||!st.playing){
-  R3.hudTime=now;
-  $("#hud").innerHTML=d.pair.map(c=>strip(d,c,fr)).join("");
+  if(hudDue||R3.snap){
+  $("#hud").innerHTML=hudTable(d,fr);
   const lead=Math.max(...d.pair.map(c=>realS(d,c,fr)));
   const laps=c=>Math.round((lead-realS(d,c,fr))/d.L);
   const local=c=>realS(d,c,fr)+laps(c)*d.L;
   const order=d.drivers.filter(c=>pos[c]).sort((a,b)=>local(b)-local(a));
-  const ival=(ah,s)=>{const A=d.S[ah];for(let k=Math.floor(fr);k>0;k--){const u=A[k-1],w=A[k];if(u==null||w==null)break;if(u<=s){return fr-(k-1+(s-u)/Math.max(w-u,1e-6))}}return null};
+  const ival=(ah,s)=>{const A=d.S[ah];for(let k=Math.ceil(fr);k>0;k--){const u=A[k-1],w=A[k];if(u==null||w==null)break;if(u<=s&&s<=w&&w>u){return Math.max(0,fr-(k-1+(s-u)/(w-u)))}}return null};
   const pi=order.map((c,i)=>d.pair.includes(c)?i:-1).filter(i=>i>=0);const lo=Math.max(0,Math.min(...pi)-4),hi=Math.max(...pi)+4;
   $("#tower").innerHTML=`<div style="--c:transparent;color:var(--dim)"><span>Nearby, in order</span><span>Interval</span></div>`+order.slice(lo,hi+1).map((c,i)=>{const n=lo+i;const s=realS(d,c,fr),g=n?ival(order[n-1],local(c)-laps(order[n-1])*d.L):null;
-    return `<div style="--c:${d.colour(c)}${d.pair.includes(c)?";background:rgba(225,6,0,.25)":""}"><b>${esc(c)}${laps(c)>0?" · lapped ×"+laps(c):""}</b><span>${n===0?"—":g==null?"…":"+"+(g*d.dt).toFixed(2)}</span></div>`}).join("");
+    return `<div style="--c:${d.colour(c)}${d.pair.includes(c)?";background:rgba(225,6,0,.25)":""}"><b>${esc(c)}${laps(c)>0?" · lapped ×"+laps(c):""}</b><span>${n===0?"—":g==null?"…":"+"+(g*d.dt).toFixed(2)+" s"}</span></div>`}).join("");
   }
   const [a,b]=d.pair,delta=realS(d,a,fr)-realS(d,b,fr);
   if(!R3.fol||R3.snap||R3.fol===a&&delta>4||R3.fol===b&&delta<-4)R3.fol=delta<0?a:b;
@@ -495,16 +564,18 @@ function render3D(){
     R3.sun.position.set(target.x+60,target.y+120,target.z+40)}
 
   ren.render(R3.scene,cam);
-  const v=new THREE.Vector3(),proj=(p,lift)=>{v.copy(p);v.y+=lift;v.project(cam);return {ok:v.z>-1&&v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05&&cam.position.distanceTo(p)<260,x:(v.x+1)/2*W,y:(1-v.y)/2*Hh}};
-  const placed=[];
-  function label(e,p,lift){
-    const q=p&&proj(p,lift);if(!q?.ok){e.style.display="none";e._y=null;return}
-    let y=q.y;while(placed.some(([px,py])=>Math.abs(px-q.x)<76&&Math.abs(py-y)<18))y-=19;
-    placed.push([q.x,y]);e._y=e._y==null||R3.snap?y:e._y+(y-e._y)*(1-Math.exp(-18*dt));
-    e.style.display="block";e.style.transform=`translate3d(${q.x}px,${e._y}px,0) translate(-50%,-100%)`;
+  const v=new THREE.Vector3(),proj=(p,lift)=>{v.copy(p);v.y+=lift;v.project(cam);return {ok:v.z>-1&&v.z<1&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&cam.position.distanceTo(p)<260,x:(v.x+1)/2*W,y:(1-v.y)/2*Hh}};
+  const project=points=>Object.fromEntries(Object.entries(points).map(([id,p])=>[id,proj(p,1.5)]));
+  layoutTags(host,d,project(pos),project(gpos),MODELS.map(([m])=>m),R3.fol);
+  if(debug&&st.playing&&st.phase==="run"){
+    for(const [id,p] of Object.entries({...pos,...gpos})){
+      const c=d.drivers.find(c=>id.endsWith(c)),m=id.slice(0,-c.length),g=m&&ghostS(d,m,c,fr);
+      const v=velocity(d,c,fr,m,g)/3.6,old=previous.get(id);
+      if(old&&st.tau>old.t){const jump=p.distanceTo(old.p),ratio=jump/(Math.max((v+old.v)/2,.01)*(st.tau-old.t));
+        const record=stats[id]??={metres:0,ratio:0};record.metres=Math.max(record.metres,jump);record.ratio=Math.max(record.ratio,ratio)}
+      previous.set(id,{p,v,t:st.tau});
+    }
   }
-  for(const c of d.drivers)label(R3.labels[c],pos[c],1.9);
-  for(const c of d.pair)for(const [m] of MODELS)label(R3.tags[m+c],gpos[m+c],1.3);
   R3.snap=false;
 }
 
@@ -528,10 +599,47 @@ function renderScore(){
 }
 
 /* ---------- loop and controls ---------- */
-function render(){const D=dur();$("#scrub").value=Math.round(st.tau/D*1000);$("#clock").textContent=`${st.tau.toFixed(1)} / ${D.toFixed(0)} s`;
-  if(st.mode==="ghost3d")render3D();else renderGrid();drawGap()}
-let last=null;function tick(t){if(st.playing){if(last!=null){st.tau+=(t-last)/1000*st.speed;if(st.tau>=dur()){st.tau=0;if(R3)R3.snap=true}}last=t;render()}else last=null;requestAnimationFrame(tick)}
-function setMode(m){st.mode=m;st.tau=Math.min(st.tau,dur());document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+let previous=new Map(),stats={},last=null,hudDue=true,hudTime=-Infinity,lastHudPhase="";
+function picker(){
+  const d=DATA[st.race];$("#episode").innerHTML=d.episodes.slice(0,count()).map((a,i)=>{
+    const [c,b]=d.pair,gaps=d.S[c].slice(a,a+d.H+1).map((s,j)=>s-d.S[b][a+j]);
+    return `<option value="${i}">Forecast ${i+1} of ${count()} · lap ${lapAt(d,a)} · ${(a*d.dt).toFixed(1)} s${Math.min(...gaps)<0&&Math.max(...gaps)>0?" · overtake":""}</option>`;
+  }).join("");$("#episode").value=st.ep;
+}
+function jump(i,title=false){
+  st.ep=(i+count())%count();st.tau=0;st.phase=title?"title":"run";st.elapsed=0;st.epoch++;
+  previous.clear();stats={};tagMax=0;last=null;if(R3)R3.snap=true;picker();render();
+}
+function render(){const D=dur();$("#scrub").value=Math.round(st.tau/D*1000);$("#clock").textContent=`${st.tau.toFixed(1)} / ${D} s`;
+  hudDue=!st.playing||performance.now()-hudTime>=100||st.phase!==lastHudPhase||!st.tau;if(hudDue){hudTime=performance.now();lastHudPhase=st.phase}
+  if(st.mode==="ghost3d")render3D();else renderGrid();drawGap();
+  const hosts=st.mode==="ghost3d"?[R3.host]:[...document.querySelectorAll(".pn")];
+  hosts.forEach(host=>{let card=host.querySelector(".episodeCard");if(!card){card=document.createElement("div");card.className="episodeCard";host.append(card)}
+    card.hidden=st.phase==="run";if(card.hidden)return;
+    const [r,m]=st.mode==="ghost3d"?[st.race,null]:$("#grid")._items[host.dataset.i],d=DATA[r];
+    card.innerHTML=st.phase==="title"?"New forecast made here":"Final miss"+d.pair.map(c=>strip(d,c,frameOf(d),m?[m]:undefined)).join("");
+  });
+}
+function tick(t){
+  if(st.playing){
+    const dt=last==null?0:(t-last)/1000;last=t;
+    if(st.phase==="run"){
+      st.tau=Math.min(dur(),st.tau+dt*st.speed);render();
+      if(st.tau>=dur()){if(debug)console.log("Forecast debug",JSON.stringify({episode:st.ep+1,tagPx:tagMax,objects:stats}));
+        st.phase="result";st.elapsed=0;render()}
+    }else{
+      st.elapsed+=dt;
+      if(st.phase==="result"&&st.elapsed>=1.5){
+        if($("#auto").checked)jump(st.ep+1,true);
+        else{st.playing=false;$("#play").textContent="Play"}
+      }else if(st.phase==="title"&&st.elapsed>=.8){st.phase="run";st.elapsed=0}
+      render();
+    }
+  }else last=null;
+  requestAnimationFrame(tick);
+}
+function setMode(m){st.mode=m;st.ep=Math.min(st.ep,count()-1);picker();st.tau=Math.min(st.tau,dur());document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+  $("#gridPhysics").hidden=m!=="grid";
   $("#grid").classList.toggle("hide",m==="ghost3d");$("#w3").classList.toggle("hide",m!=="ghost3d");$("#race").classList.toggle("hide",m==="circuits");$("#model").classList.toggle("hide",m!=="circuits");
   if(m!=="ghost3d")buildGrid();else if(R3)R3.snap=true;if(location.hash.slice(1)!==m)history.replaceState(null,"","#"+m);render()}
 function seg(id,key,attr,conv){document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{st[key]=conv(b.dataset[attr]);st.tau=Math.min(st.tau,dur());document.querySelectorAll(`#${id} button`).forEach(z=>z.setAttribute("aria-pressed",z===b));if(R3)R3.snap=true;render()}))}
@@ -543,13 +651,22 @@ async function boot(){
   $("#model").innerHTML=MODELS.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join("");
   $("#ghostChips").innerHTML=MODELS.map(m=>`<label style="--c:${MC[m[0]]}"><input type="checkbox" value="${m[0]}" ${st.show.has(m[0])?"checked":""}><i></i>${esc(m[1])}</label>`).join("");
   $("#ghostChips").addEventListener("change",e=>{e.target.checked?st.show.add(e.target.value):st.show.delete(e.target.value);render()});
-  $("#race").addEventListener("change",e=>{st.race=e.target.value;st.tau=0;if(R3)R3.snap=true;setMode(st.mode)});
+  $("#race").addEventListener("change",e=>{st.race=e.target.value;st.ep=0;st.epoch++;st.phase="run";previous.clear();st.tau=0;if(R3)R3.snap=true;setMode(st.mode)});
   $("#model").addEventListener("change",e=>{st.model=e.target.value;setMode(st.mode)});
   document.querySelectorAll("#modes button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.m)));
-  seg("hz","h","h",Number);seg("gm","gm","g",String);document.querySelectorAll("#gm button").forEach(b=>b.addEventListener("click",()=>{$("#hzl").textContent=st.gm==="replay"?"new forecast every":"ghost made this long ago:"}));seg("spd","speed","s",Number);seg("cam","cam","c",String);
+  $("#episode").onchange=e=>jump(+e.target.value,st.playing);
+  $("#prev").onclick=()=>jump(st.ep-1,st.playing);$("#next").onclick=()=>jump(st.ep+1,st.playing);
+  addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key)||/INPUT|SELECT/.test(e.target.tagName))return;e.preventDefault();jump(st.ep+(e.key==="ArrowRight"?1:-1),st.playing)});
+  seg("spd","speed","s",Number);seg("cam","cam","c",String);
+  const physicsTip="A slow corner in the last 4 s makes the rule underestimate speed along the next straight.";
+  $("#gridPhysics").title=physicsTip;
+  $('#model option[value="kinematic"]').title=physicsTip;
+  $('#ghostChips input[value="kinematic"]').parentElement.title=physicsTip;
+  $("#gridPhysics input").onchange=e=>{st.gridPhysics=e.target.checked;buildGrid();render()};
+  $("#chartCar").onchange=drawGap;
   $("#metric").onchange=drawGap;
-  $("#play").addEventListener("click",()=>{st.playing=!st.playing;$("#play").textContent=st.playing?"Pause":"Play"});
-  $("#scrub").addEventListener("input",e=>{st.tau=e.target.value/1000*dur();if(R3)R3.snap=true;render()});
+  $("#play").addEventListener("click",()=>{if(!st.playing&&st.phase==="result"&&st.elapsed>=1.5)jump(st.ep+1,true);st.playing=!st.playing;$("#play").textContent=st.playing?"Pause":"Play"});
+  $("#scrub").addEventListener("input",e=>{st.epoch++;previous.clear();st.phase="run";st.tau=e.target.value/1000*dur();if(R3)R3.snap=true;render()});
   addEventListener("keydown",e=>{if(e.key===" "&&e.target===document.body){e.preventDefault();$("#play").click()}});
   addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(["grid","circuits","ghost3d"].includes(h)&&h!==st.mode)setMode(h)});
   new ResizeObserver(()=>render()).observe($("main"));
