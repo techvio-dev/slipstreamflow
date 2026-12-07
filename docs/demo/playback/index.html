@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Forecast ghosts on track</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a race broadcast graphics package, calm and exact; the numbers are the drama.
+   IDEA: the onboard "ghost car" comparison F1 TV runs between two laps.
+   PICTURE: live up-close track panels and a 3D chase cam with translucent forecast cars.
+   COLOUR and TYPE: asphalt black, F1 red accent, one colour per forecaster; Titillium Web.
+   LAYOUT: controls strip, the playback (panels or 3D) filling the screen, live gap chart, notes. */
+:root{color-scheme:dark;--bg:#0e0e12;--panel:#17171d;--line:#2a2a33;--ink:#f2f2f4;--dim:#9a9aa6;--red:#e10600;
+--flow:#f03b83;--stgnn:#00b5d8;--kinxgb:#f5a623;--flowsum:#9b6dff;--kin:#9aa0a6}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Titillium Web",system-ui,sans-serif;overflow-x:clip}
+header{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:end;padding:18px max(3vw,14px) 10px;border-bottom:3px solid var(--red)}
+h1{font-size:clamp(24px,3.2vw,38px);line-height:1.05;margin:0;font-weight:900;text-wrap:balance}
+header p{margin:0;color:var(--dim);max-width:70ch;font-size:15px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px max(3vw,14px);background:#121217;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;border-right:1px solid var(--line)}.seg button:last-child{border-right:0}
+button,select{font:600 14px "Titillium Web",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);min-height:40px;padding:0 13px;cursor:pointer;border-radius:0}
+.seg button[aria-pressed=true]{background:var(--red);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#play{min-width:84px;border-radius:6px;background:#fff;color:#111;font-weight:900}
+input[type=range]{accent-color:var(--red);width:clamp(140px,26vw,420px);height:40px}
+.clock{font:700 15px "Titillium Web";font-variant-numeric:tabular-nums;color:var(--dim);white-space:nowrap}
+.lbl{font-size:13px;color:var(--dim)}
+main{padding:12px max(3vw,14px) 24px}
+.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr))}
+.pn{position:relative;background:#1d2a1d;border-radius:8px;overflow:hidden;aspect-ratio:16/10;border:1px solid var(--line)}
+.pn canvas{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:0;top:10px;background:rgba(10,10,14,.86);padding:4px 12px 4px 10px;font-weight:700;font-size:15px;border-left:5px solid var(--c,#fff);white-space:nowrap}
+.tag small{display:block;font-weight:400;color:var(--dim);font-size:13px}
+.err{position:absolute;right:8px;bottom:8px;background:rgba(10,10,14,.86);padding:4px 10px;font-size:13px;font-variant-numeric:tabular-nums;border-radius:4px;text-align:right}
+.flag{position:absolute;right:8px;top:10px;background:#ffd400;color:#000;font-weight:900;padding:2px 9px;font-size:13px;display:none}
+#v3{position:relative;height:min(74vh,760px);background:#000;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+#v3 canvas{display:block;width:100%;height:100%}
+.lab{position:absolute;top:0;left:0;transform:translate(-50%,-100%);font:700 13px "Titillium Web";padding:1px 7px;background:rgba(10,10,14,.8);border-bottom:2px solid var(--c);white-space:nowrap;pointer-events:none}
+.gtag{position:absolute;top:0;left:0;transform:translate(-50%,-100%);font:700 12px "Titillium Web";padding:0 6px;color:#0b0b0e;background:var(--c);border-radius:3px;white-space:nowrap;pointer-events:none;opacity:.92}
+.hud{position:absolute;left:12px;bottom:12px;top:auto;display:grid;gap:8px;width:min(520px,calc(100% - 24px))}
+.strip{background:rgba(10,10,14,.86);padding:6px 10px 8px;border-radius:4px}
+.sh{display:flex;justify-content:space-between;align-items:baseline;border-left:5px solid var(--c);padding-left:8px;font-size:14px}.sh span{color:var(--dim);font-size:13px}
+.ruler{position:relative;height:30px;margin-top:2px;background:linear-gradient(90deg,transparent 4%,rgba(255,255,255,.18) 4%,rgba(255,255,255,.18) 96%,transparent 96%) 0 14px/100% 2px no-repeat}
+.ruler .zero{position:absolute;left:50%;top:4px;width:3px;height:22px;margin-left:-1px;background:#fff}
+.ruler .tk{position:absolute;top:9px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #0b0b0e;opacity:.95}
+.ruler .tk.out{border-radius:2px}
+.chips2{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;font-variant-numeric:tabular-nums}.chips2 span{color:var(--c);white-space:nowrap}.chips2 i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}.chips2 b{color:#fff}
+.ruler .end{position:absolute;top:-4px;font-size:12px;color:var(--dim)}.ruler .l{left:0}.ruler .r{right:0}
+
+.tower{position:absolute;right:12px;top:12px;background:rgba(10,10,14,.85);font-size:14px;font-variant-numeric:tabular-nums;min-width:150px}
+.tower div{display:flex;justify-content:space-between;gap:12px;padding:2px 10px;border-left:4px solid var(--c)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);padding:0 10px;min-height:40px;border-radius:6px;font-size:14px;cursor:pointer}
+.chips i{width:12px;height:12px;border-radius:2px;background:var(--c)}
+.fig{position:relative;height:200px;margin-top:12px;background:var(--panel);border-radius:8px;border:1px solid var(--line)}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.notes{padding:4px max(3vw,14px) 40px;color:var(--dim);font-size:15px;max-width:1100px}
+.notes h2{color:var(--ink);font-size:20px;margin:18px 0 4px}
+.notes li{margin:3px 0}
+#load{padding:40px;color:var(--dim)}
+.scroll{overflow-x:auto}table{border-collapse:collapse;font-variant-numeric:tabular-nums;min-width:640px;width:100%;background:var(--panel)}th,td{padding:8px 12px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}th{color:var(--dim);font-weight:600;font-size:14px}td.best{color:#7dff9a;font-weight:700}
+details{background:var(--panel);border:1px solid var(--line);padding:12px 16px;margin:14px 0}summary{cursor:pointer;font-weight:bold}details li{max-width:90ch;margin:.5em 0}.age progress{width:48px;height:6px;vertical-align:middle}.hide{display:none!important}
+@media(max-width:600px){header p{font-size:14px}.pn{aspect-ratio:4/3}#v3{height:62vh}.tower{display:none}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+.lab{opacity:0;transition:opacity .18s;z-index:1}.hud,.tower,.err,.tag{z-index:2}.episodeCard{position:absolute;z-index:4;top:12%;left:50%;transform:translateX(-50%);background:#14151cef;color:white;padding:10px;border-radius:6px;width:max-content;max-width:90%;pointer-events:none}.episodeCard[hidden]{display:none}#hud{top:auto;bottom:10px;left:10px;width:auto;max-width:60%;background:#0d0e13d9;padding:6px 8px;border-left:3px solid #e10600;border-radius:4px;font-size:12px;gap:4px;font-variant-numeric:tabular-nums}
+.hudtop{display:flex;align-items:center;gap:6px;white-space:nowrap}.hudtop progress{width:70px;height:6px}.hudt{border-collapse:collapse}.hudt th,.hudt td{padding:1px 8px 1px 0;text-align:left;white-space:nowrap;font-weight:500}.hudt th{color:#aab;font-weight:600}.hudt small{color:#889;margin-left:3px}.hudnote{color:#99a;font-size:10.5px;max-width:470px;white-space:normal;line-height:1.35}.pn .err{font-size:11px}.pn .strip{padding:1px 4px}
+#team{padding:12px;border:1px solid #52545e;margin:12px 0}#team p{margin:5px 0}.outbar{display:flex;height:15px;max-width:650px;background:#333}.outbar i{min-width:0}.actual{outline:2px solid white;outline-offset:-2px}.missbar{display:block;height:4px}.lab.hollow{background:transparent;border:1px solid white;text-shadow:0 1px 3px black}
+
+/* ---- presentation layout ---- */
+header{align-items:center;justify-content:space-between;padding:14px max(2vw,14px) 12px}
+h1{font-size:clamp(22px,2.4vw,32px)}header p{font-size:15px;max-width:62ch}
+.howto{display:flex;gap:18px;margin:0;padding:0;list-style:none;font-size:13.5px;line-height:1.25;color:var(--dim)}
+.howto li{display:flex;align-items:center;gap:8px}.howto b{color:var(--ink)}
+.k{width:30px;height:14px;border-radius:3px;flex:none}.k-real{background:#ff8000}
+.k-ghost{border:1.5px solid var(--flow);background:rgba(240,59,131,.22)}
+.k-gap{height:2px;background:repeating-linear-gradient(90deg,#fff 0 4px,transparent 4px 7px);position:relative}
+.bar{padding:8px max(2vw,14px);gap:8px}.bar .sep{flex:1}
+button,select{min-height:36px;font-size:14px}.ico{padding:0 10px}
+#play{min-width:72px}input[type=range]{width:clamp(120px,16vw,260px);height:36px}
+.opts{position:relative;background:none;border:0;padding:0;margin:0}.opts summary{list-style:none;font:600 14px "Titillium Web";color:var(--dim);padding:7px 10px;border:1px solid var(--line);border-radius:6px}
+.opts>div{position:absolute;right:0;top:44px;z-index:9;background:#17171d;border:1px solid var(--line);border-radius:6px;padding:10px 14px;display:grid;gap:8px;white-space:nowrap;font-size:14px}
+main{padding:10px max(2vw,14px) 30px}
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:12px;align-items:start}
+@media(max-width:1100px){.stage{grid-template-columns:1fr}}
+#v3{height:min(70vh,720px)}
+.v3bar{position:absolute;z-index:3;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;max-width:calc(100% - 200px)}
+.v3bar .chips label,.v3bar button{min-height:30px;font-size:12.5px;background:rgba(14,14,18,.82);padding:0 9px}
+.v3bar .chips label{border-color:#333}
+.tower{font-size:12.5px;min-width:130px}
+#team{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:0;font-size:14px}
+#team h3{margin:0;font-size:17px;line-height:1.2}#team h3 small{display:block;color:var(--dim);font-weight:400;font-size:13px;margin-top:2px}
+.oc-key{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:12.5px;margin:10px 0 6px;color:var(--dim)}
+.oc-key i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.oc{margin:9px 0}.oc-h{display:flex;justify-content:space-between;font-size:13px}.oc-h b{font-weight:700}.oc-h span{color:var(--dim)}
+.outbar{height:14px;border-radius:3px;overflow:hidden;margin-top:3px}.outbar i{display:block}
+.actual{outline:2px solid #fff;outline-offset:-2px}
+.oc-real{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:13px}
+.fine{color:var(--dim);font-size:12px;line-height:1.4;margin:8px 0 0}
+.tabs{display:flex;gap:2px;margin:18px 0 0;border-bottom:1px solid var(--line)}
+.tabs button{border:0;background:none;color:var(--dim);border-bottom:3px solid transparent;border-radius:0;min-height:40px;font-size:15px}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--red)}
+.tab{padding-top:12px}.charthead{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:13.5px;color:var(--dim)}
+.fig{margin-top:8px;height:190px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--c,#fff);border-radius:6px;padding:10px 14px}
+.kpi b{display:block;font-size:26px;line-height:1.1}.kpi span{color:var(--dim);font-size:13px}
+table{min-width:560px}th,td{padding:6px 12px}
+.notes{padding:12px 0 0;max-width:110ch}
+#hud{max-width:min(560px,62%);font-size:12.5px;padding:8px 10px}
+.hudt td,.hudt th{padding:2px 12px 2px 0}.hudt td small{color:#99a}
+.hudkey{display:flex;gap:10px;flex-wrap:wrap;color:#99a;font-size:11.5px;margin-top:3px}.hudkey i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px}
+.episodeCard{font-size:13px;padding:8px 12px}.episodeCard .strip{background:none;padding:2px 0}
+.pn .err{font-size:11.5px;max-width:70%}
+.measure{position:absolute;left:0;top:0;z-index:2;background:#ffe14d;color:#111;font:700 13px "Titillium Web";padding:0 6px;border-radius:3px;pointer-events:none;display:none}
+.tourBtn{order:3;background:var(--red);color:#fff;border:0;border-radius:6px;font-weight:700;padding:0 16px}
+.tourCard{position:fixed;z-index:60;top:232px;left:calc((100vw - 360px)/2);transform:translateX(-50%);width:min(560px,90vw);background:#101018f2;border:1px solid #3a3a48;border-left:4px solid var(--red);border-radius:8px;padding:10px 14px 12px;box-shadow:0 10px 40px #000a;font-size:16px;line-height:1.45}
+@media(max-width:1100px){.tourCard{left:50%}}
+.tc-head{display:flex;justify-content:space-between;align-items:center;color:var(--dim);font-size:12.5px;margin-bottom:4px}.tc-head button{min-height:28px;font-size:13px;margin-left:6px;border-radius:4px}
+.tc-bar{height:3px;background:#2a2a33;margin-top:10px;border-radius:2px;overflow:hidden}.tc-bar i{display:block;height:100%;width:0;background:var(--red)}
+.tour-hl{outline:3px solid #ffd400!important;outline-offset:3px;animation:tourPulse 1.1s ease-in-out infinite}
+.lab.tour-hl{outline-offset:1px}
+@keyframes tourPulse{50%{outline-color:#ffd40055}}
+.lead2{margin:0 0 10px;max-width:90ch}.cd{display:grid;grid-template-columns:1fr 1.25fr;gap:14px}@media(max-width:900px){.cd{grid-template-columns:1fr}}
+.cd figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}.cd figcaption{font-size:14px;color:var(--dim)}.cd figcaption b{color:var(--ink)}.cd svg{width:100%;display:block;font:12.5px "Titillium Web";fill:#ddd}
+.grid .pn{aspect-ratio:auto;height:max(230px,calc((100vh - 200px)/2))}
+@media(max-width:1100px){.grid .pn{height:auto;aspect-ratio:16/10}}
+</style>
+</head>
+<body>
+<header>
+  <button id="tourBtn" class="tourBtn">▶ Guided tour · 1 min</button>
+  <div class="ttl">
+    <h1>Ghost cars: AI forecasts raced against real duels</h1>
+    <p>At the start of each 8-second clip, every model forecasts where both duellists will be. Its ghost then drives that forecast.</p>
+  </div>
+  <ol class="howto" aria-label="How to read">
+    <li><span class="k k-real"></span><span><b>Solid car</b><br>what really happened</span></li>
+    <li><span class="k k-ghost"></span><span><b>Ghost</b><br>a model's forecast</span></li>
+    <li><span class="k k-gap"></span><span><b>Ghost ↔ car distance</b><br>forecast error, smaller is better</span></li>
+  </ol>
+</header>
+<div class="bar">
+  <div class="seg" id="modes" role="group" aria-label="View">
+    <button data-m="ghost3d" aria-pressed="false">3D</button>
+    <button data-m="grid" aria-pressed="true">Top view</button>
+    <button data-m="circuits" aria-pressed="false">All circuits</button>
+  </div>
+  <select id="race" aria-label="Circuit"></select>
+  <select id="model" aria-label="Forecaster" class="hide"></select>
+  <label class="lbl">Focus <select id="focus" aria-label="Focus driver"></select></label>
+  <span class="sep"></span>
+  <button id="prev" class="ico" aria-label="Previous clip">◀</button><select id="episode" aria-label="Forecast clip"></select><button id="next" class="ico" aria-label="Next clip">▶</button>
+  <button id="play">Play</button>
+  <input id="scrub" type="range" min="0" max="1000" value="0" aria-label="Playback position">
+  <span class="clock" id="clock">0.0 s</span>
+  <div class="seg" id="spd" role="group" aria-label="Speed">
+    <button data-s="0.5" aria-pressed="false">½×</button><button data-s="1" aria-pressed="true">1×</button><button data-s="2" aria-pressed="false">2×</button>
+  </div>
+  <details class="opts"><summary>Options</summary><div>
+    <label><input id="auto" type="checkbox" checked> Auto-advance to the next clip</label>
+    <label id="gridPhysics"><input type="checkbox"> Show the physics rule (simple baseline)</label>
+  </div></details>
+</div>
+<div id="tourCard" class="tourCard" hidden role="dialog" aria-live="polite"><div class="tc-head"><span class="tc-step"></span><span><button class="tc-next">Next ›</button><button class="tc-exit">Exit</button></span></div><div class="tc-text"></div><div class="tc-bar"><i></i></div></div>
+<main>
+  <div id="load">Loading race data…</div>
+  <div class="stage">
+    <div class="view">
+      <div id="grid" class="grid"></div>
+      <div id="w3" class="hide">
+        <div id="v3">
+          <div class="v3bar">
+            <div class="chips" id="ghostChips"></div>
+            <div class="seg" id="cam" role="group" aria-label="Camera">
+              <button data-c="chase" aria-pressed="true">Chase</button><button data-c="side" aria-pressed="false">Side</button><button data-c="lead" aria-pressed="false">Leader</button><button data-c="tv" aria-pressed="false">TV</button><button data-c="orbit" aria-pressed="false">Orbit</button>
+            </div>
+          </div>
+          <div class="hud" id="hud"></div><div class="tower" id="tower"></div>
+        </div>
+      </div>
+    </div>
+    <aside id="team" aria-live="polite"></aside>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="chart" aria-selected="true">Live chart</button>
+    <button role="tab" data-t="score" aria-selected="false">How accurate?</button>
+    <button role="tab" data-t="driver" aria-selected="false">Car or driver?</button>
+    <button role="tab" data-t="about" aria-selected="false">About the data</button>
+  </div>
+  <section class="tab" id="tab-chart">
+    <div class="charthead"><select id="metric" aria-label="Chart"><option value="gap">Gap between the two cars (s)</option><option value="miss">Forecast error (m)</option><option value="speed">Speed (km/h)</option></select> <label id="carControl" hidden>Car <select id="chartCar"></select></label><span id="gapcaption"></span></div>
+    <div class="fig" id="gapfig"><svg id="gapsvg"></svg></div>
+  </section>
+  <section class="tab hide" id="tab-score">
+    <div class="kpis" id="verdict"></div>
+    <div class="scroll"><table id="score"></table></div>
+    <details><summary>Per circuit</summary><div class="scroll"><table id="scoreCirc"></table></div></details>
+    <p class="fine" id="closest"></p>
+  </section>
+  <section class="tab hide" id="tab-driver">
+    <p class="lead2">The models never see the team or the driver. So when a car beats its ghost, is that the car or the driver? Measured on all 24 races of 2024 (225,000 forecasts).</p>
+    <div class="cd"><figure><figcaption><b>Car</b> · team average vs the field · + = beats the forecast</figcaption><svg id="cdTeams"></svg></figure>
+    <figure><figcaption><b>Driver</b> · teammate gap, same car, same race · + = first-named driver gains more (95% interval)</figcaption><svg id="cdPairs"></svg></figure></div>
+    <p class="fine">Metres gained on the forecast over 8 s; at racing speed +1 m ≈ 0.015 s. Team averages follow the 2024 constructors' order (rank correlation 0.68). Teammate gaps stay within about ±1.5 m; only Albon–Sargeant clears the bar for 12 comparisons, and only after the 2% most extreme forecasts per race (incidents, rain) are clipped. Exploratory, 2024 validation races only; tyres and battery state are not observed.</p>
+  </section>
+  <section class="tab hide notes" id="tab-about">
+    <ul>
+      <li><b>Real cars</b>: actual 2024 or 2026 timing telemetry, replayed on each circuit's racing line. Side-by-side positions are illustrative; the models forecast progress along the track only.</li>
+      <li><b>Ghosts</b>: the median of 100 sampled futures from the previous 4 s; the faint bar in the top view marks the 10–90% range. Ranges and outcome probabilities use the calibration fitted on the 24 races of 2024. FLOW = SlipstreamFlow, GNN = ST-GNN-SSM, XGB = Kin-XGBoost, FLOW·NR = SlipstreamFlow without the rival's data, PHYS = qualifying-lap speed at recent pace.</li>
+      <li><b>Data</b>: the 2024 races are validation races used to choose models, so they flatter them. Qatar 2026 was never seen by any model or analysis, and its cars run without DRS.</li>
+      <li><b>Slipstream and DRS</b> are learned, not hand-coded: the models see the gap, closing speed, DRS state and the rival's last 4 s. Adding a measured tow term to the physics rule did not improve it.</li>
+      <li><b>Duel choice</b>: on each circuit, the battle with the most overtake windows, 75 s around the pass. This is an illustration; no number here enters the report.</li>
+    </ul>
+  </section>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const RACES=[["2026_Qatar","Lusail 2026 · unseen race"],["2024_Italian","Monza 2024"],["2024_Belgian","Spa-Francorchamps 2024"],["2024_Japanese","Suzuka 2024"]];
+const MODELS=[["flow_actual","SlipstreamFlow","--flow"],["stgnn_actual","ST-GNN-SSM","--stgnn"],["kinxgb_actual","Kin-XGBoost","--kinxgb"],["flow_summary","SlipstreamFlow, no rival","--flowsum"],["kinematic","Physics rule (simple baseline)","--kin"]];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const MC=Object.fromEntries(MODELS.map(m=>[m[0],css(m[2])]));
+const st={mode:"grid",race:RACES[0][0],model:"flow_actual",ep:0,phase:"run",elapsed:0,epoch:0,speed:1,playing:false,tau:0,cam:"chase",show:new Set(["flow_actual","stgnn_actual","kinxgb_actual"]),gridPhysics:false};
+const DATA={};const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function prep(d){
+  const N=d.track.x.length,cum=new Float64Array(N+1);const x=d.track.x,y=d.track.y,z=d.track.z;
+  const mx=x.reduce((a,b)=>a+b,0)/N,my=y.reduce((a,b)=>a+b,0)/N,mz=Math.min(...z);
+  for(let i=0;i<N;i++){const j=(i+1)%N;cum[i+1]=cum[i]+Math.hypot(x[j]-x[i],y[j]-y[i])}
+  d.geo={N,cum,x:x.map(v=>v-mx),y:y.map(v=>v-my),z:z.map(v=>v-mz),tot:cum[N]};
+  d.F=d.S[d.pair[0]].length;d.anc=new Map(d.anchors.map((a,j)=>[a,j]));const teams={McLaren:"#ff8000",Ferrari:"#e8002d",Mercedes:"#27f4d2",Alpine:"#ff87bc",Williams:"#64c4ff","Red Bull Racing":"#3671c6","Aston Martin":"#229971","Haas F1 Team":"#b6babd","Kick Sauber":"#52e252",Audi:"#e60012",Cadillac:"#aca9a2",RB:"#6692ff","Racing Bulls":"#6692ff"};
+  d.colour=c=>d.colours?.[c]||teams[d.teams?.[c]]||"#cccccc";
+  d.episodes=[];
+  const valid=d.anchors.filter(a=>a+d.H<d.F&&d.pair.every(c=>d.S[c].slice(a,a+d.H+1).every(Number.isFinite)&&MODELS.every(([m])=>d.forecasts[m][c][d.anc.get(a)])));
+  for(const a of valid){
+    const previous=d.episodes[d.episodes.length-1];
+    if(previous==null||a>=previous+d.H)d.episodes.push(a);
+  }
+  const leader=d.leader[d.anc.get(d.episodes[0])];
+  d.focusOrder=[d.pair.find(c=>c!==leader),leader];
+  d.sameTeam=d.colour(d.pair[0])===d.colour(d.pair[1]);
+  return d;
+}
+let focusSlot=0,lastSingle=0;
+const focused=d=>d.focusOrder[lastSingle];
+const ghostDrivers=d=>focusSlot===2?d.pair:[focused(d)];
+const laneOffset=(d,c)=>focusSlot===2?(d.pair.indexOf(c)?2:-2):0;
+const badge=m=>1+MODELS.findIndex(([id])=>id===m);
+function at(d,S){ // progress (m) -> {x,y,z,hx,hy}
+  const g=d.geo;let s=((S%d.L)+d.L)%d.L/d.L*g.tot;let lo=0,hi=g.N;
+  while(hi-lo>1){const m=(lo+hi)>>1;if(g.cum[m]<=s)lo=m;else hi=m}
+  const j=(lo+1)%g.N,f=(s-g.cum[lo])/Math.max(g.cum[lo+1]-g.cum[lo],1e-6);
+  const dx=g.x[j]-g.x[lo],dy=g.y[j]-g.y[lo],n=Math.hypot(dx,dy)||1;
+  return {x:g.x[lo]+dx*f,y:g.y[lo]+dy*f,z:g.z[lo]+(g.z[j]-g.z[lo])*f,hx:dx/n,hy:dy/n};
+}
+function cubic(samples,t,derivative=false){
+  if(t<0||t>samples.length-1)return null;
+  const i=Math.min(Math.floor(t),samples.length-2), f=t-i, a=samples[i],b=samples[i+1];
+  if(a==null||b==null)return derivative?null:(f===1?b:a);
+  const delta=b-a, tangent=v=>v*delta>0?2*v*delta/(v+delta):0;
+  const left=samples[i-1]==null?delta:tangent(a-samples[i-1]);
+  const right=samples[i+2]==null?delta:tangent(samples[i+2]-b);
+  const q=3*delta-2*left-right,r=left+right-2*delta;
+  return derivative?left+f*(2*q+3*f*r):a+f*(left+f*(q+f*r));
+}
+const realS=(d,c,fr)=>cubic(d.S[c],fr);
+const anchor=d=>d.episodes[st.ep];
+function ghostAt(d,m,c,fr,a=anchor(d)){
+  const fc=d.forecasts[m][c][d.anc.get(a)];
+  if(!fc||fr<a||fr>a+d.H)return null;
+  fc.paths??=fc.map(path=>[d.S[c][a],...path]);
+  const [p10,p50,p90]=fc.paths.map(path=>cubic(path,fr-a));
+  return {p10,p50,p90,anchor:a,path:fc.paths[1]};
+}
+const ghostS=ghostAt;
+function velocity(d,c,fr,m,g){return cubic(m?g.path:d.S[c],m?fr-g.anchor:fr,true)*3.6/d.dt}
+const dur=()=>DATA[st.race].H*DATA[st.race].dt;
+const frameOf=d=>anchor(d)+Math.min(d.H,st.tau/d.dt);
+const count=()=>st.mode==="circuits"?Math.min(...Object.values(DATA).map(d=>d.episodes.length)):DATA[st.race].episodes.length;
+function ageBar(d){return `<b>${esc(RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id)} · lap ${lapAt(d,anchor(d))} · Forecast ${st.ep+1} of ${count()}</b><div>forecast made ${st.tau.toFixed(1)} s ago / ${dur()} s <progress max="${dur()}" value="${st.tau}"></progress></div>`}
+function lapAt(d,a){const c=d.pair[0];return d.lap[c]+Math.floor(d.S[c][a]/d.L)-Math.floor(d.S[c].find(Number.isFinite)/d.L)}
+function ghostAlpha(){return st.phase==="title"?0:st.phase==="result"?Math.min(1,Math.max(0,(1.5-st.elapsed)/.3)):Math.min(1,st.tau/.3)}
+function pose(d,S){
+  const p=at(d,S),a=at(d,S-10),b=at(d,S+10),dx=b.x-a.x,dy=b.y-a.y,n=Math.hypot(dx,dy)||1;
+  return {...p,hx:dx/n,hy:dy/n,pitch:Math.atan2(b.z-a.z,n)};
+}
+function lane(d,c,fr){const k=d.pair.indexOf(c);if(k<0)return 0;const g=Math.abs((realS(d,d.pair[0],fr)??0)-(realS(d,d.pair[1],fr)??0));const p=Math.max(0,Math.min(1,1-(g-8)/30));return (k?1:-1)*2.6*p*p*(3-2*p)}
+const debug=new URLSearchParams(location.search).get("debug")==="1";
+let tagMax=0;
+function layoutTags(host,d,real,ghost,models,follower){
+  // Tags are placed in a fixed priority order using their real on-screen boxes:
+  // 1 duellists' name tags, 2 each duellist's ghost tags (merged chip or fixed per-model stack, moved
+  // to the next free slot below the car only when needed), 3 other cars' tags, nearest first, which
+  // fade out instead of overlapping. Every state change needs a clear margin and a 0.5 s hold, a tag
+  // only jumps to a new place while fully hidden, and visible tags glide (time constant 0.12 s).
+  const now=performance.now(),dt=Math.min((now-(host.tagTime??now))/1000,.1);host.tagTime=now;
+  const nodes=host.tagNodes??=new Map(),state=host.tagState??=new Map(),seen=new Set(),placed=[];
+  const S=k=>{let v=state.get(k);if(!v){v={on:true,t:-1e9,slot:0,merged:null};state.set(k,v)}return v};
+  const node=(key,content,colour)=>{let el=nodes.get(key);
+    if(!el){el=document.createElement("div");el.className="lab";el.style.opacity=0;el.alpha=0;el.hid=now-1e4;host.append(el);nodes.set(key,el)}
+    seen.add(key);if(el.content!==content){el.innerHTML=content;el.content=content}el.style.setProperty("--c",colour);return el};
+  const box=(el,q,left,dy)=>{const w=el.offsetWidth,h=el.offsetHeight;return {x:q.x+(left?-8-w:8),y:q.y+dy-h,w,h}};
+  const hits=(r,m=0)=>placed.some(o=>r.x-m<o.x+o.w&&o.x-m<r.x+r.w&&r.y-m<o.y+o.h&&o.y-m<r.y+r.h);
+  const hide=el=>{if(el.alpha>0){el.alpha=0;el.hid=now;el.style.opacity=0}};
+  const show=(el,r,alpha)=>{
+    const hiddenLong=el.alpha===0&&now-el.hid>200;
+    if(el.x==null||hiddenLong||(el.epoch!==st.epoch&&Math.hypot(r.x-el.x,r.y-el.y)>40&&el.alpha===0)){el.x=r.x;el.y=r.y}
+    else if(el.epoch!==st.epoch&&Math.hypot(r.x-el.x,r.y-el.y)>40){ // cut: hide now, reappear in place next frame
+      el.style.transition="none";el.style.opacity=0;void el.offsetWidth;el.style.transition="";el.alpha=0;el.hid=now-1e4;el.x=r.x;el.y=r.y}
+    el.epoch=st.epoch;
+    const dx=r.x-el.x,dy=r.y-el.y,k=Math.min(1-Math.exp(-dt/.12),5.8/(Math.hypot(dx,dy)||1));
+    el.x+=dx*k;el.y+=dy*k;
+    if(debug&&st.playing&&st.phase==="run"&&el.alpha>0)tagMax=Math.max(tagMax,Math.hypot(dx*k,dy*k));
+    el.style.transform=`translate3d(${el.x}px,${el.y}px,0)`;
+    if(alpha!==el.alpha){el.alpha=alpha;el.style.opacity=alpha;if(!alpha)el.hid=now}
+    placed.push({x:r.x,y:r.y,w:r.w,h:r.h})};
+  // 1. duellists
+  for(const c of d.pair){const q=real[c],el=node(c,esc(c),d.colour(c));el.classList.toggle("hollow",d.sameTeam&&c===d.pair[1]);if(q?.ok)show(el,box(el,q,c===follower,-4),1);else hide(el)}
+  // 2. duellists' ghost tags
+  const ga=ghostAlpha(),dot=m=>`<span style="color:${MC[m]}">●</span> ${TAG[m]}`;
+  for(const c of d.pair){
+    const visible=models.filter(m=>ghost[m+c]?.ok),pts=[real[c],...visible.map(m=>ghost[m+c])].filter(p=>p?.ok),g=S("g"+c);
+    let dist=Infinity;pts.forEach((p,i)=>pts.slice(i+1).forEach(q=>dist=Math.min(dist,Math.hypot(p.x-q.x,p.y-q.y))));
+    if(g.merged==null||g.epoch!==st.epoch){g.merged=dist<70;g.mt=now;g.epoch=st.epoch}
+    else if(now-g.mt>=500&&(g.merged?dist>110:dist<70)){g.merged=!g.merged;g.mt=now}
+    const left=c===follower,anchor=real[c]?.ok?real[c]:ghost[visible[0]+c];
+    const items=!visible.length||!anchor?.ok?[]:g.merged
+      ?[["group"+c,visible.map(m=>dot(m)+(focusSlot===2?" · "+esc(c):"")).join(" "),visible.length===1?MC[visible[0]]:"#aaa",anchor,22]]
+      :visible.map(m=>[m+c,dot(m)+(focusSlot===2?" · "+esc(c):""),MC[m],ghost[m+c],22+MODELS.findIndex(([id])=>id===m)*18]);
+    const used=new Set(items.map(i=>i[0]));
+    for(const k of ["group"+c,...MODELS.map(([m])=>m+c)])if(!used.has(k)&&nodes.has(k))hide(nodes.get(k));
+    if(!items.length)continue;
+    const els=items.map(([k,html,col])=>node(k,html,col));
+    const boxes=slot=>items.map(([, , ,q,dy],i)=>box(els[i],q,left,dy+slot*22));
+    const free=(slot,m)=>!boxes(slot).some(b=>hits(b,m));
+    let slot=g.slot??0;
+    if(!free(slot,0)){slot=[0,1,2,3,4].find(s=>free(s,0))??slot;g.st=now}
+    else if(slot>0&&now-(g.st??0)>=500){const up=[...Array(slot).keys()].find(s=>free(s,8));if(up!=null){slot=up;g.st=now}}
+    g.slot=slot;boxes(slot).forEach((b,i)=>show(els[i],b,ga));
+  }
+  // 3. other cars, nearest (lowest on screen) first
+  const others=Object.entries(real).filter(([c])=>!d.pair.includes(c));
+  others.sort(([,a],[,b])=>(b?.ok?b.y:-1e9)-(a?.ok?a.y:-1e9));
+  for(const [c,q] of others){const el=node(c,esc(c),d.colour(c)),h=S("r"+c);
+    if(!q?.ok){hide(el);continue}
+    const r=box(el,q,false,-4);
+    if(h.on&&hits(r,0)){h.on=false;h.t=now}
+    else if(!h.on&&now-h.t>=500&&!hits(r,10)){h.on=true;h.t=now}
+    if(h.on)show(el,r,1);else hide(el)}
+  for(const [key,el] of nodes)if(!seen.has(key))hide(el);
+}
+function followerAt(host,d,fr){
+  const [a,b]=d.pair,delta=realS(d,a,fr)-realS(d,b,fr);
+  if(!host.follower||host.epoch!==st.epoch||host.follower===a&&delta>4||host.follower===b&&delta< -4)host.follower=delta<0?a:b;
+  host.epoch=st.epoch;return host.follower;
+}
+function drawPanel(cv,d,m){
+  const W=cv.clientWidth,Hh=cv.clientHeight,r=devicePixelRatio||1;if(cv.width!==W*r){cv.width=W*r;cv.height=Hh*r}
+  const x=cv.getContext("2d");x.setTransform(r,0,0,r,0,0);x.fillStyle="#1f3320";x.fillRect(0,0,W,Hh);
+  const fr=frameOf(d);const [a,b]=d.pair;const sa=realS(d,a,fr),sb=realS(d,b,fr);if(sa==null||sb==null)return;
+  const center=(sa+sb)/2,mid=at(d,center),before=at(d,center-25),after=at(d,center+25);
+  const forecasts=d.pair.map(c=>ghostDrivers(d).includes(c)?ghostS(d,m,c,fr):null);
+  const spread=Math.max(...[sa,sb,...forecasts.filter(Boolean).flatMap(g=>[g.p10,g.p50,g.p90])].map(s=>Math.abs(s-center)));
+  const sc=Math.min(W,Hh)/Math.min(220,Math.max(90,spread*2.5+24));
+  const ang=Math.atan2(after.y-before.y,after.x-before.x);
+  x.save();x.translate(W/2,Hh*.56);x.scale(sc,-sc);x.rotate(Math.PI/2-ang);x.translate(-mid.x,-mid.y);
+  const g=d.geo;x.lineJoin="round";x.lineCap="round";
+  x.beginPath();g.x.forEach((v,i)=>i?x.lineTo(v,g.y[i]):x.moveTo(v,g.y[i]));x.closePath();
+  x.strokeStyle="#d8d8d8";x.lineWidth=15.5;x.stroke();x.strokeStyle="#3a3a40";x.lineWidth=14;x.stroke();
+  x.setLineDash([3,6]);x.strokeStyle="rgba(255,255,255,.12)";x.lineWidth=.25;x.stroke();x.setLineDash([]);
+  const car=(S,c,col,ghost,lo,hi,alpha=1,atFrame=fr)=>{const p=pose(d,S),o=lane(d,c,atFrame)+(ghost?laneOffset(d,c):0),nx=-p.hy,ny=p.hx,X=p.x+nx*o,Y=p.y+ny*o;
+    if(ghost){
+      x.strokeStyle=col;x.globalAlpha=.3*alpha;x.lineWidth=1.6;x.beginPath();
+      const steps=Math.max(1,Math.ceil(Math.abs(hi-lo)/4));
+      for(let i=0;i<=steps;i++){const q=pose(d,lo+(hi-lo)*i/steps);x[i?"lineTo":"moveTo"](q.x-q.hy*o,q.y+q.hx*o)}
+      x.stroke();const q=pose(d,realS(d,c,fr));x.beginPath();x.moveTo(q.x-q.hy*o,q.y+q.hx*o);x.lineTo(X,Y);
+      x.setLineDash([1,.8]);x.lineWidth=.45;x.globalAlpha=.85*alpha;x.stroke();x.setLineDash([]);
+    }
+    x.save();x.translate(X,Y);x.rotate(Math.atan2(p.hy,p.hx));
+    x.globalAlpha=ghost?(c===focused(d)?.5*alpha:0):1;x.fillStyle=col;
+    x.fillRect(-2.6,-.55,5.0,1.1);x.fillRect(-.8,-.95,2.3,1.9);x.fillRect(2.2,-1.0,.45,2.0);x.fillRect(-2.9,-.8,.5,1.6);
+    x.fillStyle=ghost?col:"#111";[[1.6,.95],[1.6,-.95],[-1.8,.95],[-1.8,-.95]].forEach(([u,v])=>x.fillRect(u-.36,v-.22,.72,.44));
+    if(ghost){x.globalAlpha=.95*alpha;x.strokeStyle=col;x.lineWidth=.18;x.strokeRect(-2.9,-1.0,5.55,2.0);x.scale(1,-1);x.fillStyle="white";x.font="bold 1.8px sans-serif";x.fillText(badge(m),-2,0.6)}
+    if(!ghost&&d.sameTeam&&c===d.pair[1]){x.fillStyle="white";x.fillRect(-2,-.14,2.6,.28)}
+    x.restore();x.globalAlpha=1;return [X,Y]};
+  for(const c of d.drivers){if(d.pair.includes(c))continue;const s=realS(d,c,fr);if(s!=null)car(s,c,d.colour(c),false)}
+  const labels=[];
+  for(const c of d.pair)labels.push([c,car(realS(d,c,fr),c,d.colour(c),false)]);
+  const dots={};forecasts.forEach((g,i)=>{if(g)dots[m+d.pair[i]]=car(g.p50,d.pair[i],MC[m],true,g.p10,g.p90,ghostAlpha())});
+  const T=x.getTransform();x.restore();
+  function project([X,Y]){const q=T.transformPoint(new DOMPoint(X,Y)),x=q.x/r,y=q.y/r;return {x,y,ok:x>=0&&y>=0&&x<W&&y<Hh}}
+  layoutTags(cv.parentNode,d,Object.fromEntries(labels.map(([c,p])=>[c,project(p)])),Object.fromEntries(Object.entries(dots).map(([id,p])=>[id,project(p)])),[m],followerAt(cv,d,fr));
+}
+const SC={};function score(d,m,h){const key=d.race_id+m+h;if(SC[key]==null){let s=0,b=0,n=0;for(const c of d.pair)d.anchors.forEach((a,j)=>{const f=d.forecasts[m][c][j],r=d.S[c][a+h];if(f&&r!=null){const e=f[1][h-1]-r;s+=Math.abs(e);b+=e;n++}});SC[key]={mae:n?s/n:NaN,bias:n?b/n:NaN,n}}return SC[key]}
+// Accuracy colour, relative to what is usual at this point of a forecast: thresholds are the
+// median (q50) and 90th percentile (q90) of the learned models' miss at the same horizon,
+// pooled over every loaded duel, both cars and every forecast.
+const LEARNED=["flow_actual","stgnn_actual","kinxgb_actual","flow_summary"];
+let BANDS=null,BANDKEY="";
+function bands(){
+  const ds=Object.values(DATA).filter(Boolean),key=ds.map(d=>d.race_id).join();
+  if(BANDS&&BANDKEY===key)return BANDS;
+  const per=Array.from({length:31},()=>[]);
+  for(const d of ds)for(const m of LEARNED)for(const c of d.pair)d.anchors.forEach((a,j)=>{const f=d.forecasts[m]?.[c]?.[j];if(!f)return;
+    for(let h=1;h<=d.H;h++){const r=d.S[c][a+h];if(r!=null)per[h].push(Math.abs(f[1][h-1]-r))}});
+  const q=(v,p)=>{if(!v.length)return 0;const s=v.slice().sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]};
+  BANDS=per.map(v=>({q50:q(v,.5),q90:q(v,.9)}));BANDS[0]={q50:0,q90:0};BANDKEY=key;return BANDS;
+}
+function accColour(a,h){const b=bands()[Math.max(1,Math.min(30,Math.round(h)))];return a<=b.q50?"#88e391":a<=b.q90?"#ffc960":"#ff8383"}
+function lean(e){return Math.abs(e)<0.05?"on the car":e>0?"ahead · car slower than forecast":"behind · car faster than forecast"}
+function readout(d,c,m,fr,result){
+  const g=ghostS(d,m,c,fr),e=g.p50-realS(d,c,fr),v=velocity(d,c,fr)/3.6;
+  const sign=e>=0?"+":"−",sec=v>0?(Math.abs(e)/v).toFixed(2):"—";
+  const value=`${Math.abs(e).toFixed(1)} m ${e>=0?"ahead":"behind"}`;
+  return `<span style="color:${accColour(Math.abs(e),fr-g.anchor)}">${TAG[m]} ${value}</span>`;
+}
+function hudTable(d,fr){
+  const ms=MODELS.map(([m])=>m).filter(m=>st.show.has(m));
+  const cell=(c,m)=>{const g=ghostS(d,m,c,fr);if(!g)return `<td>—</td>`;const e=g.p50-realS(d,c,fr),a=Math.abs(e);
+    return `<td style="color:${accColour(a,fr-g.anchor)}">${a.toFixed(1)} m <small>${a<0.05?"":e>0?"ahead":"behind"}</small></td>`};
+  const head=`<tr><th>Ghost distance</th>${d.pair.map(c=>`<th><span style="color:${d.colour(c)}">▌</span>${esc(c)} <small>${Math.round(velocity(d,c,fr))} km/h</small></th>`).join("")}</tr>`;
+  const rows=ms.map(m=>`<tr><td><span style="color:${MC[m]}">●</span> ${TAG[m]}</td>${d.pair.map(c=>cell(c,m)).join("")}</tr>`).join("");
+  const h=Math.max(1,Math.min(30,Math.round(fr-anchor(d)))),b=bands()[h];
+  return `<div class="hudtop"><b>${esc(raceName(d))}</b> · lap ${lapAt(d,anchor(d))} · clip ${st.ep+1}/${count()}<progress max="${dur()}" value="${st.tau}"></progress><span>${st.tau.toFixed(1)} s</span></div><table class="hudt">${head}${rows}</table>
+  <div class="hudkey" title="Colour compares the miss with the four learned models' usual miss at the same point of a forecast (median and 90th percentile over all clips). 'Behind' means the real car was faster than forecast; the ghost is the expected path, not a target lap."><span><i style="background:#88e391"></i>better than usual (≤ ${b.q50.toFixed(1)} m)</span><span><i style="background:#ffc960"></i>typical</span><span><i style="background:#ff8383"></i>far off (&gt; ${b.q90.toFixed(1)} m)</span></div>`;
+}
+const raceName=d=>RACES.find(([r])=>r===d.race_id)?.[1]||d.race_id;
+function errText(d,m){const fr=frameOf(d);return d.pair.filter(c=>ghostDrivers(d).includes(c)).map(c=>{const g=ghostS(d,m,c,fr);if(!g)return "";const e=g.p50-realS(d,c,fr),a=Math.abs(e);
+  return `<div>${esc(c)} ghost <b style="color:${accColour(a,fr-g.anchor)}">${a.toFixed(1)} m ${a<0.05?"":e>0?"ahead":"behind"}</b></div>`}).join("")}
+function gridModels(){return MODELS.filter(([m])=>m!=="kinematic"||st.gridPhysics)}
+function buildGrid(){
+  const G=$("#grid");const items=st.mode==="grid"?gridModels().map(m=>[st.race,m[0]]):RACES.map(r=>[r[0],st.model]);
+  G.innerHTML=items.map(([r,m],i)=>{const name=st.mode==="grid"?MODELS.find(z=>z[0]===m)[1]:RACES.find(z=>z[0]===r)[1];
+    const sub=st.mode==="grid"?RACES.find(z=>z[0]===r)[1]:MODELS.find(z=>z[0]===m)[1];
+    return `<div class="pn" data-i="${i}"><canvas></canvas><div class="tag" style="--c:${MC[m]}">${badge(m)} · ${esc(name)}<small>${esc(sub)} · ${esc(DATA[r].pair.join(" v "))}</small></div><div class="flag">SAFETY CAR</div><div class="err"></div></div>`}).join("");
+  G._items=items;
+  if(st.mode==="circuits")items.forEach(([r],i)=>{
+    const panel=G.children[i];panel.tabIndex=0;panel.setAttribute("role","button");
+    panel.onclick=()=>{st.race=r;$("#race").value=r;picker();render()};
+    panel.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();panel.click()}};
+  });
+}
+function renderGrid(){const G=$("#grid");(G._items||[]).forEach(([r,m],i)=>{const el=G.children[i],d=DATA[r];drawPanel(el.querySelector("canvas"),d,m);if(hudDue)el.querySelector(".err").innerHTML=errText(d,m);
+  const s=d.status[Math.floor(frameOf(d))];el.querySelector(".flag").style.display=(s==="4"||s==="6"||s==="7")?"block":"none"})}
+
+/* ---------- gap chart ---------- */
+function timeAtPosition(samples,s,k){
+  let i=Math.min(k,samples.length-2);
+  while(i<samples.length-2&&samples[i+1]!=null&&samples[i+1]<s)i++;
+  while(i>0&&samples[i]!=null&&samples[i]>s)i--;
+  const a=samples[i],b=samples[i+1];
+  return a==null||b==null||b<=a?null:i+(s-a)/(b-a);
+}
+function gapSeconds(d,sa,sb,k){const [a,b]=d.pair;k=Math.floor(k);
+  if(sa==null||sb==null)return null;
+  const samples=d.S[sa>=sb?b:a],u=timeAtPosition(samples,sb,k),v=timeAtPosition(samples,sa,k);
+  return u==null||v==null?null:(v-u)*d.dt;
+}
+let chartKey="";
+function metricStart(d){return $("#metric").value==="gap"?0:anchor(d)}
+function drawGap(){
+  const svg=$("#gapsvg"),d=DATA[st.race],W=svg.clientWidth,H=svg.clientHeight;if(!W)return;
+  const [a,b]=d.pair,k0=metricStart(d),metric=$("#metric").value,miss=metric==="miss",speed=metric==="speed";
+  const picker=$("#chartCar");$("#carControl").hidden=!speed;
+  if(picker.dataset.race!==st.race){picker.innerHTML=d.pair.map(c=>`<option>${esc(c)}</option>`).join("");picker.dataset.race=st.race}
+  const car=picker.value;
+  const models=st.mode==="ghost3d"?[...st.show]:st.mode==="grid"?gridModels().map(([m])=>m):[st.model];
+  const end=metric==="gap"?d.F-1:anchor(d)+d.H;
+  const X=k=>48+(k-k0)/(end-k0)*(W-60);
+  const key=[st.race,st.ep,st.mode,models,metric,car,W,H].join("|");
+  if(key!==chartKey){
+    chartKey=key;svg.setAttribute("role","img");svg.setAttribute("aria-label",speed?`Speed of ${car} and its ghosts in km/h`:miss?"Forecast miss in metres":"Gap between the duellists in seconds");
+    const gap=(sa,sb,k)=>gapSeconds(d,sa,sb,k);
+    const frames=Array.from({length:end-k0+1},(_,i)=>k0+i);
+    const series=[];
+    if(!miss)series.push(["#fff",frames.map(k=>speed?velocity(d,car,k):gap(d.S[a][k],d.S[b][k],k)),new Set()]);
+    for(const ep of metric==="gap"?d.episodes:[anchor(d)])for(const m of models){
+      const values=frames.map(k=>{
+        if(k<ep||k>ep+d.H)return null;
+        const p=ghostAt(d,m,a,k,ep),q=ghostAt(d,m,b,k,ep);
+        if(speed)return velocity(d,car,k,m,car===a?p:q);
+        return miss?(Math.abs(p.p50-d.S[a][k])+Math.abs(q.p50-d.S[b][k]))/2:gap(p.p50,q.p50,k);
+      });
+      series.push([MC[m],values,new Set(),ep===anchor(d)?1:.3]);
+    }
+    const all=series.flatMap(z=>z[1]).filter(Number.isFinite),lo=all.length?Math.min(...all):0,hi=all.length?Math.max(...all):1;
+    const Y=v=>15+(hi-v)/(hi-lo||1)*(H-40);
+    let markup=[hi,lo].map(v=>`<text x="3" y="${Y(v)+4}" fill="#aaa">${v.toFixed(miss||speed?0:2)} ${speed?"km/h":miss?"m":"s"}</text>`).join("");
+    for(const [colour,values,breaks,opacity=1] of series){
+      let path="",on=false;values.forEach((v,i)=>{if(v==null){on=false;return}const k=k0+i;
+        path+=(on&&!breaks.has(k)?"L":"M")+X(k).toFixed(1)+" "+Y(v).toFixed(1);
+        on=true});
+      markup+=`<path d="${path}" fill="none" opacity="${opacity}" stroke="${colour}" stroke-linecap="round" stroke-width="2"/>`;
+    }
+    svg.innerHTML=markup+`<line id="playhead" y1="4" y2="${H-12}" stroke="#e10600" stroke-width="2"/>`;
+    $("#gapcaption").textContent=speed?"White = real speed. A coloured dip the white line lacks = the forecast braked where the driver did not.":miss?"Average distance between ghost and real car for this clip. Lower is better.":`White = real gap; coloured = gap forecast by each model (bold = current clip). Above zero: ${a} ahead.`;
+  }
+  const x=X(frameOf(d));$("#playhead").setAttribute("x1",x);$("#playhead").setAttribute("x2",x);
+}
+
+/* ---------- 3D ---------- */
+let R3=null;
+const TAG={flow_actual:"FLOW",stgnn_actual:"GNN",kinxgb_actual:"XGB",flow_summary:"FLOW·NR",kinematic:"PHYS"};
+const SKY={"2026_Qatar":{top:"#050b1e",bot:"#27314f",fog:0x141a2e,ground:0x6b5a3e,run:0x8c7650,night:true},
+  "2024_Italian":{top:"#3d7cc9",bot:"#cfe2f3",fog:0xbcd3e6,ground:0x3f6b34,run:0x4b7b3c},
+  "2024_Belgian":{top:"#5f7f9f",bot:"#d5dde4",fog:0xc4ccd3,ground:0x35602e,run:0x40703a},
+  "2024_Japanese":{top:"#4a86c8",bot:"#dbe8f2",fog:0xc8d8e6,ground:0x3c6a33,run:0x4a7a3e}};
+function canvasTex(w,h,draw){const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);return t}
+function carMesh(col,ghost,number=0,stripe=false){
+  const g=new THREE.Group();const parts=new THREE.Group();g.add(parts);
+  const body=ghost?new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.2,depthWrite:false,blending:THREE.NormalBlending,fog:false})
+                 :new THREE.MeshStandardMaterial({color:col,metalness:.45,roughness:.3});
+  const carbon=ghost?body:new THREE.MeshStandardMaterial({color:0x16161a,metalness:.2,roughness:.55});
+  const tyre=ghost?body:new THREE.MeshStandardMaterial({color:0x0b0b0b,roughness:.9});
+  const add=(geo,m,x,y,z,rx=0,ry=0,rz=0)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.castShadow=!ghost;parts.add(o);
+    if(ghost){const e=new THREE.LineSegments(new THREE.EdgesGeometry(geo,35),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false,fog:false}));e.position.copy(o.position);e.rotation.copy(o.rotation);parts.add(e)}return o};
+  add(new THREE.CylinderGeometry(.3,.42,2.4,6),body,.35,.42,0,0,0,Math.PI/2);          // monocoque, tapering forward
+  add(new THREE.ConeGeometry(.3,1.5,6),body,2.25,.36,0,0,0,-Math.PI/2);                 // nose
+  add(new THREE.BoxGeometry(1.7,.42,1.55),body,-.35,.4,0);                              // sidepods
+  add(new THREE.CylinderGeometry(.18,.4,1.7,6),body,-1.55,.55,0,0,0,Math.PI/2);         // engine cover
+  add(new THREE.BoxGeometry(.5,.38,.34),body,-.35,.86,0);                               // airbox
+  add(new THREE.BoxGeometry(3.9,.05,1.5),carbon,-.2,.16,0);                             // floor
+  add(new THREE.BoxGeometry(.5,.05,2.0),carbon,3.0,.14,0);add(new THREE.BoxGeometry(.5,.25,.04),carbon,3.0,.24,1.0);add(new THREE.BoxGeometry(.5,.25,.04),carbon,3.0,.24,-1.0); // front wing
+  add(new THREE.BoxGeometry(.42,.05,1.45),carbon,-2.55,1.0,0);add(new THREE.BoxGeometry(.3,.04,1.45),carbon,-2.4,1.14,0);
+  add(new THREE.BoxGeometry(.6,.65,.04),carbon,-2.5,.78,.74);add(new THREE.BoxGeometry(.6,.65,.04),carbon,-2.5,.78,-.74); // rear wing
+  if(!ghost){add(new THREE.SphereGeometry(.17,12,10),new THREE.MeshStandardMaterial({color:0xf2f2f2,roughness:.3}),.35,.78,0);
+    add(new THREE.TorusGeometry(.33,.035,6,16,Math.PI),carbon,.55,.8,0,Math.PI/2,0,Math.PI/2)} // helmet + halo
+  const wheels=[];[[1.75,.86],[1.75,-.86],[-1.75,.84],[-1.75,-.84]].forEach(([u,v])=>{const hub=new THREE.Group();hub.position.set(u,.36,v);parts.add(hub);
+    const w=new THREE.Mesh(new THREE.CylinderGeometry(.36,.36,v>0?.38:.38,ghost?10:20),tyre);w.rotation.x=Math.PI/2;w.castShadow=!ghost;hub.add(w);
+    if(!ghost){const rim=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,.4,6),new THREE.MeshStandardMaterial({color:0x777777,metalness:.8,roughness:.3}));rim.rotation.x=Math.PI/2;hub.add(rim)}
+    else{const e=new THREE.LineSegments(new THREE.EdgesGeometry(w.geometry,35),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false,fog:false}));e.rotation.copy(w.rotation);hub.add(e)}
+    wheels.push(hub)});
+  if(stripe)add(new THREE.BoxGeometry(1.4,.04,.17),new THREE.MeshBasicMaterial({color:0xffffff}),-1.2,.91,0);
+  if(number){
+    const map=canvasTex(64,64,x=>{x.fillStyle="#191919";x.fillRect(0,0,64,64);x.fillStyle="white";x.textAlign="center";x.font="bold 54px sans-serif";x.fillText(number,32,51)});
+    const mark=new THREE.Sprite(new THREE.SpriteMaterial({map,transparent:true}));
+    mark.position.set(-1.5,1.08,0);mark.scale.setScalar(1);parts.add(mark);
+  }
+  g.userData.wheels=wheels;
+  if(ghost){const glow=new THREE.Mesh(new THREE.PlaneGeometry(7.5,3.4),new THREE.MeshBasicMaterial({map:GLOW,color:col,transparent:true,depthWrite:false,blending:THREE.NormalBlending,fog:false}));
+    glow.rotation.x=-Math.PI/2;glow.position.y=.05;g.add(glow)}
+  if(ghost){g.userData.materials=new Set();g.traverse(o=>{if(o.material){o.material.userData.base=o.material.opacity;g.userData.materials.add(o.material)}})}
+  return g;
+}
+let GLOW=null;
+function ribbon(d,half,lift,mat,opts={}){
+  const g=d.geo,N=g.N,pos=[],uv=[],idx=[];
+  for(let i=0;i<=N;i++){const k=i%N,j=(k+1)%N,p=(k+N-1)%N;let tx=g.x[j]-g.x[p],ty=g.y[j]-g.y[p];const n=Math.hypot(tx,ty)||1;tx/=n;ty/=n;
+    const nx=-ty,ny=tx,o=opts.off||0;
+    if(opts.wall){pos.push(g.x[k]+nx*o,g.z[k]+lift,-(g.y[k]+ny*o),g.x[k]+nx*o,g.z[k]+lift+opts.wall,-(g.y[k]+ny*o))}
+    else pos.push(g.x[k]+nx*(o-half),g.z[k]+lift-(opts.bank===-1?opts.depth[k]:0),-(g.y[k]+ny*(o-half)),g.x[k]+nx*(o+half),g.z[k]+lift-(opts.bank===1?opts.depth[k]:0),-(g.y[k]+ny*(o+half)));
+    const v=g.cum[i]/(opts.repeat||8);uv.push(0,v,1,v);
+    if(i<N&&(!opts.mask||opts.mask[i]))idx.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2)}
+  const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(pos,3));geo.setAttribute("uv",new THREE.Float32BufferAttribute(uv,2));geo.setIndex(idx);geo.computeVertexNormals();
+  const m=new THREE.Mesh(geo,mat);m.receiveShadow=true;return m;
+}
+function kerbs(d){
+  const tex=canvasTex(8,32,(x,w,h)=>{x.fillStyle="#eee";x.fillRect(0,0,w,h);x.fillStyle="#c61020";x.fillRect(0,0,w,h/2)});
+  tex.wrapT=THREE.RepeatWrapping;
+  const mat=new THREE.MeshStandardMaterial({map:tex,side:THREE.DoubleSide});
+  const mask=d.geo.x.map((_,i)=>{const s=d.geo.cum[i]*d.L/d.geo.tot,a=pose(d,s-8),b=pose(d,s+8);
+    return Math.abs(a.hx*b.hy-a.hy*b.hx)>16/120});
+  const group=new THREE.Group();
+  for(const side of [-1,1])group.add(ribbon(d,.55,.035,mat,{off:side*7.5,repeat:2.4,mask}));
+  return group;
+}
+function init3D(){
+  const host=$("#v3");const ren=new THREE.WebGLRenderer({antialias:true});ren.setPixelRatio(Math.min(devicePixelRatio,2));
+  ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;
+  host.prepend(ren.domElement);
+  const scene=new THREE.Scene();const cam=new THREE.PerspectiveCamera(42,1,1,1800);
+  const hemi=new THREE.HemisphereLight(0xdfefff,0x2b3a1f,.75);scene.add(hemi);
+  const sun=new THREE.DirectionalLight(0xffffff,1.1);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera,{left:-90,right:90,top:90,bottom:-90,near:1,far:400});sun.shadow.normalBias=.02;sun.shadow.bias=-.0005;scene.add(sun,sun.target);
+  GLOW=canvasTex(128,64,(x,w,h)=>{const gr=x.createRadialGradient(w/2,h/2,2,w/2,h/2,w/2);gr.addColorStop(0,"rgba(255,255,255,.9)");gr.addColorStop(1,"rgba(255,255,255,0)");x.fillStyle=gr;x.fillRect(0,0,w,h)});
+  R3={ren,scene,cam,host,hemi,sun,race:null,yaw:0,dist:22,labels:{},tags:{},paths:{}};
+  let drag=null;ren.domElement.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY];ren.domElement.setPointerCapture(e.pointerId)});
+  ren.domElement.addEventListener("pointermove",e=>{if(drag&&st.cam==="orbit"){R3.yaw+=(e.clientX-drag[0])*.008;drag=[e.clientX,e.clientY];if(!st.playing){R3.snap=true;render3D()}}});
+  ren.domElement.addEventListener("pointerup",()=>drag=null);
+  ren.domElement.addEventListener("wheel",e=>{if(st.cam==="orbit"){e.preventDefault();R3.dist=Math.max(8,Math.min(120,R3.dist*(e.deltaY>0?1.1:.9)));if(!st.playing){R3.snap=true;render3D()}}},{passive:false});
+}
+function scene3D(){
+  const d=DATA[st.race];if(R3.race===st.race)return;const S=R3.scene,sk=SKY[st.race]||SKY["2024_Italian"];
+  if(R3.world)S.remove(R3.world);const w=new THREE.Group();R3.world=w;S.add(w);
+  S.background=new THREE.Color(sk.fog);S.fog=new THREE.Fog(sk.fog,150,sk.night?650:1100);
+  R3.hemi.intensity=sk.night?.45:.75;R3.sun.intensity=sk.night?.9:1.15;R3.sun.color.set(sk.night?0xdfe6ff:0xfff4e0);
+  const asphalt=canvasTex(128,128,(x,W,H)=>{x.fillStyle="#3a3a3f";x.fillRect(0,0,W,H);for(let i=0;i<2600;i++){const v=40+Math.random()*40;x.fillStyle=`rgb(${v},${v},${v+4})`;x.fillRect(Math.random()*W,Math.random()*H,1.5,1.5)}});
+  asphalt.wrapS=asphalt.wrapT=THREE.RepeatWrapping;asphalt.anisotropy=R3.ren.capabilities.getMaxAnisotropy();asphalt.repeat.set(2,1);
+  const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.95,side:THREE.DoubleSide},o));
+  // Reach the terrain except above another section of the circuit, where the bridge needs clearance.
+  const geo=d.geo,depth=geo.z.map((z,i)=>{
+    for(let j=0;j<geo.N;j++){
+      const ds=Math.abs(geo.cum[j]-geo.cum[i]);
+      if(Math.min(ds,geo.tot-ds)>80&&z-geo.z[j]>3&&Math.hypot(geo.x[i]-geo.x[j],geo.y[i]-geo.y[j])<38)return .65;
+    }
+    return z+1.5;
+  });
+  for(const side of [-1,1])w.add(ribbon(d,3,-.08,M(sk.ground),{off:side*17,bank:side,depth}));
+  w.add(ribbon(d,14,-.08,M(sk.run)));
+  w.add(ribbon(d,7,0,new THREE.MeshStandardMaterial({map:asphalt,roughness:.85,side:THREE.DoubleSide})));
+  w.add(ribbon(d,.18,.02,M(0xf2f2f2,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),{off:6.85}));w.add(ribbon(d,.18,.02,M(0xf2f2f2,{polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}),{off:-6.85}));
+  w.add(kerbs(d));
+  for(const s of [-1,1]){w.add(ribbon(d,0,-.25,M(0xd9dde3,{roughness:.6}),{off:s*14,wall:1.1}));w.add(ribbon(d,0,.85,M(0x1d4fa0,{roughness:.6}),{off:s*14,wall:.25}))}
+  const chk=canvasTex(64,8,(x,W,H)=>{for(let i=0;i<16;i++)for(let j=0;j<2;j++){x.fillStyle=(i+j)%2?"#111":"#fff";x.fillRect(i*4,j*4,4,4)}});
+  const startGeo=new THREE.PlaneGeometry(14,1.2),verts=startGeo.attributes.position;
+  for(let i=0;i<verts.count;i++){const o=verts.getX(i),q=pose(d,verts.getY(i));verts.setXYZ(i,q.x-q.hy*o,q.z+.04,-q.y-q.hx*o)}
+  w.add(new THREE.Mesh(startGeo,new THREE.MeshBasicMaterial({map:chk,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})));
+  const gp=new THREE.Mesh(new THREE.PlaneGeometry(8000,8000),M(sk.ground));gp.rotation.x=-Math.PI/2;gp.position.y=-1.5;gp.receiveShadow=true;w.add(gp);
+  R3.cars={};for(const c of d.drivers){const m=carMesh(new THREE.Color(d.colour(c)),false,0,d.sameTeam&&c===d.pair[1]);w.add(m);R3.cars[c]=m}
+  R3.bands={};R3.ghosts={};R3.paths={};R3.tethers={};for(const [m] of MODELS)for(const c of d.pair){const g=carMesh(new THREE.Color(MC[m]),true,badge(m));w.add(g);R3.ghosts[m+c]=g;
+    const geo=new THREE.BufferGeometry();geo.setAttribute("position",new THREE.Float32BufferAttribute(new Float32Array(31*3),3));
+    const ln=new THREE.Line(geo,new THREE.LineBasicMaterial({color:MC[m],transparent:true,opacity:.85}));w.add(ln);R3.paths[m+c]=ln;
+    const bandGeo=new THREE.PlaneGeometry(1,1,1,24);
+    const band=new THREE.Mesh(bandGeo,new THREE.MeshBasicMaterial({color:MC[m],transparent:true,opacity:.22,depthWrite:false,fog:false,side:THREE.DoubleSide}));
+    w.add(band);R3.bands[m+c]=band;
+    // measuring strip on the track between the real car and its ghost (the forecast error)
+    const tether=new THREE.Mesh(new THREE.PlaneGeometry(1,1,1,16),new THREE.MeshBasicMaterial({color:0xffe14d,transparent:true,opacity:.9,depthTest:false,fog:false,side:THREE.DoubleSide}));
+    tether.renderOrder=5;w.add(tether);R3.tethers[m+c]=tether}
+  for(const el of R3.host.tagNodes?.values()||[])el.remove();
+  R3.host.tagNodes=new Map();
+  R3.focusKey=null;R3.race=st.race;R3.snap=true;R3.fol=null;
+}
+function place(obj,d,S,c,fr,fan=0){const p=pose(d,S),o=lane(d,c,fr)+fan;
+  const prev=Math.max(0,fr-.25),next=Math.min(d.F-1,fr+.25);
+  const steering=Math.atan2(lane(d,c,next)-lane(d,c,prev),Math.max(.1,realS(d,c,next)-realS(d,c,prev)));const X=p.x-p.hy*o,Y=p.y+p.hx*o;obj.position.set(X,p.z+.02,-Y);
+  obj.rotation.set(0,Math.atan2(p.hy,p.hx)+steering,0);obj.rotateZ(p.pitch);obj.visible=true;
+  for(const w of obj.userData.wheels||[])w.rotation.z=-S/.36;return obj.position}
+function pathFor(d,m,c,fr){ // the forecast the ghost is currently running, from its issue point to its horizon
+  const a=ghostS(d,m,c,fr)?.anchor;
+  const j=a==null?null:d.anc.get(a),f=j==null?null:d.forecasts[m][c][j];if(!f)return null;
+  return [d.S[c][a],...f[1]];
+}
+function strip(d,c,fr,models=MODELS.map(([m])=>m).filter(m=>st.show.has(m))){
+  return `<div class="strip"><b>${esc(c)}</b><div class="chips2">${models.map(m=>readout(d,c,m,fr,st.phase==="result")).join(" ")}</div></div>`;
+}
+function damp(position,velocity,goal,rate,dt){
+  const decay=Math.exp(-rate*dt);
+  for(const axis of ["x","y","z"]){const delta=position[axis]-goal[axis],step=(velocity[axis]+rate*delta)*dt;
+    position[axis]=goal[axis]+(delta+step)*decay;velocity[axis]=(velocity[axis]-rate*step)*decay}
+}
+function render3D(){
+  if(!R3)init3D();scene3D();const d=DATA[st.race],{ren,cam,host}=R3;const W=host.clientWidth,Hh=host.clientHeight;
+  if(ren.domElement.width!==Math.round(W*ren.getPixelRatio())){ren.setSize(W,Hh,false);cam.aspect=W/Hh;cam.updateProjectionMatrix()}
+  const fr=frameOf(d);const pos={},gpos={};
+  for(const c of d.drivers){const s=realS(d,c,fr);if(s==null){R3.cars[c].visible=false;continue}pos[c]=place(R3.cars[c],d,s,c,fr).clone()}
+  const drivers=ghostDrivers(d),focusKey=drivers.join()+focused(d);
+  if(R3.focusKey!==focusKey){
+    for(const [m] of MODELS)for(const c of d.pair){
+      const key=m+c,g=R3.ghosts[key];
+      for(const obj of [g,R3.paths[key],R3.bands[key],R3.tethers[key]]){if(drivers.includes(c))R3.world.add(obj);else R3.world.remove(obj)}
+      g.traverse(o=>{if(o.isMesh)o.visible=c===focused(d)});
+    }
+    R3.focusKey=focusKey;
+  }
+  for(const [m] of MODELS)for(const c of drivers){const g=R3.ghosts[m+c],ln=R3.paths[m+c],gs=st.show.has(m)?ghostS(d,m,c,fr):null;
+    const band=R3.bands[m+c],tether=R3.tethers[m+c];band.visible=!!gs;tether.visible=!!gs&&!!pos[c]&&c===focused(d);
+    if(!gs){g.visible=false;ln.visible=false;continue}const fan=laneOffset(d,c),o=lane(d,c,fr)+fan;
+    gpos[m+c]=place(g,d,gs.p50,c,fr,fan).clone();
+    if(tether.visible){const ta=tether.geometry.attributes.position,s0=realS(d,c,fr),s1=gs.p50,o2=lane(d,c,fr);
+      for(let i=0;i<=16;i++){const q=pose(d,s0+(s1-s0)*i/16);for(let j=0;j<2;j++){const off=o2+(j-.5)*.45;ta.setXYZ(i*2+j,q.x-q.hy*off,q.z+.12,-(q.y+q.hx*off))}}
+      ta.needsUpdate=true;tether.geometry.computeBoundingSphere();tether.material.opacity=.9*ghostAlpha()}
+    band.material.opacity=.22*ghostAlpha();ln.material.opacity=.85*ghostAlpha();
+    const fade=.15+.85*Math.min(1,Math.abs(gs.p50-realS(d,c,fr))/3);
+    for(const mat of g.userData.materials)mat.opacity=mat.userData.base*fade*ghostAlpha();
+    const verts=band.geometry.attributes.position;
+    for(let i=0;i<=24;i++){const p=pose(d,gs.p10+(gs.p90-gs.p10)*i/24);
+      for(let j=0;j<2;j++){const offset=o+(j-.5)*1.4;verts.setXYZ(i*2+j,p.x-p.hy*offset,p.z+.08,-p.y-p.hx*offset)}}
+    verts.needsUpdate=true;band.geometry.computeBoundingSphere();
+    const pth=pathFor(d,m,c,fr);ln.visible=!!pth;if(pth){const a=ln.geometry.attributes.position;
+      for(let i=0;i<31;i++){const S=pth[Math.min(i,pth.length-1)],p=pose(d,S);a.setXYZ(i,p.x-p.hy*o,p.z+.12,-(p.y+p.hx*o))}a.needsUpdate=true;ln.geometry.computeBoundingSphere()}}
+  const now=performance.now(),dt=Math.min(.1,(now-(R3.t??now))/1000);R3.t=now;
+  if(hudDue||R3.snap){
+  $("#hud").innerHTML=hudTable(d,fr);
+  const lead=Math.max(...d.pair.map(c=>realS(d,c,fr)));
+  const laps=c=>Math.round((lead-realS(d,c,fr))/d.L);
+  const local=c=>realS(d,c,fr)+laps(c)*d.L;
+  const order=d.drivers.filter(c=>pos[c]).sort((a,b)=>local(b)-local(a));
+  const ival=(ah,s)=>{const A=d.S[ah];for(let k=Math.ceil(fr);k>0;k--){const u=A[k-1],w=A[k];if(u==null||w==null)break;if(u<=s&&s<=w&&w>u){return Math.max(0,fr-(k-1+(s-u)/(w-u)))}}return null};
+  const pi=order.map((c,i)=>d.pair.includes(c)?i:-1).filter(i=>i>=0);const lo=Math.max(0,Math.min(...pi)-4),hi=Math.max(...pi)+4;
+  $("#tower").innerHTML=`<div style="--c:transparent;color:var(--dim)"><span>Nearby, in order</span><span>Interval</span></div>`+order.slice(lo,hi+1).map((c,i)=>{const n=lo+i;const s=realS(d,c,fr),g=n?ival(order[n-1],local(c)-laps(order[n-1])*d.L):null;
+    return `<div style="--c:${d.colour(c)}${d.pair.includes(c)?";background:rgba(225,6,0,.25)":""}"><b>${esc(c)}${d.sameTeam&&d.pair.includes(c)?" "+(1+d.pair.indexOf(c)):""}${laps(c)>0?" · lapped ×"+laps(c):""}</b><span>${n===0?"—":g==null?"…":"+"+(g*d.dt).toFixed(2)+" s"}</span></div>`}).join("");
+  }
+  const [a,b]=d.pair,delta=realS(d,a,fr)-realS(d,b,fr);
+  if(!R3.fol||R3.snap||R3.fol===a&&delta>4||R3.fol===b&&delta<-4)R3.fol=delta<0?a:b;
+  const tgt=st.cam==="lead"?(R3.fol===a?b:a):focused(d),P=pos[tgt];
+  if(P){const s=realS(d,tgt,fr);let want,look;
+    const fov=st.cam==="tv"?22:42;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+    if(st.cam==="tv"){const p=pose(d,Math.round(s/220)*220);want=new THREE.Vector3(p.x-p.hy*85,p.z+18,-p.y-p.hx*85);look=P}
+    else if(st.cam==="side"){ // beside the midpoint of the car and its first visible ghost, so the gap between them is in view
+      const m0=MODELS.map(([m])=>m).find(m=>st.show.has(m)),g=m0&&ghostS(d,m0,tgt,fr),sm=g?(s+g.p50)/2:s,p=pose(d,sm),o=lane(d,tgt,fr),gap=g?Math.abs(s-g.p50):0,back=Math.max(24,gap*1.05+12),off=o-back;
+      want=new THREE.Vector3(p.x-p.hy*off,p.z+10+back*.15,-(p.y+p.hx*off));look=new THREE.Vector3(p.x-p.hy*o,p.z+.6,-(p.y+p.hx*o))}
+    else if(st.cam==="orbit"){want=new THREE.Vector3(P.x+Math.cos(R3.yaw)*R3.dist,P.y+R3.dist*.35,P.z+Math.sin(R3.yaw)*R3.dist);look=P}
+    else{const back=pose(d,s-10),ahead=pose(d,s+16),o=lane(d,tgt,fr);
+      want=new THREE.Vector3(back.x-back.hy*o,back.z+3.4,-back.y-back.hx*o);
+      look=new THREE.Vector3(ahead.x-ahead.hy*o,ahead.z+.8,-ahead.y-ahead.hx*o)}
+    R3.look??=new THREE.Vector3();R3.cv??=new THREE.Vector3();R3.lv??=new THREE.Vector3();
+    if(R3.snap||st.cam==="tv"){cam.position.copy(want);R3.cv.set(0,0,0)}else damp(cam.position,R3.cv,want,12,dt);
+    if(R3.snap){R3.look.copy(look);R3.lv.set(0,0,0)}else damp(R3.look,R3.lv,look,15,dt);
+    cam.lookAt(R3.look);
+    const texel=180/2048,target=R3.sun.target.position.copy(P);
+    for(const axis of ["x","y","z"])target[axis]=Math.round(target[axis]/texel)*texel;
+    R3.sun.position.set(target.x+60,target.y+120,target.z+40)}
+
+  ren.render(R3.scene,cam);
+  const v=new THREE.Vector3(),proj=(p,lift)=>{v.copy(p);v.y+=lift;v.project(cam);return {ok:v.z>-1&&v.z<1&&Math.abs(v.x)<1&&Math.abs(v.y)<1&&cam.position.distanceTo(p)<260,x:(v.x+1)/2*W,y:(1-v.y)/2*Hh}};
+  const project=points=>Object.fromEntries(Object.entries(points).map(([id,p])=>[id,proj(p,1.5)]));
+  { // distance label on the measuring strip of the focus car and its first visible ghost
+    let el=host.querySelector(".measure");if(!el){el=document.createElement("div");el.className="measure";host.append(el)}
+    const c=focused(d),m0=MODELS.map(([m])=>m).find(m=>st.show.has(m)),g=m0&&gpos[m0+c],P=pos[c];
+    const gs=g&&ghostS(d,m0,c,fr),e=gs?gs.p50-realS(d,c,fr):0;
+    if(g&&P&&Math.abs(e)>=1.5&&ghostAlpha()>.5){const mid=P.clone().add(g).multiplyScalar(.5),q=proj(mid,.2);
+      el.style.display=q.ok?"block":"none";el.style.transform=`translate(${q.x}px,${q.y}px) translate(-50%,-50%)`;
+      el.textContent=`${Math.abs(e).toFixed(1)} m`}else el.style.display="none";
+  }
+  layoutTags(host,d,project(pos),project(gpos),MODELS.map(([m])=>m),R3.fol);
+  if(debug&&st.playing&&st.phase==="run"){
+    for(const [id,p] of Object.entries({...pos,...gpos})){
+      const c=d.drivers.find(c=>id.endsWith(c)),m=id.slice(0,-c.length),g=m&&ghostS(d,m,c,fr);
+      const v=velocity(d,c,fr,m,g)/3.6,old=previous.get(id);
+      if(old&&st.tau>old.t){const jump=p.distanceTo(old.p),ratio=jump/(Math.max((v+old.v)/2,.01)*(st.tau-old.t));
+        const record=stats[id]??={metres:0,ratio:0};record.metres=Math.max(record.metres,jump);record.ratio=Math.max(record.ratio,ratio)}
+      previous.set(id,{p,v,t:st.tau});
+    }
+  }
+  R3.snap=false;
+}
+
+const CARDRV={"teams": [["Red Bull Racing", 1.22], ["McLaren", 1.08], ["Mercedes", 0.94], ["Williams", 0.18], ["Ferrari", 0.17], ["Aston Martin", -0.08], ["RB", -0.3], ["Haas F1 Team", -0.58], ["Alpine", -0.7], ["Kick Sauber", -1.02]], "pairs": [["ALB – SAR", "Williams", 1.4, 0.47, 2.34, 12], ["NOR – PIA", "McLaren", 0.9, -0.55, 2.02, 22], ["LAW – TSU", "RB", 0.73, -0.48, 2.85, 5], ["RIC – TSU", "RB", 0.58, -0.4, 1.8, 17], ["ALB – COL", "Williams", 0.32, -0.43, 2.43, 5], ["HUL – MAG", "Haas F1 Team", 0.21, -0.7, 0.97, 21], ["ALO – STR", "Aston Martin", -0.05, -0.83, 0.75, 23], ["HAM – RUS", "Mercedes", -0.32, -1.34, 1.03, 24], ["LEC – SAI", "Ferrari", -0.43, -2.16, 0.74, 23], ["GAS – OCO", "Alpine", -0.51, -1.62, 0.42, 19], ["BOT – ZHO", "Kick Sauber", -0.52, -1.1, 0.1, 24], ["PER – VER", "Red Bull Racing", -0.78, -1.92, 0.98, 21]]};
+function renderCarDriver(){
+  const draw=(id,rows,lo,hi,colour,label)=>{const svg=$(id),W=svg.clientWidth||520,rh=22,H=rows.length*rh+30,L=150,R=W-56,X=v=>L+(v-lo)/(hi-lo)*(R-L);svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.style.height=H+"px";
+    let m=`<line x1="${X(0)}" x2="${X(0)}" y1="4" y2="${H-22}" stroke="#666"/>`;
+    for(const v of [lo,0,hi])m+=`<text x="${X(v)}" y="${H-6}" text-anchor="middle" fill="#888">${v>0?"+":""}${v} m</text>`;
+    rows.forEach((r,i)=>{const y=14+i*rh,[name,est,a,b]=label(r),c=colour(r);
+      m+=`<text x="${L-8}" y="${y+4}" text-anchor="end">${esc(name)}</text>`;
+      if(a!=null)m+=`<line x1="${X(a)}" x2="${X(b)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="2" opacity=".55"/>`;
+      else m+=`<line x1="${X(0)}" x2="${X(est)}" y1="${y}" y2="${y}" stroke="${c}" stroke-width="8" opacity=".85"/>`;
+      m+=`<circle cx="${X(est)}" cy="${y}" r="4.5" fill="${c}"/><text x="${R+8}" y="${y+4}" fill="#aaa">${est>0?"+":""}${est.toFixed(1)}</text>`});
+    svg.innerHTML=m};
+  const TC={McLaren:"#ff8000",Ferrari:"#e8002d",Mercedes:"#27f4d2",Alpine:"#ff87bc",Williams:"#64c4ff","Red Bull Racing":"#3671c6","Aston Martin":"#229971","Haas F1 Team":"#b6babd","Kick Sauber":"#52e252",RB:"#6692ff"};
+  draw("#cdTeams",CARDRV.teams,-2,2,r=>TC[r[0]]||"#ccc",r=>[r[0],r[1],null,null]);
+  draw("#cdPairs",CARDRV.pairs,-3,3,r=>TC[r[1]]||"#ccc",r=>[r[0],r[2],r[3],r[4]]);
+}
+function renderScore(){
+  const pooled=[["2024 validation races",RACES.slice(1)],["Unseen race · Qatar 2026",RACES.slice(0,1)]];
+  const circ=RACES.slice(1).map(r=>[r[1],[r]]);
+  const calc=races=>MODELS.map(([m])=>[8,15,30,15].map((h,i)=>{let total=0,count=0;for(const [r] of races){const q=score(DATA[r],m,h);if(q.n){total+=q[i===3?"bias":"mae"]*q.n;count+=q.n}}return total/count}));
+  const table=groups=>'<caption style="text-align:left;color:var(--dim);padding:8px 12px;font-size:13px">Average distance between ghost and real car, every forecast, both drivers. Lower is better; green = best in its column.</caption><thead><tr><th>Model</th><th>error after 2 s</th><th>after 4 s</th><th>after 8 s</th><th>usual lean</th></tr></thead><tbody>'+groups.map(([name,races])=>{
+    const values=calc(races),best=[0,1,2].map(i=>Math.min(...values.map(v=>v[i]))),max=Math.max(...values.flatMap(v=>v.slice(0,3)));
+    const ranked=MODELS.map(([m,n],j)=>({m,n,v:values[j]})).sort((a,b)=>a.v[1]-b.v[1]);
+    return `<tr><th colspan="5" style="text-align:left;color:var(--ink);padding-top:14px">${name}</th></tr>`+ranked.map(({m,n,v})=>
+      `<tr><td style="border-left:3px solid ${MC[m]}">${esc(n)}</td>${v.slice(0,3).map((x,i)=>`<td class="${x===best[i]?"best":""}">${x.toFixed(1)} m<i class="missbar" style="width:${100*x/max}%;background:${MC[m]}"></i></td>`).join("")}<td>${Math.abs(v[3]).toFixed(1)} m ${v[3]<0?"behind":"ahead"}</td></tr>`).join("")}).join("")+'</tbody>';
+  $("#score").innerHTML=table(pooled);$("#scoreCirc").innerHTML=table(circ);
+  const v24=calc(RACES.slice(1)),vq=calc(RACES.slice(0,1)),bi=v=>v.slice(0,4).reduce((b,x,i)=>x[1]<v[b][1]?i:b,0);
+  const tile=(c,val,txt)=>`<div class="kpi" style="--c:${c}"><b>${val}</b><span>${txt}</span></div>`;
+  $("#verdict").innerHTML=tile(MC[MODELS[bi(v24)][0]],v24[bi(v24)][1].toFixed(1)+" m",`best model at 4 s, 2024 races (${MODELS[bi(v24)][1]})`)
+    +tile(MC[MODELS[bi(vq)][0]],vq[bi(vq)][1].toFixed(1)+" m",`best model at 4 s, unseen Qatar 2026 (${MODELS[bi(vq)][1]})`)
+    +tile(MC.kinematic,v24[4][1].toFixed(1)+" m",`physics rule at 4 s, 2024 races: ${(v24[4][1]/v24[bi(v24)][1]).toFixed(1)}× the best model`)
+    +tile("var(--red)","+1.6%","better forecast score from seeing the rival (SlipstreamFlow, scored once on the full 2025 test, not on these clips)");
+}
+
+/* ---------- loop and controls ---------- */
+let previous=new Map(),stats={},last=null,hudDue=true,hudTime=-Infinity,lastHudPhase="";
+function closest(races){
+  const wins=MODELS.map(()=>0);let total=0;
+  for(const d of races)for(const a of d.episodes){
+    const end=a+d.H;
+    for(const c of d.pair){
+      const misses=MODELS.map(([m])=>Math.abs(ghostAt(d,m,c,end,a).p50-d.S[c][end]));
+      wins[misses.indexOf(Math.min(...misses))]++;total++;
+    }
+  }
+  return [0,1,3,2,4].map((i,j)=>["SlipstreamFlow","ST-GNN-SSM","no-rival","Kin-XGBoost","physics"][j]+" "+wins[i]+(j===0?" of "+total:"")).join(", ");
+}
+const viewed=new Map(),joint=MODELS.slice(0,3);
+function teamPanel(d){
+  const a=anchor(d),j=d.anc.get(a),c=focused(d),leader=c===d.leader[j],rival=d.pair.find(x=>x!==c);
+  const labels=["no change",leader?"gets passed":"passes",leader?"holds under pressure":"closes, no pass",leader?"pulls away":"drops back"];
+  const colors=["#768698","#dd608b","#5aaed1","#d1a64a"];
+  const result=st.phase==="result"||st.tau>=dur(),actual=result?d.label[j]:-1;
+  if(actual>=0)viewed.set(d.race_id+a,joint.map(([m])=>d.outcomes[m][j][actual]));
+  const gapAt=(pair,k)=>{const v=gapSeconds(d,...pair,k);return v==null?"—":Math.abs(v).toFixed(2)+" s"};
+  const fr=frameOf(d);
+  $("#team").innerHTML=`<h3>What happens next for ${esc(c)}?<small>${leader?"Defending from":"Attacking"} ${esc(rival)} · forecast for the next 8 s · <span style="white-space:nowrap">gap now ${gapAt(d.pair.map(id=>realS(d,id,fr)),fr)}</span></small></h3>
+  <div class="oc-key">${labels.slice(1).map((l,i)=>`<span><i style="background:${colors[i+1]}"></i>${l}</span>`).join("")}<span><i style="background:${colors[0]}"></i>${labels[0]}</span></div>`+
+  joint.map(([m])=>{const probs=d.outcomes[m][j],top=probs.indexOf(Math.max(...probs));
+    return `<div class="oc"><div class="oc-h"><b><span style="color:${MC[m]}">●</span> ${TAG[m]}</b><span>most likely: <b style="color:${colors[top]}">${labels[top]} ${Math.round(probs[top]*100)}%</b></span></div>
+      <div class="outbar" style="display:flex">${probs.map((v,i)=>`<i class="${i===actual?"actual":""}" style="flex:${v};background:${colors[i]}" title="${labels[i]} ${Math.round(v*100)}%"></i>`).join("")}</div></div>`}).join("")+
+  `<div class="oc-real">${actual>=0?`What really happened: <b style="color:${colors[actual]}">${labels[actual]}</b> (outlined)`:"The real outcome appears when the clip ends."}</div>
+  <p class="fine">Share of probability given to the real outcome, clips watched so far (${viewed.size}): ${joint.map(([m],i)=>TAG[m]+" "+(viewed.size?Math.round(100*Array.from(viewed.values()).reduce((sum,p)=>sum+p[i],0)/viewed.size)+"%":"—")).join(" · ")}</p>
+  <p class="fine">Probabilities calibrated on the 24 races of 2024. A forecast of what will happen, not race advice.</p>`;
+}
+function picker(){
+  const d=DATA[st.race];const ldr=d.leader[d.anc.get(anchor(d))];$("#focus").innerHTML=[0,1,2].map(i=>`<option value="${i}">${i===2?"Both drivers":esc(d.focusOrder[i])+(d.focusOrder[i]===ldr?" (defender)":" (attacker)")}</option>`).join("");$("#focus").value=focusSlot;
+  $("#closest").innerHTML="Closest ghost at the end of each 8 s clip (each driver counted once per clip): "+closest(Object.values(DATA))+".";
+  $("#episode").innerHTML=d.episodes.slice(0,count()).map((a,i)=>{
+    const [c,b]=d.pair,gaps=d.S[c].slice(a,a+d.H+1).map((s,j)=>s-d.S[b][a+j]);
+    return `<option value="${i}">Clip ${i+1}/${count()} · lap ${lapAt(d,a)}${Math.min(...gaps)<0&&Math.max(...gaps)>0?" · overtake":""}</option>`;
+  }).join("");$("#episode").value=st.ep;
+}
+function jump(i,title=false){
+  st.ep=(i+count())%count();st.tau=0;st.phase=title?"title":"run";st.elapsed=0;st.epoch++;
+  previous.clear();stats={};tagMax=0;last=null;if(R3)R3.snap=true;picker();render();
+}
+function render(){const D=dur();$("#scrub").value=Math.round(st.tau/D*1000);$("#clock").textContent=`${st.tau.toFixed(1)} / ${D} s`;
+  hudDue=!st.playing||performance.now()-hudTime>=100||st.phase!==lastHudPhase||!st.tau;if(hudDue){hudTime=performance.now();lastHudPhase=st.phase}
+  if(hudDue)teamPanel(DATA[st.race]);
+  if(st.mode==="ghost3d")render3D();else renderGrid();drawGap();
+  const hosts=st.mode==="ghost3d"?[R3.host]:[...document.querySelectorAll(".pn")];
+  hosts.forEach(host=>{let card=host.querySelector(".episodeCard");if(!card){card=document.createElement("div");card.className="episodeCard";host.append(card)}
+    card.hidden=st.phase==="run";if(card.hidden)return;
+    const [r,m]=st.mode==="ghost3d"?[st.race,null]:$("#grid")._items[host.dataset.i],d=DATA[r];
+    card.innerHTML=st.phase==="title"?"<b>New forecast</b> · issued from the real cars' positions":"<b>Final miss after 8 s</b>"+d.pair.map(c=>strip(d,c,frameOf(d),m?[m]:undefined)).join("");
+  });
+}
+/* ---------- guided tour: how an engineer reads one clip, then a season ---------- */
+let tour=null,tourStop=null,tourResolve=null;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function playTo(t,speed=1){return new Promise(res=>{st.speed=speed;st.phase="run";tourStop=Math.min(t,dur());tourResolve=res;st.playing=true;$("#play").textContent="Pause"})}
+function tourClips(){
+  const all=[];
+  for(const [r] of RACES){const d=DATA[r];d.episodes.forEach((a,i)=>{const j=d.anc.get(a),lab=d.label[j];if(lab<0||!d.outcomes?.flow_actual)return;
+    const att=d.pair.find(c=>c!==d.leader[j]);all.push({r,i,a,j,lab,att,p:d.outcomes.flow_actual[j][lab]})})}
+  const pass=all.filter(c=>c.lab===1).sort((x,y)=>y.p-x.p)[0]||all.slice().sort((x,y)=>y.p-x.p)[0];
+  const surprise=all.filter(c=>c!==pass).sort((x,y)=>x.p-y.p)[0];
+  return [pass,surprise];
+}
+function hl(...els){document.querySelectorAll(".tour-hl").forEach(e=>e.classList.remove("tour-hl"));els.flat().filter(Boolean).forEach(e=>e.classList.add("tour-hl"))}
+function tagEls(c){const n=R3?.host.tagNodes;return n?[n.get(c),n.get("flow_actual"+c),n.get("group"+c)]:[]}
+async function goClip(clip){
+  if(st.race!==clip.r){st.race=clip.r;$("#race").value=clip.r;st.ep=0;if(R3)R3.snap=true;setMode("ghost3d")}else if(st.mode!=="ghost3d")setMode("ghost3d");
+  const d=DATA[clip.r];focusSlot=lastSingle=Math.max(0,d.focusOrder.indexOf(clip.att));
+  jump(clip.i);st.playing=false;$("#play").textContent="Play";await sleep(350);
+}
+const OUT=["no change","passes","closes, no pass","drops back"];
+async function card(html,{hold=7000,els=[]}={}){
+  if(!tour)throw "stop";
+  const c=$("#tourCard");c.hidden=false;
+  c.querySelector(".tc-text").innerHTML=html;c.querySelector(".tc-step").textContent=`${tour.step} / ${tour.total}`;
+  hl(els);const bar=c.querySelector(".tc-bar i");bar.style.transition="none";bar.style.width="0";void bar.offsetWidth;bar.style.transition=`width ${hold}ms linear`;bar.style.width="100%";
+  await new Promise(res=>{tour.next=res;tour.timer=setTimeout(res,hold)});clearTimeout(tour.timer);
+  if(!tour)throw "stop";tour.step++;
+}
+async function runTour(){
+  if(tour)return;
+  tour={step:1,total:7,saved:{show:new Set(st.show),race:st.race,mode:st.mode,auto:$("#auto").checked,speed:st.speed,cam:st.cam}};
+  const setCam=c=>{st.cam=c;document.querySelectorAll("#cam button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c));if(R3)R3.snap=true};tour.setCam=setCam;setCam("side");
+  st.show=new Set(["flow_actual"]);document.querySelectorAll("#ghostChips input").forEach(i=>i.checked=st.show.has(i.value));$("#auto").checked=false;
+  window.scrollTo({top:0,behavior:"smooth"});
+  const [A,B]=tourClips();
+  try{
+    await goClip(A);let d=DATA[A.r];const riv=d.pair.find(c=>c!==A.att),pr=d.outcomes.flow_actual[A.j];
+    hl(tagEls(A.att));await playTo(1.5,.5);
+    await card(`<b>A forecast is made.</b> ${esc(raceName(d))}: ${esc(A.att)} is attacking ${esc(riv)}. The translucent car is SlipstreamFlow's <b>ghost</b>: where the model expects ${esc(A.att)} to be over the next 8 s. It started exactly on the real car 1.5 s ago.`,{els:tagEls(A.att)});
+    const top=pr.indexOf(Math.max(...pr));
+    await card(`<b>Before anything happens, the odds.</b> The model gives ${esc(A.att)} a <b>${Math.round(pr[1]*100)}%</b> chance to pass within 8 s${top===1?"":` (most likely: ${OUT[top]}, ${Math.round(pr[top]*100)}%)`}. A strategist would use exactly this number.`,{els:[$("#team")]});
+    $("#tourCard").hidden=true;hl(tagEls(A.att));await playTo(dur()/2,.75);
+    const k=A.a+Math.round(d.H/2),g=ghostAt(d,"flow_actual",A.att,k,A.a),e=g.p50-d.S[A.att][k];
+    await card(`<b>4 seconds later.</b> The ghost is <b>${Math.abs(e).toFixed(1)} m ${e>0?"ahead of":"behind"}</b> the real car: ${esc(A.att)} is ${e>0?"slower":"faster"} than an average car would be from the same moment. ${e>0?"Something cost time here.":"The driver found time the model did not expect."}`,{els:[...tagEls(A.att),$("#hud")]});
+    $("#tourCard").hidden=true;await playTo(dur());
+    await card(`<b>The result.</b> What really happened: <b>${OUT[A.lab]}</b> (the outlined bar). The model had given it <b>${Math.round(A.p*100)}%</b>${A.p>=.3?": a good call.":"."}`,{els:[$("#team")]});
+    await goClip(B);d=DATA[B.r];const rivB=d.pair.find(c=>c!==B.att);
+    $("#tourCard").hidden=true;hl(tagEls(B.att));await playTo(dur(),2);
+    await card(`<b>A surprise.</b> ${esc(raceName(d))}: ${esc(B.att)} vs ${esc(rivB)}. Outcome: <b>${OUT[B.lab]}</b>, which the model rated only <b>${Math.max(1,Math.round(B.p*100))}%</b>. ${(()=>{const k=B.a+d.H,e=ghostAt(d,"flow_actual",B.att,k,B.a).p50-d.S[B.att][k];return `The ghost finished <b>${Math.abs(e).toFixed(0)} m ${e>0?"ahead":"behind"}</b>: ${esc(B.att)} was far ${e>0?"slower":"faster"} than expected.`})()} Surprises are what a debrief looks at: what did the driver or car do that an average car would not?`,{els:[$("#team"),...tagEls(B.att)]});
+    document.querySelector('[data-t=driver]').click();await sleep(100);$("#tab-driver").scrollIntoView({behavior:"smooth",block:"center"});
+    await card(`<b>One clip is a story; a season is evidence.</b> Averaged over 225,000 forecasts from 2024, how much a car beats its ghost tracks the <b>car</b> (left). Teammates in the same car differ by under 0.02 s per 8 s (right), too little to rank drivers with public data.`,{hold:9000,els:[...document.querySelectorAll("#tab-driver figure")]});
+    await card(`<b>So, for a team:</b> calibrated odds of a pass or of being passed (strategy, battle calls), and a list of surprises where the car beat or lost to expectation (debrief). Click <b>Play</b> to explore yourself.`,{hold:8000});
+  }catch(e){if(e!=="stop")console.error(e)}
+  endTour();
+}
+function tourSetCam(c){st.cam=c;document.querySelectorAll("#cam button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.c===c));if(R3)R3.snap=true}
+function endTour(){
+  if(!tour)return;const s=tour.saved;clearTimeout(tour.timer);tour=null;tourStop=null;hl();$("#tourCard").hidden=true;
+  tourSetCam(s.cam);st.show=s.show;document.querySelectorAll("#ghostChips input").forEach(i=>i.checked=st.show.has(i.value));$("#auto").checked=s.auto;st.speed=s.speed;
+  st.playing=false;$("#play").textContent="Play";render();window.scrollTo({top:0,behavior:"smooth"});
+}
+function tick(t){
+  if(st.playing){
+    const dt=last==null?0:(t-last)/1000;last=t;
+    if(st.phase==="run"){
+      st.tau=Math.min(dur(),st.tau+dt*st.speed);
+      if(tourStop!=null&&st.tau>=tourStop){st.tau=tourStop;tourStop=null;st.playing=false;$("#play").textContent="Play";render();const f=tourResolve;tourResolve=null;f&&f();requestAnimationFrame(tick);return}
+      render();
+      if(st.tau>=dur()){if(debug)console.log("Forecast debug",JSON.stringify({episode:st.ep+1,tagPx:tagMax,objects:stats}));
+        st.phase="result";st.elapsed=0;render()}
+    }else{
+      st.elapsed+=dt;
+      if(st.phase==="result"&&st.elapsed>=1.5){
+        if($("#auto").checked)jump(st.ep+1,true);
+        else{st.playing=false;$("#play").textContent="Play"}
+      }else if(st.phase==="title"&&st.elapsed>=.8){st.phase="run";st.elapsed=0}
+      render();
+    }
+  }else last=null;
+  requestAnimationFrame(tick);
+}
+function setMode(m){st.mode=m;st.ep=Math.min(st.ep,count()-1);picker();st.tau=Math.min(st.tau,dur());document.querySelectorAll("#modes button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===m));
+  $("#gridPhysics").hidden=m!=="grid";
+  $("#grid").classList.toggle("hide",m==="ghost3d");$("#w3").classList.toggle("hide",m!=="ghost3d");$("#race").classList.toggle("hide",m==="circuits");$("#model").classList.toggle("hide",m!=="circuits");
+  if(m!=="ghost3d")buildGrid();else if(R3)R3.snap=true;if(location.hash.slice(1)!==m)history.replaceState(null,"","#"+m);render()}
+function seg(id,key,attr,conv){document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{st[key]=conv(b.dataset[attr]);st.tau=Math.min(st.tau,dur());document.querySelectorAll(`#${id} button`).forEach(z=>z.setAttribute("aria-pressed",z===b));if(R3)R3.snap=true;render()}))}
+async function boot(){
+  try{await Promise.all(RACES.map(async([r])=>{const res=await fetch(`data/${r}.json`);if(!res.ok)throw new Error(r);DATA[r]=prep(await res.json())}))}
+  catch(e){$("#load").innerHTML=location.protocol==="file:"?"This page must be served, not opened as a file. From the repo root run <code>make playback</code> (or <code>python3 scripts/dev/playback_serve.py</code>).":"Race data missing ("+esc(e.message)+"). From the repo root run <code>make playback</code>: it downloads the data from the <code>playback-data</code> release and serves this page.";return}
+  $("#load").remove();renderScore();
+  $("#race").innerHTML=RACES.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join("");
+  $("#model").innerHTML=MODELS.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join("");
+  $("#ghostChips").innerHTML=MODELS.map(m=>`<label style="--c:${MC[m[0]]}" title="${esc(m[1])}"><input type="checkbox" value="${m[0]}" ${st.show.has(m[0])?"checked":""}><i></i>${TAG[m[0]]}</label>`).join("");
+  $("#focus").onchange=e=>{focusSlot=+e.target.value;if(focusSlot!==2)lastSingle=focusSlot;st.epoch++;if(R3)R3.snap=true;render()};
+  $("#ghostChips").addEventListener("change",e=>{e.target.checked?st.show.add(e.target.value):st.show.delete(e.target.value);render()});
+  $("#race").addEventListener("change",e=>{st.race=e.target.value;st.ep=0;st.epoch++;st.phase="run";previous.clear();st.tau=0;if(R3)R3.snap=true;setMode(st.mode)});
+  $("#model").addEventListener("change",e=>{st.model=e.target.value;setMode(st.mode)});
+  document.querySelectorAll("#modes button").forEach(b=>b.addEventListener("click",()=>setMode(b.dataset.m)));
+  $("#episode").onchange=e=>jump(+e.target.value,st.playing);
+  $("#prev").onclick=()=>jump(st.ep-1,st.playing);$("#next").onclick=()=>jump(st.ep+1,st.playing);
+  addEventListener("keydown",e=>{if(!["ArrowLeft","ArrowRight"].includes(e.key)||/INPUT|SELECT/.test(e.target.tagName))return;e.preventDefault();jump(st.ep+(e.key==="ArrowRight"?1:-1),st.playing)});
+  document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{document.querySelectorAll(".tabs button").forEach(z=>z.setAttribute("aria-selected",z===b));
+    document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("hide",t.id!=="tab-"+b.dataset.t));chartKey="";if(b.dataset.t==="driver")renderCarDriver();render()});
+  seg("spd","speed","s",Number);seg("cam","cam","c",String);
+  const physicsTip="A slow corner in the last 4 s makes the rule underestimate speed along the next straight.";
+  $("#gridPhysics").title=physicsTip;
+  $('#model option[value="kinematic"]').title=physicsTip;
+  $('#ghostChips input[value="kinematic"]').parentElement.title=physicsTip;
+  $("#gridPhysics input").onchange=e=>{st.gridPhysics=e.target.checked;buildGrid();render()};
+  $("#chartCar").onchange=drawGap;
+  $("#metric").onchange=drawGap;
+  $("#play").addEventListener("click",()=>{if(!st.playing&&st.phase==="result"&&st.elapsed>=1.5)jump(st.ep+1,true);st.playing=!st.playing;$("#play").textContent=st.playing?"Pause":"Play"});
+  $("#scrub").addEventListener("input",e=>{st.epoch++;previous.clear();st.phase="run";st.tau=e.target.value/1000*dur();if(R3)R3.snap=true;render()});
+  addEventListener("keydown",e=>{if(e.key===" "&&e.target===document.body){e.preventDefault();$("#play").click()}});
+  addEventListener("hashchange",()=>{const h=location.hash.slice(1);if(["grid","circuits","ghost3d"].includes(h)&&h!==st.mode)setMode(h)});
+  new ResizeObserver(()=>render()).observe($("main"));
+  $("#tourBtn").onclick=()=>tour?endTour():runTour();
+  $("#tourCard .tc-next").onclick=()=>tour?.next?.();$("#tourCard .tc-exit").onclick=endTour;
+  addEventListener("keydown",e=>{if(tour&&e.key==="Escape")endTour()});
+  if(new URLSearchParams(location.search).get("tour")==="1")setTimeout(runTour,800);
+  const h=location.hash.slice(1);setMode(["grid","circuits","ghost3d"].includes(h)?h:"ghost3d");requestAnimationFrame(tick);
+}
+boot();
+}
+</script>
+</body>
+</html>

@@ -252,6 +252,8 @@ against what actually happened. Track-map clips:
 
 Rebuild the figures with `python -m scripts.make_demo_figures`.
 
+**Multi-model ghost playback** ([`docs/demo/playback`](docs/demo/playback/README.md)): real duels replayed with each model's 8 s forecast as a ghost car, plus a one-minute guided tour. Run `make playback` from the repo root; it fetches the data from the `playback-data` release (needs `gh auth login`) and opens the viewer.
+
 **Demo site (campus network only):** <https://f1.mbzuai.wavew.sbs> hosts these two pages and
 the Monza 2020 onboard replays, where SlipstreamFlow forecasts Hamilton's passes on Pérez
 (lap 49) and Albon (lap 40) live. The onboard clips are F1 TV footage, so they stay on the site
