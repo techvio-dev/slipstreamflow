@@ -906,7 +906,7 @@ function setMode(m){st.mode=m;st.ep=Math.min(st.ep,count()-1);picker();st.tau=Ma
 function seg(id,key,attr,conv){document.querySelectorAll(`#${id} button`).forEach(b=>b.addEventListener("click",()=>{st[key]=conv(b.dataset[attr]);st.tau=Math.min(st.tau,dur());document.querySelectorAll(`#${id} button`).forEach(z=>z.setAttribute("aria-pressed",z===b));if(R3)R3.snap=true;render()}))}
 async function boot(){
   try{await Promise.all(RACES.map(async([r])=>{const res=await fetch(`data/${r}.json`);if(!res.ok)throw new Error(r);DATA[r]=prep(await res.json())}))}
-  catch(e){$("#load").textContent="Could not load the race data ("+e.message+").";return}
+  catch(e){$("#load").innerHTML=location.protocol==="file:"?"This page must be served, not opened as a file. From the repo root run <code>make playback</code> (or <code>python3 scripts/dev/playback_serve.py</code>).":"Race data missing ("+esc(e.message)+"). From the repo root run <code>make playback</code>: it downloads the data from the <code>playback-data</code> release and serves this page.";return}
   $("#load").remove();renderScore();
   $("#race").innerHTML=RACES.map(r=>`<option value="${r[0]}">${esc(r[1])}</option>`).join("");
   $("#model").innerHTML=MODELS.map(m=>`<option value="${m[0]}">${esc(m[1])}</option>`).join("");

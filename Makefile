@@ -3,7 +3,7 @@ HPC_ENV ?= .venv-hpc
 ROCM_ENV ?= .venv-rocm
 PYTHON ?= $(HPC_ENV)/bin/python
 
-.PHONY: setup-hpc setup-rocm test pilot-one
+.PHONY: setup-hpc setup-rocm test pilot-one playback
 
 setup-hpc:
 	$(UV) venv --allow-existing --python 3.11 "$(HPC_ENV)"
@@ -18,3 +18,7 @@ test:
 
 pilot-one:
 	"$(PYTHON)" -m scripts.run_pilot_one
+
+# Multi-model ghost playback demo: downloads its data from the playback-data release, then serves it
+playback:
+	python3 scripts/dev/playback_serve.py

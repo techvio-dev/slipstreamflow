@@ -1,5 +1,11 @@
 # Multi-model ghost playback (exploratory demo)
 
+**Run it (fresh clone):** from the repo root, `make playback` (or `python3 scripts/dev/playback_serve.py`).
+It downloads the four race files (8 MB) from the [`playback-data`](https://github.com/techvio-dev/slipstreamflow/releases/tag/playback-data)
+release with the GitHub CLI (`gh auth login` once; the repo is private), checks them against
+`data.sha256`, serves the page at http://127.0.0.1:8765 and opens it. Opening `index.html` directly as a file does
+not work: browsers block the data requests. Needs internet for three.js (CDN). No Python packages needed.
+
 Real duels on four circuits replayed one forecast at a time: each model's "ghost car" (the saved
 seed-0 checkpoint of each family) starts on the real car, drives its 8 s forecast on its own, and
 the episode ends with how far off it was. Forecasts from different windows are never stitched
@@ -27,9 +33,11 @@ Rebuild (laptop or GPU node; data and checkpoints from the `full-study-data-chec
     F1_CACHE=... python -m scripts.dev.playback_ingest 2026:Qatar 2024:Italian 2024:Belgian 2024:Japanese
     F1_CACHE=... OMP_NUM_THREADS=1 python -m scripts.dev.make_playback --out docs/demo/playback/data \
         2026_Qatar 2024_Italian 2024_Belgian 2024_Japanese
-    python -m http.server -d docs/demo/playback 8765
+    cd docs/demo/playback/data && shasum -a 256 *.json > ../data.sha256
+    gh release upload playback-data docs/demo/playback/data/*.json --clobber
 
-`data/` holds per-window forecasts and is git-ignored. `OMP_NUM_THREADS=1` avoids an OpenMP
+`data/` holds per-window forecasts and is git-ignored; the release is where clones get it. Update
+`data.sha256` with any new upload, or `make playback` will refuse the files. `OMP_NUM_THREADS=1` avoids an OpenMP
 deadlock between XGBoost and torch on macOS. The battle per race is picked automatically (most
 overtake windows; battles with frozen-future windows or physically impossible progress, such as
 speed above 105 m/s, are skipped). F2L runs forecast the leader and L2F runs the follower (window
