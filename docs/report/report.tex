@@ -150,7 +150,7 @@ simulator against about 53,000 in the real study. Zero of 20 also does not bound
 
 \paragraph{Controls.} Three controls probe shared context on real races:
 (i) \emph{refit placebos}, where the actual model is retrained ten times with the rival history replaced
-by a matched donor's (same circuit phase, similar ego history, different battle and drivers); the donors
+by a matched donor's (same circuit phase, similar ego history, a different battle whose rival is not the ego driver); the donors
 pass a classifier two-sample test (AUC 0.53--0.60, against 0.98 for naive matching); (ii) a \emph{ghost
 car}, the car four to fifteen seconds ahead on the same lap, which drives the same corners but cannot
 interact with the ego; and (iii) the simulator reference above.
@@ -262,11 +262,11 @@ The fits on all 24 races were frozen for 2025; 72.38\% is a study benchmark for 
 
 \paragraph{Rehearsal of the signed analysis.} Running the frozen analysis on 2024, the SlipstreamFlow
 F$\to$L system gain is 2.27\% (race-cluster 95\% CI $-0.16\%$ to $+5.4\%$, one-sided $p=0.063$),
-just short of the 0.05 threshold. Clustering by battle instead of race would give $p=5\times10^{-5}$,
-which shows how much race-level dependence matters. Exploratory controls point to shared context:
-the ghost car helps SlipstreamFlow more than the rival does (+2.8\% against +1.3\%), and the actual rival
-ranks 4th of 11 among placebo refits. The gain concentrates where a braking zone lies ahead (+3.9\%
-against +1.1\%).
+just short of the 0.05 threshold. Clustering by battle instead of race would give $p=5\times10^{-5}$ (two-sided),
+which shows how much race-level dependence matters. Exploratory controls are mixed:
+the ghost car helps SlipstreamFlow more than the rival does (+2.8\% against +1.3\%), pointing to shared
+context, but the actual rival is 2.0\% better than the mean of ten placebo refits (one-sided $p=0.015$).
+The gain concentrates where a braking zone lies ahead (+3.9\% against +1.0\%).
 
 \paragraph{Graph and history ablations.} In a smaller GNN (two layers, width 48), at 24 epochs
 on three validation races, removing the reverse edge reduced ES by 8.3\% with real follower
@@ -385,7 +385,7 @@ directions, so significance alone is not evidence of a rival-history benefit.
 8\,s endpoint coverage rises from 56.6\% to 72.2\% (benchmark 72.38\%, equal-race means),
 and outcome log loss falls from 1.022 to 0.972.
 
-\paragraph{Exploratory.} Against the mean of ten donor refits, which swap in another driver's history,
+\paragraph{Exploratory.} Against the mean of ten donor refits, which swap in a matched history from another battle,
 SlipstreamFlow's seed-0 actual system is 1.8\% better (unadjusted $p=0.006$, anti-conservative because
 refit variability is ignored). On the ghost-car windows its rival and ghost gains (+0.5\%, $-0.2\%$) do
 not differ ($p=0.77$), so the ghost control cannot separate interaction from shared context.

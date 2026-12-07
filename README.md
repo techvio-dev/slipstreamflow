@@ -16,18 +16,22 @@ has the current status.*
 - **Data.** 171 of the 173 races from 2018 to 2025 are in the dataset; two could not be used.
 - **Training.** All 78 full-study runs are finished: three model families, two directions,
   three seeds, plus placebo and ghost-car controls.
-- **Validation (2024).** Fair energy score over 8 s, lower is better, mean of 3 seeds:
+- **Validation (2024).** Fair energy score over 8 s, lower is better, mean of 3 seeds, on all
+  112,748 quality-passing windows (`artifacts/test_eval/full/val_summary.json`, report Table 2):
 
   | Family | Follower → leader, with rival | Follower → leader, summary only |
   |---|---|---|
-  | **SlipstreamFlow** (flow matching) | **0.275** | 0.285 |
-  | ST-GNN-SSM | 0.295 | 0.281 |
-  | Kin-XGBoost | 0.364 | 0.364 |
+  | **SlipstreamFlow** (flow matching) | **0.279** | 0.285 |
+  | ST-GNN-SSM | 0.298 | 0.285 |
+  | Kin-XGBoost | 0.369 | 0.368 |
 
-- **What it means so far.** SlipstreamFlow is the best family. Most of its apparent "rival
-  gain" disappears against controls: matched placebo rivals help about as much, and a
-  non-interacting car further ahead helps at least as much. That is consistent with shared
-  track context; interaction remains unestablished. Duel-outcome prediction still benefits
+  (The run records' own validation scores use the 4,096 windows that also chose each run's
+  epoch and temperature, so they flatter the models slightly.)
+
+- **What it means so far.** SlipstreamFlow is the best family. The controls are mixed:
+  a non-interacting car further ahead helps at least as much as the rival (+2.8% against +1.3%),
+  which points to shared track context, but the actual rival still beats matched placebo rivals
+  (+2.0% over their mean, one-sided p = 0.015, exploratory). Interaction remains unestablished. Duel-outcome prediction still benefits
   from rival history.
 - **2025 test (done, scored once on 2–3 December 2026).** The pre-registered primary is met:
   SlipstreamFlow follower → leader with the rival's actual history is 1.60% better than with a
@@ -217,7 +221,7 @@ that test has been used; they document how the committed results were produced.
 | Report Figure 1: timing-loop gap audit | `python -m scripts.run_stage1_audit` (pilot races) | `artifacts/figures/img/gap_residuals.png`, copied to `docs/report/fig/pilot_gap_audit.png` |
 | Report Table 2: 2024 energy scores, mean of 3 seeds | score the 36 core runs with `python -m scripts.score_test --data full --split val --runs RUNS --quantiles --diagnostics`, then `python -m scripts.summarize_val_diagnostics --data full` | `artifacts/test_eval/full/val_summary.json` |
 | Report Table 2 and calibration paragraph: coverage and outcome log loss before and after calibration (equal-race means) | `python -m scripts.calibrate_full_2024 --summary-only PREDICTIONS.npz OUT.json`, where `PREDICTIONS.npz` is the `val-predictions-2024` release export (CPU, about 30 s; output is byte-identical to the committed file, checked on #21) | `artifacts/experiments/validation_calibration_2024.json` (per-run values under `runs`) |
-| Report §5 rehearsal of the signed analysis on 2024 (+2.27%, p = 0.063) | `python -m scripts.analyze_test --data full --split val --calibration artifacts/experiments/validation_calibration_2024.json` | `artifacts/test_eval/full/analysis_val.json` |
+| Report §5 rehearsal of the signed analysis on 2024 (+2.27%, p = 0.063; braking-zone split; placebo and ghost controls) | `python -m scripts.analyze_test --data full --split val --protocol artifacts/freeze/proposed_protocol.json` on the 75 rehearsal outputs (CAMD, 2 December; evidence in `artifacts/experiments/freeze_validation_20261202/`) | `artifacts/experiments/freeze_validation_20261202/analysis.json` (the earlier CUDA run, +2.34%, p = 0.058, is `artifacts/test_eval/full/analysis_val.json`) |
 | Report Figure 2: accuracy against sampling cost | `CUDA_VISIBLE_DEVICES=0 python -m scripts.nfe_study --data full` | `artifacts/nfe_study/full/nfe_pareto.png` and `nfe_study.json` |
 | Report §6 and Table 3: the 2025 primary, ten Holm secondaries, calibration and exploratory controls | the batch script `artifacts/test_eval/full/test2025_logs/f1-project-score2025.sbatch` (`scripts.score_test --split test --signed-protocol artifacts/freeze/signed_protocol.json --quantiles --diagnostics` per run group, then `scripts.analyze_test --split test --signed-protocol … --calibration … --arena-full-schedule …`) | `artifacts/test_eval/full/analysis_test_signed.json`, receipts in `artifacts/test_eval/full/test/`; deviations in `PILOT_REPORT.md` §7l |
 
