@@ -12,5 +12,6 @@ answers. Everyone should be able to explain every topic, not only their own part
 | The recurrent graph model and the classical baseline | [ssm_and_kinxgb.md](ssm_and_kinxgb.md) |
 | The controlled simulator | [arena_controls.md](arena_controls.md) |
 | Metrics and the frozen evaluator | [metrics_evaluator.md](metrics_evaluator.md) |
+| Impact, and the Qatar "unseen race" question | [impact.md](impact.md) |
 
 Numbers are 2024 validation results unless stated otherwise; the 2025 test is still locked.
