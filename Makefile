@@ -3,7 +3,7 @@ HPC_ENV ?= .venv-hpc
 ROCM_ENV ?= .venv-rocm
 PYTHON ?= $(HPC_ENV)/bin/python
 
-.PHONY: setup-hpc setup-rocm test pilot-one playback
+.PHONY: setup-hpc setup-rocm test pilot-one playback report
 
 setup-hpc:
 	$(UV) venv --allow-existing --python 3.11 "$(HPC_ENV)"
@@ -17,8 +17,12 @@ test:
 	"$(PYTHON)" -m pytest -q tests/
 
 pilot-one:
-	"$(PYTHON)" -m scripts.run_pilot_one
+	"$(PYTHON)" -m scripts.ingest_and_build --stage pilot-one
 
-# Multi-model ghost playback demo: downloads its data from the playback-data release, then serves it
+# Multi-model 3D ghost playback demo (downloads data from the playback-data release, then serves it)
 playback:
-	python3 scripts/dev/playback_serve.py
+	python3 scripts/demo/playback_serve.py
+
+# Compile docs/report/report.tex into docs/report/SlipstreamFlow_report.pdf
+report:
+	python3 docs/report/build.py

@@ -1,8 +1,9 @@
-"""Step-0 measurement audit: sampling, gap uncertainty, order-reversal resolvability, lateral.
+"""Step-0 measurement audit: sampling regularity, timing-loop gaps, and pass resolvability.
 
-Ground truth for gaps and passes is the *timing-loop* system (sector-line crossing times in
-the lap table, millisecond resolution), which is physically independent of the position
-feed used to build S(t).
+Ground truth for gaps and on-track passes comes from Formula 1's independent
+millisecond timing-loop system (sector 1, sector 2, and finish-line crossings
+in the official lap table), which is physically independent of the position
+stream used to construct ``S(t)`` (Report Section 2, Figure 1).
 """
 from __future__ import annotations
 
@@ -11,277 +12,398 @@ import pandas as pd
 
 from src.data.progress import inverse_time
 
+
+# Timing-loop columns and their sector indices (1, 2, 3 = finish line).
 LINES = (("Sector1SessionTime", 1), ("Sector2SessionTime", 2), ("Time", 3))
 
 
-def robust(x) -> dict:
-    x = np.asarray(x, float)
-    x = x[np.isfinite(x)]
-    if len(x) == 0:
+def robust(values) -> dict:
+    """Robust summary statistics (median, MAD-sigma, quantiles) on finite values."""
+    arr = np.asarray(values, dtype=float)
+    arr = arr[np.isfinite(arr)]
+    if len(arr) == 0:
         return {"n": 0}
-    med = float(np.median(x))
-    return {"n": int(len(x)), "median": med, "mad_sigma": float(1.4826 * np.median(np.abs(x - med))),
-            "std": float(np.std(x)), "p05": float(np.quantile(x, 0.05)), "p95": float(np.quantile(x, 0.95)),
-            "abs_p50": float(np.median(np.abs(x))), "abs_p90": float(np.quantile(np.abs(x), 0.9))}
+
+    med = float(np.median(arr))
+    return {
+        "n": int(len(arr)),
+        "median": med,
+        "mad_sigma": float(1.4826 * np.median(np.abs(arr - med))),
+        "std": float(np.std(arr)),
+        "p05": float(np.quantile(arr, 0.05)),
+        "p95": float(np.quantile(arr, 0.95)),
+        "abs_p50": float(np.median(np.abs(arr))),
+        "abs_p90": float(np.quantile(np.abs(arr), 0.9)),
+    }
 
 
-# ------------------------------------------------------------------ sampling regularity
-def sampling_from_tel(tel: pd.DataFrame) -> dict:
+# ---------------------------------------------------------------------------
+# Feed sampling regularity & inter-car timestamp synchronisation
+# ---------------------------------------------------------------------------
+
+def sampling_from_tel(tel: pd.DataFrame) -> pd.DataFrame:
+    """Measure per-driver median sampling rate (Hz) and gap tail fractions."""
     from src.data.geometry import raw_car_mask, raw_pos_mask
+
     rows = []
-    for d, df in tel.groupby("Driver"):
+    for driver, df in tel.groupby("Driver"):
         df = df.sort_values("SessionTime").drop_duplicates("SessionTime")
-        for name, m in (("pos", raw_pos_mask(df)), ("car", raw_car_mask(df))):
-            t = df["SessionTime"].to_numpy()[m]
-            dt = np.diff(t)
+        for stream_name, mask in (("pos", raw_pos_mask(df)), ("car", raw_car_mask(df))):
+            times = df["SessionTime"].to_numpy()[mask]
+            dt = np.diff(times)
             dt = dt[(dt > 0) & (dt < 30)]
             if len(dt) == 0:
                 continue
-            rows.append({"driver": d, "stream": name, "n": len(t), "dt_median": np.median(dt),
-                         "dt_p05": np.quantile(dt, 0.05), "dt_p95": np.quantile(dt, 0.95),
-                         "frac_gt_0p5s": float(np.mean(dt > 0.5)), "frac_gt_1s": float(np.mean(dt > 1.0)),
-                         "hz": 1.0 / np.median(dt)})
+            med_dt = float(np.median(dt))
+            rows.append({
+                "driver": driver,
+                "stream": stream_name,
+                "n": len(times),
+                "dt_median": med_dt,
+                "dt_p05": float(np.quantile(dt, 0.05)),
+                "dt_p95": float(np.quantile(dt, 0.95)),
+                "frac_gt_0p5s": float(np.mean(dt > 0.5)),
+                "frac_gt_1s": float(np.mean(dt > 1.0)),
+                "hz": 1.0 / med_dt,
+            })
     return pd.DataFrame(rows)
 
 
 def intercar_offsets(times: dict[str, np.ndarray], n_pairs: int = 60, seed: int = 0) -> dict:
-    """|t_A - nearest t_B| over random driver pairs: 0 => the feed is batch-synchronised."""
+    """Measure ``|t_A - nearest t_B|`` across driver pairs (0 => batch-synchronised feed)."""
     rng = np.random.default_rng(seed)
-    ds = [k for k, v in times.items() if len(v) > 0]
-    if len(ds) < 2:
+    drivers = [drv for drv, arr in times.items() if len(arr) > 0]
+    if len(drivers) < 2:
         return {}
-    offs = []
+
+    offsets = []
     for _ in range(n_pairs):
-        a, b = rng.choice(ds, 2, replace=False)
-        ta, tb = np.sort(times[a]), np.sort(times[b])
+        drv_a, drv_b = rng.choice(drivers, 2, replace=False)
+        ta, tb = np.sort(times[drv_a]), np.sort(times[drv_b])
         if len(tb) == 1:
-            offs.append(np.abs(tb[0] - ta))
+            offsets.append(np.abs(tb[0] - ta))
         else:
-            j = np.clip(np.searchsorted(tb, ta), 1, len(tb) - 1)
-            offs.append(np.minimum(np.abs(tb[j] - ta), np.abs(tb[j - 1] - ta)))
-    o = np.concatenate(offs) if offs else np.array([], float)
-    o = o[o < 1.0]
-    if len(o) == 0:
+            right = np.clip(np.searchsorted(tb, ta), 1, len(tb) - 1)
+            offsets.append(np.minimum(np.abs(tb[right] - ta), np.abs(tb[right - 1] - ta)))
+
+    all_offs = np.concatenate(offsets) if offsets else np.array([], dtype=float)
+    all_offs = all_offs[all_offs < 1.0]
+    if len(all_offs) == 0:
         return {}
-    return {"frac_exact_sync_lt_1ms": float(np.mean(o < 1e-3)), "median_s": float(np.median(o)),
-            "p90_s": float(np.quantile(o, 0.9)), "p99_s": float(np.quantile(o, 0.99))}
+
+    return {
+        "frac_exact_sync_lt_1ms": float(np.mean(all_offs < 1e-3)),
+        "median_s": float(np.median(all_offs)),
+        "p90_s": float(np.quantile(all_offs, 0.9)),
+        "p99_s": float(np.quantile(all_offs, 0.99)),
+    }
 
 
-# ------------------------------------------------------------------ line crossings
-def line_table(laps: pd.DataFrame, G: dict) -> pd.DataFrame:
-    """One row per (driver, lap, line) with loop time and position-derived progress."""
-    di = {d: i for i, d in enumerate(G["drivers"])}
-    tg = G["t"]
+# ---------------------------------------------------------------------------
+# Timing-loop crossings & gap residual audit
+# ---------------------------------------------------------------------------
+
+def line_table(laps: pd.DataFrame, grid: dict) -> pd.DataFrame:
+    """Build one row per ``(driver, lap, timing_line)`` pairing loop time with ``S(T)``."""
+    drv_to_idx = {drv: idx for idx, drv in enumerate(grid["drivers"])}
+    grid_t = grid["t"]
     rows = []
-    for _, r in laps.iterrows():
-        d = r["Driver"]
-        if d not in di:
+
+    for _, row in laps.iterrows():
+        drv = row["Driver"]
+        if drv not in drv_to_idx:
             continue
-        i = di[d]
-        S = G["S"][i]
-        for col, k in LINES:
-            T = r.get(col)
-            if T is None or not np.isfinite(T):
+        drv_i = drv_to_idx[drv]
+        s_car = grid["S"][drv_i]
+
+        for col_name, line_num in LINES:
+            t_cross = row.get(col_name)
+            if t_cross is None or not np.isfinite(t_cross):
                 continue
-            j = np.searchsorted(tg, T)
-            if j <= 0 or j >= len(tg):
+            j = np.searchsorted(grid_t, t_cross)
+            if j <= 0 or j >= len(grid_t):
                 continue
-            w = (T - tg[j - 1]) / (tg[j] - tg[j - 1])
-            S_T = (1 - w) * S[j - 1] + w * S[j]
-            v_T = (1 - w) * G["v"][i, j - 1] + w * G["v"][i, j]
-            pit = bool(G["in_pit"][i, j - 1] or G["in_pit"][i, j])
-            rows.append({"driver": d, "lap": int(r["LapNumber"]), "line": k, "T": float(T), "S_T": float(S_T),
-                         "v_T": float(v_T), "pit": pit or bool(np.isfinite(r.get("PitInTime", np.nan)))
-                         or bool(np.isfinite(r.get("PitOutTime", np.nan))),
-                         "status": str(G["status"][j - 1]), "valid": bool(G["valid"][i, j - 1] and G["valid"][i, j])})
+
+            weight = (t_cross - grid_t[j - 1]) / (grid_t[j] - grid_t[j - 1])
+            s_cross = (1.0 - weight) * s_car[j - 1] + weight * s_car[j]
+            v_cross = (1.0 - weight) * grid["v"][drv_i, j - 1] + weight * grid["v"][drv_i, j]
+            in_pit = (
+                bool(grid["in_pit"][drv_i, j - 1] or grid["in_pit"][drv_i, j])
+                or bool(np.isfinite(row.get("PitInTime", np.nan)))
+                or bool(np.isfinite(row.get("PitOutTime", np.nan)))
+            )
+            rows.append({
+                "driver": drv,
+                "lap": int(row["LapNumber"]),
+                "line": line_num,
+                "T": float(t_cross),
+                "S_T": float(s_cross),
+                "v_T": float(v_cross),
+                "pit": in_pit,
+                "status": str(grid["status"][j - 1]),
+                "valid": bool(grid["valid"][drv_i, j - 1] and grid["valid"][drv_i, j]),
+            })
+
     df = pd.DataFrame(rows)
     if df.empty:
         df.attrs["s_line"] = {}
         return df
-    L = G["ref"]["L"]
-    # line location in arc length: robust median over clean crossings (geometric constant)
-    s_line = {}
-    for k, g in df[(~df["pit"]) & df["valid"] & (df["status"] == "1")].groupby("line"):
-        frac = (g["S_T"] - (g["lap"] - (1 if k < 3 else 0)) * L) % L
-        # circular median around the mode
-        ang = frac / L * 2 * np.pi
-        mu = np.angle(np.mean(np.exp(1j * ang))) % (2 * np.pi)
-        dev = ((ang - mu + np.pi) % (2 * np.pi)) - np.pi
-        s_line[k] = float(((mu + np.median(dev)) % (2 * np.pi)) / (2 * np.pi) * L)
-        if k == 3 and s_line[k] > L / 2:  # finish line: signed offset around s = 0
-            s_line[k] -= L
-        df.loc[g.index, "line_err_m"] = (((frac - s_line[k]) + L / 2) % L) - L / 2
+
+    # Estimate each sector line's constant arc-length location via circular median.
+    lap_len = grid["ref"]["L"]
+    s_line: dict[int, float] = {}
+    clean = df[(~df["pit"]) & df["valid"] & (df["status"] == "1")]
+
+    for line_num, grp in clean.groupby("line"):
+        frac = (grp["S_T"] - (grp["lap"] - (1 if line_num < 3 else 0)) * lap_len) % lap_len
+        angle = frac / lap_len * 2.0 * np.pi
+        mean_ang = np.angle(np.mean(np.exp(1j * angle))) % (2.0 * np.pi)
+        dev = ((angle - mean_ang + np.pi) % (2.0 * np.pi)) - np.pi
+        loc = float(((mean_ang + np.median(dev)) % (2.0 * np.pi)) / (2.0 * np.pi) * lap_len)
+        if line_num == 3 and loc > lap_len / 2.0:
+            loc -= lap_len
+        s_line[int(line_num)] = loc
+        df.loc[grp.index, "line_err_m"] = (((frac - loc) + lap_len / 2.0) % lap_len) - lap_len / 2.0
+
     df.attrs["s_line"] = s_line
     return df
 
 
-def gap_audit(laps: pd.DataFrame, G: dict, max_gap_s: float = 2.0) -> tuple[pd.DataFrame, dict]:
-    """Position-derived time gap vs timing-loop gap at every sector line (same-lap pairs)."""
-    lt = line_table(laps, G)
+def gap_audit(laps: pd.DataFrame, grid: dict, max_gap_s: float = 2.0) -> tuple[pd.DataFrame, dict]:
+    """Compare position-derived time gaps against timing-loop gaps for close pairs (< 2 s)."""
+    lt = line_table(laps, grid)
     s_line = lt.attrs["s_line"]
-    L = G["ref"]["L"]
-    di = {d: i for i, d in enumerate(G["drivers"])}
+    lap_len = grid["ref"]["L"]
+    drv_to_idx = {drv: idx for idx, drv in enumerate(grid["drivers"])}
     clean = lt[(~lt["pit"]) & lt["valid"] & (lt["status"] == "1") & (lt["lap"] >= 2)] if len(lt) else lt
+
     rows = []
-    for (lap, k), g in clean.groupby(["lap", "line"]):
-        g = g.sort_values("T")
-        if len(g) < 2 or k not in s_line:
+    for (lap, line_num), grp in clean.groupby(["lap", "line"]):
+        grp = grp.sort_values("T")
+        if len(grp) < 2 or line_num not in s_line:
             continue
-        Sstar = (lap - (1 if k < 3 else 0)) * L + s_line[k]
-        Ts = g["T"].to_numpy()
-        ds = g["driver"].to_numpy()
-        vs = g["v_T"].to_numpy()
-        for a in range(len(g) - 1):
-            dt_loop = Ts[a + 1] - Ts[a]
-            if not (0 < dt_loop < max_gap_s):
+        s_star = (lap - (1 if line_num < 3 else 0)) * lap_len + s_line[line_num]
+        cross_t = grp["T"].to_numpy()
+        drvs = grp["driver"].to_numpy()
+        speeds = grp["v_T"].to_numpy()
+
+        for i in range(len(grp) - 1):
+            dt_loop = cross_t[i + 1] - cross_t[i]
+            if not (0.0 < dt_loop < max_gap_s):
                 continue
-            A, B = ds[a], ds[a + 1]
-            tA = inverse_time(G["S"][di[A]], G["t"], np.array([Sstar]))[0]
-            tB = inverse_time(G["S"][di[B]], G["t"], np.array([Sstar]))[0]
-            rows.append({"lap": lap, "line": k, "leader": A, "follower": B, "dt_loop": dt_loop,
-                         "dt_pos": tB - tA, "v": 0.5 * (vs[a] + vs[a + 1])})
+            lead_drv, fol_drv = drvs[i], drvs[i + 1]
+            t_lead = inverse_time(grid["S"][drv_to_idx[lead_drv]], grid["t"], np.array([s_star]))[0]
+            t_fol = inverse_time(grid["S"][drv_to_idx[fol_drv]], grid["t"], np.array([s_star]))[0]
+            rows.append({
+                "lap": lap,
+                "line": line_num,
+                "leader": lead_drv,
+                "follower": fol_drv,
+                "dt_loop": dt_loop,
+                "dt_pos": t_fol - t_lead,
+                "v": 0.5 * (speeds[i] + speeds[i + 1]),
+            })
+
     df = pd.DataFrame(rows)
     if len(df):
         df["resid_s"] = df["dt_pos"] - df["dt_loop"]
         df["resid_m"] = df["resid_s"] * df["v"]
-    summ = {"pairs": int(len(df)), "resid_s": robust(df.get("resid_s", [])),
-            "resid_m": robust(df.get("resid_m", [])), "s_line_m": s_line,
-            "line_loc_err_m": robust(lt["line_err_m"]) if "line_err_m" in lt else {}}
-    return df, summ
+
+    summary = {
+        "pairs": int(len(df)),
+        "resid_s": robust(df.get("resid_s", [])),
+        "resid_m": robust(df.get("resid_m", [])),
+        "s_line_m": s_line,
+        "line_loc_err_m": robust(lt["line_err_m"]) if "line_err_m" in lt else {},
+    }
+    return df, summary
 
 
-# ------------------------------------------------------------------ order reversals
-def loop_passes(laps: pd.DataFrame, G: dict) -> pd.DataFrame:
-    """Green-flag on-track passes between consecutive timing lines (same lap, no pit)."""
-    lt = line_table(laps, G)
+# ---------------------------------------------------------------------------
+# Order-reversal resolvability & false-crossing audit
+# ---------------------------------------------------------------------------
+
+def loop_passes(laps: pd.DataFrame, grid: dict) -> pd.DataFrame:
+    """Find green-flag, non-pit on-track passes confirmed by consecutive timing loops."""
+    lt = line_table(laps, grid)
     if lt.empty:
         return pd.DataFrame()
     lt = lt[lt["lap"] >= 2].copy()
     if lt.empty:
         return pd.DataFrame()
-    lt["seq"] = lt["lap"] * 3 + lt["line"]  # line index along the race
-    piv = lt.pivot_table(index="seq", columns="driver", values="T")
-    pit = lt.pivot_table(index="seq", columns="driver", values="pit", aggfunc="max").reindex_like(piv)
-    st = lt.groupby("seq")["status"].agg(lambda x: "1" if (x == "1").all() else "x").reindex(piv.index)
-    seqs = piv.index.to_numpy()
+
+    lt["seq"] = lt["lap"] * 3 + lt["line"]
+    piv_t = lt.pivot_table(index="seq", columns="driver", values="T")
+    piv_pit = lt.pivot_table(index="seq", columns="driver", values="pit", aggfunc="max").reindex_like(piv_t)
+    green_seq = lt.groupby("seq")["status"].agg(lambda s: "1" if (s == "1").all() else "x").reindex(piv_t.index)
+
+    seqs = piv_t.index.to_numpy()
+    drivers = list(piv_t.columns)
     rows = []
-    drivers = list(piv.columns)
+
     for q in range(len(seqs) - 1):
-        a, b = seqs[q], seqs[q + 1]
-        if b != a + 1 or st.loc[a] != "1" or st.loc[b] != "1":
+        seq_a, seq_b = seqs[q], seqs[q + 1]
+        if seq_b != seq_a + 1 or green_seq.loc[seq_a] != "1" or green_seq.loc[seq_b] != "1":
             continue
-        Ta, Tb = piv.loc[a], piv.loc[b]
-        Pa, Pb = pit.loc[a].fillna(1).astype(bool), pit.loc[b].fillna(1).astype(bool)
-        for i, x in enumerate(drivers):
-            for y in drivers[i + 1:]:
-                if not (np.isfinite(Ta[x]) and np.isfinite(Ta[y]) and np.isfinite(Tb[x]) and np.isfinite(Tb[y])):
+        ta, tb = piv_t.loc[seq_a], piv_t.loc[seq_b]
+        pa = piv_pit.loc[seq_a].fillna(1).astype(bool)
+        pb = piv_pit.loc[seq_b].fillna(1).astype(bool)
+
+        for i, drv_x in enumerate(drivers):
+            for drv_y in drivers[i + 1 :]:
+                if not (np.isfinite(ta[drv_x]) and np.isfinite(ta[drv_y]) and np.isfinite(tb[drv_x]) and np.isfinite(tb[drv_y])):
                     continue
-                if Pa[x] or Pa[y] or Pb[x] or Pb[y]:
+                if pa[drv_x] or pa[drv_y] or pb[drv_x] or pb[drv_y]:
                     continue
-                d1, d2 = Ta[y] - Ta[x], Tb[y] - Tb[x]
-                if np.sign(d1) != np.sign(d2) and abs(d1) < 3 and abs(d2) < 3:
-                    passer, passed = (y, x) if d1 > 0 else (x, y)
-                    rows.append({"seq_from": int(a), "lap": int(a // 3), "line_from": int(a % 3),
-                                 "passer": passer, "passed": passed, "t_from": float(min(Ta[x], Ta[y])),
-                                 "t_to": float(max(Tb[x], Tb[y])), "gap_before": abs(d1), "gap_after": abs(d2)})
+                dt_before, dt_after = ta[drv_y] - ta[drv_x], tb[drv_y] - tb[drv_x]
+                if np.sign(dt_before) != np.sign(dt_after) and abs(dt_before) < 3.0 and abs(dt_after) < 3.0:
+                    passer, passed = (drv_y, drv_x) if dt_before > 0 else (drv_x, drv_y)
+                    rows.append({
+                        "seq_from": int(seq_a),
+                        "lap": int(seq_a // 3),
+                        "line_from": int(seq_a % 3),
+                        "passer": passer,
+                        "passed": passed,
+                        "t_from": float(min(ta[drv_x], ta[drv_y])),
+                        "t_to": float(max(tb[drv_x], tb[drv_y])),
+                        "gap_before": abs(dt_before),
+                        "gap_after": abs(dt_after),
+                    })
+
     return pd.DataFrame(rows)
 
 
-def crossing_profile(G: dict, A: str, B: str, t_from: float, t_to: float, h: float) -> dict:
-    """Hysteresis zero-crossings of Delta s = S_A - S_B within [t_from, t_to]."""
-    di = {d: i for i, d in enumerate(G["drivers"])}
-    m = (G["t"] >= t_from - 1.0) & (G["t"] <= t_to + 1.0)
-    ds = G["S"][di[A], m] - G["S"][di[B], m]
+def crossing_profile(grid: dict, drv_a: str, drv_b: str, t_from: float, t_to: float, hyst_m: float) -> dict:
+    """Count hysteresis zero-crossings of ``S_A - S_B`` inside ``[t_from - 1, t_to + 1]``."""
+    drv_to_idx = {drv: idx for idx, drv in enumerate(grid["drivers"])}
+    mask = (grid["t"] >= t_from - 1.0) & (grid["t"] <= t_to + 1.0)
+    ds = grid["S"][drv_to_idx[drv_a], mask] - grid["S"][drv_to_idx[drv_b], mask]
     ds = ds[np.isfinite(ds)]
     if len(ds) < 3:
         return {"n_cross": -1}
-    state, n = np.sign(ds[0]) if abs(ds[0]) > h else 0, 0
-    for x in ds[1:]:
-        s = 1 if x > h else (-1 if x < -h else 0)
-        if s != 0 and state != 0 and s != state:
-            n += 1
-        if s != 0:
-            state = s
-    return {"n_cross": n, "start": float(ds[0]), "end": float(ds[-1]), "min_abs": float(np.min(np.abs(ds)))}
+
+    state = np.sign(ds[0]) if abs(ds[0]) > hyst_m else 0
+    n_cross = 0
+    for val in ds[1:]:
+        side = 1 if val > hyst_m else (-1 if val < -hyst_m else 0)
+        if side != 0 and state != 0 and side != state:
+            n_cross += 1
+        if side != 0:
+            state = side
+
+    return {
+        "n_cross": n_cross,
+        "start": float(ds[0]),
+        "end": float(ds[-1]),
+        "min_abs": float(np.min(np.abs(ds))),
+    }
 
 
-def resolvability(laps: pd.DataFrame, G: dict, h: float) -> tuple[pd.DataFrame, dict]:
-    P = loop_passes(laps, G)
-    if len(P) == 0:
-        return P, {"passes": 0}
-    prof = [crossing_profile(G, r.passer, r.passed, r.t_from, r.t_to, h) for r in P.itertuples()]
-    P = pd.concat([P, pd.DataFrame(prof)], axis=1)
-    clean = (P["n_cross"] == 1) & (P["start"] < -h) & (P["end"] > h)
-    P["clean"] = clean
-    return P, {"passes": int(len(P)), "clean_frac": float(clean.mean()),
-               "multi_cross_frac": float((P["n_cross"] > 1).mean()),
-               "no_cross_frac": float((P["n_cross"] == 0).mean()), "hysteresis_m": h}
+def resolvability(laps: pd.DataFrame, grid: dict, hyst_m: float) -> tuple[pd.DataFrame, dict]:
+    """Measure the share of timing-loop passes resolved as one clean sign change in ``S(t)``."""
+    passes = loop_passes(laps, grid)
+    if len(passes) == 0:
+        return passes, {"passes": 0}
+
+    profiles = [
+        crossing_profile(grid, row.passer, row.passed, row.t_from, row.t_to, hyst_m)
+        for row in passes.itertuples()
+    ]
+    passes = pd.concat([passes, pd.DataFrame(profiles)], axis=1)
+    clean = (passes["n_cross"] == 1) & (passes["start"] < -hyst_m) & (passes["end"] > hyst_m)
+    passes["clean"] = clean
+
+    return passes, {
+        "passes": int(len(passes)),
+        "clean_frac": float(clean.mean()),
+        "multi_cross_frac": float((passes["n_cross"] > 1).mean()),
+        "no_cross_frac": float((passes["n_cross"] == 0).mean()),
+        "hysteresis_m": hyst_m,
+    }
 
 
-def pair_crossings(G: dict, h: float, max_ds: float = 120.0) -> pd.DataFrame:
-    """All hysteresis order reversals between same-lap cars in green flag (position feed)."""
-    S, n = G["S"], len(G["drivers"])
-    ok_all = G["valid"] & ~G["in_pit"] & (G["status"] == "1")[None, :] & (G["lap"] >= 2)
+def pair_crossings(grid: dict, hyst_m: float, max_ds: float = 120.0) -> pd.DataFrame:
+    """Detect all hysteresis order reversals between green-flag cars in the position feed."""
+    s_mat = grid["S"]
+    drivers = grid["drivers"]
+    n_drv = len(drivers)
+    eligible = grid["valid"] & ~grid["in_pit"] & (grid["status"] == "1")[None, :] & (grid["lap"] >= 2)
     rows = []
-    for a in range(n):
-        for b in range(a + 1, n):
-            ds = S[a] - S[b]
-            m = ok_all[a] & ok_all[b] & np.isfinite(ds) & (np.abs(ds) < max_ds)
-            idx = np.flatnonzero(m)
-            if len(idx) < 2:
+
+    for car_a in range(n_drv):
+        for car_b in range(car_a + 1, n_drv):
+            ds = s_mat[car_a] - s_mat[car_b]
+            close_idx = np.flatnonzero(eligible[car_a] & eligible[car_b] & np.isfinite(ds) & (np.abs(ds) < max_ds))
+            if len(close_idx) < 2:
                 continue
+
             state, last_k = 0, -10
-            for k in idx:
-                if k - last_k > 4:  # segment break (>1 s without close valid data)
+            for k in close_idx:
+                if k - last_k > 4:
                     state = 0
                 last_k = k
-                x = ds[k]
-                s_ = 1 if x > h else (-1 if x < -h else 0)
-                if s_ != 0 and state != 0 and s_ != state:
-                    passer, passed = (G["drivers"][a], G["drivers"][b]) if s_ > 0 else (G["drivers"][b], G["drivers"][a])
-                    rows.append({"t": float(G["t"][k]), "passer": passer, "passed": passed,
-                                 "lap": int(G["lap"][a, k])})
-                if s_ != 0:
-                    state = s_
+                side = 1 if ds[k] > hyst_m else (-1 if ds[k] < -hyst_m else 0)
+                if side != 0 and state != 0 and side != state:
+                    passer, passed = (drivers[car_a], drivers[car_b]) if side > 0 else (drivers[car_b], drivers[car_a])
+                    rows.append({
+                        "t": float(grid["t"][k]),
+                        "passer": passer,
+                        "passed": passed,
+                        "lap": int(grid["lap"][car_a, k]),
+                    })
+                if side != 0:
+                    state = side
+
     return pd.DataFrame(rows)
 
 
-def false_crossings(G: dict, P: pd.DataFrame, h: float, laps: pd.DataFrame | None = None) -> dict:
-    C = pair_crossings(G, h)
-    if len(C) == 0:
+def false_crossings(grid: dict, passes: pd.DataFrame, hyst_m: float, laps: pd.DataFrame | None = None) -> dict:
+    """Categorise position-feed crossings not seen by timing loops (pit laps, quick re-passes, noise)."""
+    crossings = pair_crossings(grid, hyst_m)
+    if len(crossings) == 0:
         return {"pos_crossings": 0}
+
     pit_laps = set()
     if laps is not None:
-        pl = laps[laps["PitInTime"].notna() | laps["PitOutTime"].notna()]
-        pit_laps = set(zip(pl["Driver"], pl["LapNumber"].astype(int)))
-    conf = np.zeros(len(C), bool)
-    for i, r in enumerate(C.itertuples()):
-        if len(P):
-            q = P[(P["passer"] == r.passer) & (P["passed"] == r.passed)]
-            conf[i] = bool(((q["t_from"] - 5 <= r.t) & (r.t <= q["t_to"] + 5)).any())
-    # reversals in the loop GT that were later undone within the same sector are invisible
-    # to loops: report them separately as "re-pass pairs" (crossing followed by reverse <15 s)
-    C["confirmed"] = conf
-    C = C.sort_values("t")
-    repass = 0
-    for (x, y), g in C.groupby(C.apply(lambda r: tuple(sorted((r.passer, r.passed))), axis=1)):
-        tt = g["t"].to_numpy()
-        repass += int(np.sum(np.diff(tt) < 15.0))
-    # categorise unconfirmed crossings
-    C["pit_lap"] = [((r.passer, r.lap) in pit_laps) or ((r.passed, r.lap) in pit_laps) for r in C.itertuples()]
-    key = C.apply(lambda r: tuple(sorted((r.passer, r.passed))), axis=1)
-    C["repass15"] = False
-    for _, g in C.groupby(key):
-        tt = g["t"].to_numpy()
-        near = np.zeros(len(tt), bool)
-        near[1:] |= np.diff(tt) < 15
-        near[:-1] |= np.diff(tt) < 15
-        C.loc[g.index, "repass15"] = near
-    unc = C[~C["confirmed"]]
-    cats = {"pit_lap": int(unc["pit_lap"].sum()),
-            "repass_within_15s": int((~unc["pit_lap"] & unc["repass15"]).sum()),
-            "unexplained": int((~unc["pit_lap"] & ~unc["repass15"]).sum())}
-    return {"pos_crossings": int(len(C)), "loop_confirmed": int(conf.sum()),
-            "unconfirmed_frac": float(1 - conf.mean()), "quick_repass_events": int(repass),
-            "unconfirmed_categories": cats,
-            "unexplained_frac_of_all": float(cats["unexplained"] / len(C))}
+        pit_df = laps[laps["PitInTime"].notna() | laps["PitOutTime"].notna()]
+        pit_laps = set(zip(pit_df["Driver"], pit_df["LapNumber"].astype(int)))
+
+    confirmed = np.zeros(len(crossings), dtype=bool)
+    for i, row in enumerate(crossings.itertuples()):
+        if len(passes):
+            matches = passes[(passes["passer"] == row.passer) & (passes["passed"] == row.passed)]
+            confirmed[i] = bool(((matches["t_from"] - 5.0 <= row.t) & (row.t <= matches["t_to"] + 5.0)).any())
+
+    crossings["confirmed"] = confirmed
+    crossings = crossings.sort_values("t")
+    pair_keys = crossings.apply(lambda r: tuple(sorted((r.passer, r.passed))), axis=1)
+
+    repass_count = 0
+    crossings["repass15"] = False
+    for _, grp in crossings.groupby(pair_keys):
+        ts = grp["t"].to_numpy()
+        repass_count += int(np.sum(np.diff(ts) < 15.0))
+        near = np.zeros(len(ts), dtype=bool)
+        near[1:] |= np.diff(ts) < 15.0
+        near[:-1] |= np.diff(ts) < 15.0
+        crossings.loc[grp.index, "repass15"] = near
+
+    crossings["pit_lap"] = [
+        ((row.passer, row.lap) in pit_laps) or ((row.passed, row.lap) in pit_laps)
+        for row in crossings.itertuples()
+    ]
+
+    unconf = crossings[~crossings["confirmed"]]
+    cats = {
+        "pit_lap": int(unconf["pit_lap"].sum()),
+        "repass_within_15s": int((~unconf["pit_lap"] & unconf["repass15"]).sum()),
+        "unexplained": int((~unconf["pit_lap"] & ~unconf["repass15"]).sum()),
+    }
+    return {
+        "pos_crossings": int(len(crossings)),
+        "loop_confirmed": int(confirmed.sum()),
+        "unconfirmed_frac": float(1.0 - confirmed.mean()),
+        "quick_repass_events": int(repass_count),
+        "unconfirmed_categories": cats,
+        "unexplained_frac_of_all": float(cats["unexplained"] / len(crossings)),
+    }

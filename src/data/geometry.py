@@ -1,11 +1,12 @@
-"""Track geometry: reference path, arc-length projection, rigid alignment to TUMFTM.
+"""Track geometry: qualifying reference path, causal arc-length projection, and TUMFTM alignment.
 
-Conventions
------------
-* F1 X/Y/Z arrive in decimetres; everything here is metres.
-* The reference path is the *qualifying* fastest lap of the same weekend (it is driven
-  before the race, so it carries no race information) resampled at 1 m.  Arc length
-  s=0 is the timing line (lap start).
+Conventions:
+  * Raw F1 telemetry ``X / Y / Z`` coordinates arrive in decimetres; all arrays
+    here are converted to metres.
+  * The circuit reference path is built from the fastest qualifying lap of the
+    same race weekend (resampled at 1 m arc-length spacing, closed loop, with
+    ``s = 0`` at the timing line). Because qualifying precedes the race, the
+    reference geometry carries zero race leakage.
 """
 from __future__ import annotations
 
@@ -17,227 +18,314 @@ from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
 
 
-def is_int(a: np.ndarray, tol: float = 1e-6) -> np.ndarray:
-    return np.isfinite(a) & (np.abs(a - np.round(a)) < tol)
+# ---------------------------------------------------------------------------
+# Raw vs interpolated telemetry row masks
+# ---------------------------------------------------------------------------
+
+def is_int(values: np.ndarray, tol: float = 1e-6) -> np.ndarray:
+    """True where values are finite and within ``tol`` of an integer."""
+    return np.isfinite(values) & (np.abs(values - np.round(values)) < tol)
 
 
 def raw_pos_mask(df: pd.DataFrame) -> np.ndarray:
-    """Rows that are genuine position samples (FastF1 merge keeps raw X/Y/Z as integers)."""
+    """Mask rows containing genuine raw position fixes (integer decimetres)."""
     return is_int(df["X"].to_numpy()) & is_int(df["Y"].to_numpy()) & is_int(df["Z"].to_numpy())
 
 
 def position_rows(df: pd.DataFrame, min_frac: float = 0.10) -> tuple[np.ndarray, bool]:
-    """Rows usable as position fixes and whether they are interpolated.
+    """Return ``(usable_position_mask, is_interpolated)``.
 
-    2023+ TracingInsights files keep raw position samples (integer decimetres). Older seasons
-    (e.g. 2018) only store positions already interpolated onto car-data timestamps; then every
-    finite X/Y row is used and the caller must apply a causal guard band (interpolation looks at
-    most one position sample, about 0.27 s, into the future).
+    2023+ TracingInsights files retain raw integer position samples. Older
+    seasons (e.g. 2018) store positions already interpolated onto car-data
+    timestamps; in that case all finite X/Y rows are used and ``progress.py``
+    applies a 0.30 s causal guard band.
     """
-    m = raw_pos_mask(df)
-    if m.mean() >= min_frac:
-        return m, False
-    return np.isfinite(df["X"].to_numpy()) & np.isfinite(df["Y"].to_numpy()), True
+    raw_mask = raw_pos_mask(df)
+    if raw_mask.mean() >= min_frac:
+        return raw_mask, False
+
+    finite_xy = np.isfinite(df["X"].to_numpy()) & np.isfinite(df["Y"].to_numpy())
+    return finite_xy, True
 
 
 def raw_car_mask(df: pd.DataFrame) -> np.ndarray:
-    """Rows that are genuine car-data samples (raw Speed and RPM are integers)."""
+    """Mask rows containing genuine raw car-data samples (integer Speed & RPM)."""
     return is_int(df["Speed"].to_numpy()) & is_int(df["RPM"].to_numpy())
 
 
+# ---------------------------------------------------------------------------
+# Closed 1-metre qualifying reference path
+# ---------------------------------------------------------------------------
+
 @dataclass
 class RefPath:
-    xy: np.ndarray        # (N,2) metres, 1 m spacing, closed loop
-    s: np.ndarray         # (N,) arc length
-    length: float
-    tangent: np.ndarray   # (N,2) unit
-    curvature: np.ndarray  # (N,) 1/m, smoothed
-    v_ref: np.ndarray     # (N,) m/s reference (qualifying) speed profile
-    brake_ref: np.ndarray  # (N,) bool reference braking zones
-    tree: cKDTree
-    dist_scale: float = 1.0  # arc length / FastF1 integrated distance on the reference lap
+    """Closed circuit polyline resampled at 1 m arc length with curvature and speed reference."""
 
-    def project_sequential(self, xy: np.ndarray, t: np.ndarray, v: np.ndarray, s_first: float | None = None,
-                           k: int = 24, tol: float = 60.0, reset_gap_s: float = 5.0):
-        """Strictly causal projection: each sample picks, among its k nearest vertices, the one
-        closest (circularly) to the prediction s_prev + v * dt from the previous sample.
-        v must be a causal speed estimate (last car sample at or before t)."""
-        d, idx = self.tree.query(xy, k=k)
-        sc = self.s[idx]
-        L = self.length
-        best = np.empty(len(xy), np.int64)
-        prev = s_first
+    xy: np.ndarray          # (N, 2) metres, closed loop at 1 m spacing
+    s: np.ndarray           # (N,)   arc length in metres
+    length: float           # total lap length in metres
+    tangent: np.ndarray     # (N, 2) unit tangent vectors
+    curvature: np.ndarray   # (N,)   signed curvature (1/m), smoothed
+    v_ref: np.ndarray       # (N,)   qualifying reference speed profile (m/s)
+    brake_ref: np.ndarray   # (N,)   boolean reference braking zones
+    tree: cKDTree           # spatial lookup index over xy
+    dist_scale: float = 1.0 # arc length / FastF1 integrated distance ratio
+
+    def _refine(self, xy: np.ndarray, best_idx: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        """Project each 2-D point onto the closer of the two segments adjacent to ``best_idx``."""
+        n_verts = len(self.s)
+        candidates = []
+
+        for idx_a, idx_b in (((best_idx - 1) % n_verts, best_idx), (best_idx, (best_idx + 1) % n_verts)):
+            pt_a, pt_b = self.xy[idx_a], self.xy[idx_b]
+            seg = pt_b - pt_a
+            seg_len2 = np.maximum((seg**2).sum(axis=1), 1e-9)
+            proj_t = np.clip(((xy - pt_a) * seg).sum(axis=1) / seg_len2, 0.0, 1.0)
+
+            foot = pt_a + proj_t[:, None] * seg
+            dist = np.linalg.norm(xy - foot, axis=1)
+            arc_s = (self.s[idx_a] + proj_t * np.sqrt(seg_len2)) % self.length
+
+            # 2-D cross product gives signed lateral offset (+left of travel direction).
+            cross = seg[:, 0] * (xy - pt_a)[:, 1] - seg[:, 1] * (xy - pt_a)[:, 0]
+            candidates.append((dist, arc_s, np.sign(cross) * dist))
+
+        use_first = candidates[0][0] <= candidates[1][0]
+        arc_length = np.where(use_first, candidates[0][1], candidates[1][1])
+        lateral_offset = np.where(use_first, candidates[0][2], candidates[1][2])
+        return arc_length, lateral_offset
+
+    def project_sequential(
+        self,
+        xy: np.ndarray,
+        times: np.ndarray,
+        speeds: np.ndarray,
+        s_first: float | None = None,
+        k: int = 24,
+        tol: float = 60.0,
+        reset_gap_s: float = 5.0,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Strictly causal arc-length projection preventing track-branch jumps.
+
+        At each sample, picks among the ``k`` nearest vertices the closest vertex
+        that lies within ``tol`` metres (circularly) of the causal prediction
+        ``s_prev + speed * dt`` from the previous sample.
+        """
+        dists, nbr_idx = self.tree.query(xy, k=k)
+        nbr_s = self.s[nbr_idx]
+        lap_len = self.length
+
+        best = np.empty(len(xy), dtype=np.int64)
+        prev_s = s_first
+
         for i in range(len(xy)):
-            if prev is None or (i > 0 and t[i] - t[i - 1] > reset_gap_s):
-                j = 0
+            if prev_s is None or (i > 0 and times[i] - times[i - 1] > reset_gap_s):
+                choice = 0
             else:
-                pred = (prev + v[i] * (t[i] - t[i - 1] if i > 0 else 0.0)) % L
-                ds = np.abs(((sc[i] - pred) + L / 2) % L - L / 2)
-                # prediction only selects the branch; then the nearest vertex on it wins
-                score = np.where((ds < tol) & (d[i] < 40.0), d[i], np.inf)
-                j = int(np.argmin(score)) if np.isfinite(score).any() else 0
-            best[i] = idx[i, j]
-            prev = self.s[best[i]]
+                dt_step = (times[i] - times[i - 1]) if i > 0 else 0.0
+                pred_s = (prev_s + speeds[i] * dt_step) % lap_len
+                circ_diff = np.abs(((nbr_s[i] - pred_s) + lap_len / 2.0) % lap_len - lap_len / 2.0)
+
+                # Use the prediction to choose the right track branch, then take nearest vertex on it.
+                masked_dist = np.where((circ_diff < tol) & (dists[i] < 40.0), dists[i], np.inf)
+                choice = int(np.argmin(masked_dist)) if np.isfinite(masked_dist).any() else 0
+
+            best[i] = nbr_idx[i, choice]
+            prev_s = self.s[best[i]]
+
         return self._refine(xy, best)
 
-    def _refine(self, xy: np.ndarray, best: np.ndarray):
-        n = len(self.s)
-        res = []
-        for a, b in (((best - 1) % n, best), (best, (best + 1) % n)):
-            pa, pb = self.xy[a], self.xy[b]
-            seg = pb - pa
-            L2 = np.maximum((seg ** 2).sum(1), 1e-9)
-            u = np.clip(((xy - pa) * seg).sum(1) / L2, 0, 1)
-            dist = np.linalg.norm(xy - (pa + u[:, None] * seg), axis=1)
-            sv = self.s[a] + u * np.sqrt(L2)
-            cross = seg[:, 0] * (xy - pa)[:, 1] - seg[:, 1] * (xy - pa)[:, 0]
-            res.append((dist, sv % self.length, np.sign(cross) * dist))
-        pick = res[0][0] <= res[1][0]
-        return np.where(pick, res[0][1], res[1][1]), np.where(pick, res[0][2], res[1][2])
+    def project(
+        self,
+        xy: np.ndarray,
+        s_prior: np.ndarray | None = None,
+        k: int = 24,
+        prior_tol: float = 120.0,
+    ) -> tuple[np.ndarray, np.ndarray]:
+        """Vectorised projection to ``(arc_length_m, signed_lateral_m)`` using optional prior ``s``."""
+        dists, nbr_idx = self.tree.query(xy, k=k)
 
-    def project(self, xy: np.ndarray, s_prior: np.ndarray | None = None,
-                k: int = 24, prior_tol: float = 120.0) -> tuple[np.ndarray, np.ndarray]:
-        """Project points to (arc length, signed lateral offset; +left of travel).
-
-        With ``s_prior`` the candidate whose arc length is closest (circularly) to the prior
-        is chosen among the k nearest vertices - this prevents branch jumps where two parts
-        of the circuit run close together.
-        """
-        d, idx = self.tree.query(xy, k=k)
         if s_prior is None:
-            best = idx[:, 0]
+            best = nbr_idx[:, 0]
         else:
-            ds = np.abs(((self.s[idx] - s_prior[:, None]) + self.length / 2) % self.length - self.length / 2)
-            ok = (ds < prior_tol) & (d < 60.0)
-            score = np.where(ok, d, np.inf)
-            j = np.argmin(score, axis=1)
-            best = np.where(np.isfinite(score[np.arange(len(j)), j]), idx[np.arange(len(j)), j], idx[:, 0])
-        n = len(self.s)
-        # refine on the two adjacent segments
-        res = []
-        for a, b in (((best - 1) % n, best), (best, (best + 1) % n)):
-            pa, pb = self.xy[a], self.xy[b]
-            seg = pb - pa
-            L2 = np.maximum((seg ** 2).sum(1), 1e-9)
-            u = np.clip(((xy - pa) * seg).sum(1) / L2, 0, 1)
-            dist = np.linalg.norm(xy - (pa + u[:, None] * seg), axis=1)
-            sv = self.s[a] + u * np.sqrt(L2)
-            cross = seg[:, 0] * (xy - pa)[:, 1] - seg[:, 1] * (xy - pa)[:, 0]
-            res.append((dist, sv % self.length, np.sign(cross) * dist))
-        pick = res[0][0] <= res[1][0]
-        return np.where(pick, res[0][1], res[1][1]), np.where(pick, res[0][2], res[1][2])
+            lap_len = self.length
+            circ_diff = np.abs(
+                ((self.s[nbr_idx] - s_prior[:, None]) + lap_len / 2.0) % lap_len - lap_len / 2.0
+            )
+            masked_dist = np.where((circ_diff < prior_tol) & (dists < 60.0), dists, np.inf)
+            best_col = np.argmin(masked_dist, axis=1)
+            rows = np.arange(len(best_col))
+            best = np.where(np.isfinite(masked_dist[rows, best_col]), nbr_idx[rows, best_col], nbr_idx[:, 0])
+
+        return self._refine(xy, best)
 
 
 def build_refpath(ref_tel: pd.DataFrame, smooth_m: float = 3.0) -> RefPath:
-    """Reference path from the fastest qualifying lap (raw position samples only)."""
-    lap = ref_tel.sort_values("LapTime").iloc[0]
-    df = ref_tel[(ref_tel["Driver"] == lap["Driver"]) & (ref_tel["LapNumber"] == lap["LapNumber"])]
-    df = df.sort_values("SessionTime").drop_duplicates("SessionTime")
-    pm, _ = position_rows(df)
-    p = df.loc[pm, ["X", "Y"]].to_numpy() / 10.0
-    seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
-    keep = np.r_[True, np.diff(seg) > 0.05]
-    p, seg = p[keep], seg[keep]
-    # close the loop: append first point at the end
-    gap = np.linalg.norm(p[-1] - p[0])
-    p = np.vstack([p, p[:1]])
-    seg = np.r_[seg, seg[-1] + gap]
-    L = seg[-1]
-    s = np.arange(0, L, 1.0)
-    x = np.interp(s, seg, p[:, 0])
-    y = np.interp(s, seg, p[:, 1])
-    sig = smooth_m / 1.0
-    x = gaussian_filter1d(x, sig, mode="wrap")
-    y = gaussian_filter1d(y, sig, mode="wrap")
-    xy = np.c_[x, y]
-    # re-parameterise exactly by arc length after smoothing
-    seg2 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.vstack([xy, xy[:1]]), axis=0), axis=1))]
-    L2 = seg2[-1]
-    s2 = np.arange(0, L2, 1.0)
-    xy = np.c_[np.interp(s2, seg2, np.r_[xy[:, 0], xy[0, 0]]),
-               np.interp(s2, seg2, np.r_[xy[:, 1], xy[0, 1]])]
-    d1 = np.gradient(xy, axis=0)
-    d1 /= np.maximum(np.linalg.norm(d1, axis=1, keepdims=True), 1e-12)
-    ang = np.unwrap(np.arctan2(d1[:, 1], d1[:, 0]))
-    curv = gaussian_filter1d(np.gradient(ang), 8.0, mode="wrap")
-    # reference speed / braking profile from the same lap, mapped by projected arc length
-    tmp = RefPath(xy, s2, L2, d1, curv, np.zeros(len(s2)), np.zeros(len(s2), bool), cKDTree(xy))
-    allxy = df[["X", "Y"]].to_numpy() / 10.0
-    sp, _ = tmp.project(allxy, s_prior=df["Distance"].to_numpy() * (L2 / max(df["Distance"].max(), 1)))
-    o = np.argsort(sp)
-    v = df["Speed"].to_numpy()[o] / 3.6
-    b = df["Brake"].to_numpy()[o].astype(float)
-    v_ref = np.interp(s2, sp[o], v, period=L2)
-    brake_ref = np.interp(s2, sp[o], b, period=L2) > 0.5
-    return RefPath(xy, s2, L2, d1, curv, gaussian_filter1d(v_ref, 3, mode="wrap"), brake_ref, cKDTree(xy),
-                   dist_scale=float(L2 / max(df["Distance"].max(), 1.0)))
+    """Build a 1 m closed ``RefPath`` from the fastest qualifying lap telemetry."""
+    fastest_lap = ref_tel.sort_values("LapTime").iloc[0]
+    lap_df = ref_tel[
+        (ref_tel["Driver"] == fastest_lap["Driver"]) & (ref_tel["LapNumber"] == fastest_lap["LapNumber"])
+    ]
+    lap_df = lap_df.sort_values("SessionTime").drop_duplicates("SessionTime")
+
+    pos_mask, _ = position_rows(lap_df)
+    raw_xy = lap_df.loc[pos_mask, ["X", "Y"]].to_numpy() / 10.0
+
+    # Remove near-duplicate consecutive points and close the loop.
+    cum_dist = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(raw_xy, axis=0), axis=1))]
+    keep = np.r_[True, np.diff(cum_dist) > 0.05]
+    raw_xy, cum_dist = raw_xy[keep], cum_dist[keep]
+
+    closing_gap = np.linalg.norm(raw_xy[-1] - raw_xy[0])
+    closed_xy = np.vstack([raw_xy, raw_xy[:1]])
+    closed_dist = np.r_[cum_dist, cum_dist[-1] + closing_gap]
+
+    # Resample at 1 m spacing and apply wrap-around Gaussian smoothing.
+    s_grid = np.arange(0.0, closed_dist[-1], 1.0)
+    x_smooth = gaussian_filter1d(np.interp(s_grid, closed_dist, closed_xy[:, 0]), smooth_m, mode="wrap")
+    y_smooth = gaussian_filter1d(np.interp(s_grid, closed_dist, closed_xy[:, 1]), smooth_m, mode="wrap")
+    xy_smooth = np.c_[x_smooth, y_smooth]
+
+    # Re-parameterise strictly by post-smoothing arc length.
+    closed_smooth = np.vstack([xy_smooth, xy_smooth[:1]])
+    cum_s2 = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(closed_smooth, axis=0), axis=1))]
+    lap_len = float(cum_s2[-1])
+    s_final = np.arange(0.0, lap_len, 1.0)
+    xy = np.c_[
+        np.interp(s_final, cum_s2, np.r_[xy_smooth[:, 0], xy_smooth[0, 0]]),
+        np.interp(s_final, cum_s2, np.r_[xy_smooth[:, 1], xy_smooth[0, 1]]),
+    ]
+
+    # Unit tangents and smoothed signed curvature (rad / m).
+    tangents = np.gradient(xy, axis=0)
+    tangents /= np.maximum(np.linalg.norm(tangents, axis=1, keepdims=True), 1e-12)
+    headings = np.unwrap(np.arctan2(tangents[:, 1], tangents[:, 0]))
+    curvature = gaussian_filter1d(np.gradient(headings), 8.0, mode="wrap")
+
+    # Map the qualifying lap's speed and braking profile onto the 1 m grid.
+    tree = cKDTree(xy)
+    tmp_path = RefPath(xy, s_final, lap_len, tangents, curvature, np.zeros(len(s_final)), np.zeros(len(s_final), bool), tree)
+    all_xy = lap_df[["X", "Y"]].to_numpy() / 10.0
+    max_dist = max(float(lap_df["Distance"].max()), 1.0)
+    dist_scale = lap_len / max_dist
+
+    proj_s, _ = tmp_path.project(all_xy, s_prior=lap_df["Distance"].to_numpy() * dist_scale)
+    order = np.argsort(proj_s)
+    v_ref_raw = np.interp(s_final, proj_s[order], lap_df["Speed"].to_numpy()[order] / 3.6, period=lap_len)
+    brake_ref = np.interp(s_final, proj_s[order], lap_df["Brake"].to_numpy()[order].astype(float), period=lap_len) > 0.5
+
+    return RefPath(
+        xy=xy,
+        s=s_final,
+        length=lap_len,
+        tangent=tangents,
+        curvature=curvature,
+        v_ref=gaussian_filter1d(v_ref_raw, 3.0, mode="wrap"),
+        brake_ref=brake_ref,
+        tree=tree,
+        dist_scale=dist_scale,
+    )
 
 
-# ------------------------------------------------------------------ rigid alignment
-def _kabsch(P: np.ndarray, Q: np.ndarray, reflect: bool, scale: bool):
-    mp, mq = P.mean(0), Q.mean(0)
-    A, B = P - mp, Q - mq
-    H = A.T @ B
-    U, S, Vt = np.linalg.svd(H)
-    D = np.eye(2)
-    if not reflect and np.linalg.det(Vt.T @ U.T) < 0:
-        D[1, 1] = -1
-    R = Vt.T @ D @ U.T
-    denom = float((A ** 2).sum())
-    c = (S * np.diag(D)).sum() / denom if (scale and denom > 1e-12) else 1.0
-    t = mq - c * (R @ mp)
-    return R, c, t
+# ---------------------------------------------------------------------------
+# Rigid / similarity alignment (ICP) to TUMFTM circuit centre lines
+# ---------------------------------------------------------------------------
+
+def _kabsch(points_p: np.ndarray, points_q: np.ndarray, reflect: bool, scale: bool):
+    """Closed-form 2-D Kabsch / Umeyama alignment solving ``c * R @ p + t ~= q``."""
+    mean_p, mean_q = points_p.mean(axis=0), points_q.mean(axis=0)
+    centered_p, centered_q = points_p - mean_p, points_q - mean_q
+
+    cov = centered_p.T @ centered_q
+    u_mat, singular_vals, vt_mat = np.linalg.svd(cov)
+
+    diag = np.eye(2)
+    if not reflect and np.linalg.det(vt_mat.T @ u_mat.T) < 0:
+        diag[1, 1] = -1.0
+
+    rot = vt_mat.T @ diag @ u_mat.T
+    denom = float((centered_p**2).sum())
+    scale_c = (singular_vals * np.diag(diag)).sum() / denom if (scale and denom > 1e-12) else 1.0
+    trans = mean_q - scale_c * (rot @ mean_p)
+    return rot, scale_c, trans
 
 
 def icp_align(src: np.ndarray, dst: np.ndarray, iters: int = 60, scale: bool = True) -> dict:
-    """Similarity ICP src->dst (both (N,2) metres). Tries proper + reflected, picks best."""
+    """Multi-start 2-D similarity ICP aligning ``src`` onto ``dst`` (trying reflections too)."""
     tree = cKDTree(dst)
-    best = None
+    best: dict | None = None
+
     for reflect in (False, True):
-        for rot0 in np.deg2rad(np.arange(0, 360, 30)):
-            R0 = np.array([[np.cos(rot0), -np.sin(rot0)], [np.sin(rot0), np.cos(rot0)]])
+        for angle_rad in np.deg2rad(np.arange(0, 360, 30)):
+            rot_init = np.array([[np.cos(angle_rad), -np.sin(angle_rad)], [np.sin(angle_rad), np.cos(angle_rad)]])
             if reflect:
-                R0 = R0 @ np.diag([1, -1])
-            X = (src - src.mean(0)) @ R0.T + dst.mean(0)
-            Rt, ct, tt = R0, 1.0, dst.mean(0) - R0 @ src.mean(0)
+                rot_init = rot_init @ np.diag([1.0, -1.0])
+
+            cur_xy = (src - src.mean(axis=0)) @ rot_init.T + dst.mean(axis=0)
+            rot_tot = rot_init
+            scale_tot = 1.0
+            trans_tot = dst.mean(axis=0) - rot_init @ src.mean(axis=0)
+
             for _ in range(iters):
-                d, j = tree.query(X)
-                thr = np.quantile(d, 0.9)
-                m = d <= thr
-                R, c, t = _kabsch(X[m], dst[j[m]], reflect=False, scale=scale)
-                X = c * X @ R.T + t
-                Rt, ct, tt = R @ Rt, c * ct, c * (R @ tt) + t
-            d, _ = tree.query(X)
-            rmse = float(np.sqrt(np.mean(np.minimum(d, 50) ** 2)))
+                dists, nbrs = tree.query(cur_xy)
+                inliers = dists <= np.quantile(dists, 0.9)
+                rot_step, scale_step, trans_step = _kabsch(cur_xy[inliers], dst[nbrs[inliers]], reflect=False, scale=scale)
+                cur_xy = scale_step * cur_xy @ rot_step.T + trans_step
+                rot_tot = rot_step @ rot_tot
+                scale_tot = scale_step * scale_tot
+                trans_tot = scale_step * (rot_step @ trans_tot) + trans_step
+
+            final_dists, _ = tree.query(cur_xy)
+            rmse = float(np.sqrt(np.mean(np.minimum(final_dists, 50.0) ** 2)))
             if best is None or rmse < best["rmse"]:
-                best = {"R": Rt, "c": ct, "t": tt, "rmse": rmse, "reflect": reflect,
-                        "median_err": float(np.median(d)), "p95_err": float(np.quantile(d, 0.95))}
+                best = {
+                    "R": rot_tot,
+                    "c": scale_tot,
+                    "t": trans_tot,
+                    "rmse": rmse,
+                    "reflect": reflect,
+                    "median_err": float(np.median(final_dists)),
+                    "p95_err": float(np.quantile(final_dists, 0.95)),
+                }
+
     return best
 
 
-def apply_sim(T: dict, xy: np.ndarray) -> np.ndarray:
-    return T["c"] * xy @ T["R"].T + T["t"]
+def apply_sim(transform: dict, xy: np.ndarray) -> np.ndarray:
+    """Apply a similarity transform dictionary from ``icp_align`` to 2-D points."""
+    return transform["c"] * xy @ transform["R"].T + transform["t"]
 
 
-def tumftm_path(df: pd.DataFrame):
-    """TUMFTM centre line -> dense closed polyline (1 m) with widths and tangents."""
-    p = df[["x_m", "y_m"]].to_numpy()
-    p = np.vstack([p, p[:1]])
-    seg = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]
-    L = seg[-1]
-    s = np.arange(0, L, 1.0)
-    xy = np.c_[np.interp(s, seg, p[:, 0]), np.interp(s, seg, p[:, 1])]
-    wr = np.interp(s, seg, np.r_[df["w_right"].to_numpy(), df["w_right"].iloc[0]])
-    wl = np.interp(s, seg, np.r_[df["w_left"].to_numpy(), df["w_left"].iloc[0]])
-    tg = np.gradient(xy, axis=0)
-    tg /= np.maximum(np.linalg.norm(tg, axis=1, keepdims=True), 1e-12)
-    return {"xy": xy, "s": s, "L": L, "w_right": wr, "w_left": wl, "tangent": tg, "tree": cKDTree(xy)}
+def tumftm_path(df: pd.DataFrame) -> dict:
+    """Resample a TUMFTM track table onto a 1 m closed polyline with edges and tangents."""
+    pts = df[["x_m", "y_m"]].to_numpy()
+    pts = np.vstack([pts, pts[:1]])
+    cum_s = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]
+    lap_len = float(cum_s[-1])
+    s_grid = np.arange(0.0, lap_len, 1.0)
+
+    xy = np.c_[np.interp(s_grid, cum_s, pts[:, 0]), np.interp(s_grid, cum_s, pts[:, 1])]
+    w_right = np.interp(s_grid, cum_s, np.r_[df["w_right"].to_numpy(), df["w_right"].iloc[0]])
+    w_left = np.interp(s_grid, cum_s, np.r_[df["w_left"].to_numpy(), df["w_left"].iloc[0]])
+
+    tangents = np.gradient(xy, axis=0)
+    tangents /= np.maximum(np.linalg.norm(tangents, axis=1, keepdims=True), 1e-12)
+
+    return {
+        "xy": xy,
+        "s": s_grid,
+        "L": lap_len,
+        "w_right": w_right,
+        "w_left": w_left,
+        "tangent": tangents,
+        "tree": cKDTree(xy),
+    }
 
 
-def lateral_to_tumftm(tp: dict, xy: np.ndarray):
-    """Signed lateral offset (+left) of points w.r.t. the TUMFTM centre line + edges."""
-    d, j = tp["tree"].query(xy)
-    tg = tp["tangent"][j]
-    rel = xy - tp["xy"][j]
-    e = tg[:, 0] * rel[:, 1] - tg[:, 1] * rel[:, 0]
-    return e, tp["w_left"][j], tp["w_right"][j], tp["s"][j]
+def lateral_to_tumftm(track_poly: dict, xy: np.ndarray):
+    """Return ``(signed_lateral_m, w_left, w_right, arc_s)`` relative to TUMFTM centre line."""
+    _, nearest = track_poly["tree"].query(xy)
+    tangents = track_poly["tangent"][nearest]
+    rel = xy - track_poly["xy"][nearest]
+    signed_lat = tangents[:, 0] * rel[:, 1] - tangents[:, 1] * rel[:, 0]
+    return signed_lat, track_poly["w_left"][nearest], track_poly["w_right"][nearest], track_poly["s"][nearest]

@@ -1,71 +1,97 @@
-"""Calibrate the arena from TRAINING races only (2023): free-air speed envelope, pace spread,
-idiosyncratic pace noise (level + correlation time) and braking-point variability."""
+"""Calibrate F1-CorridorArena parameters from a 2023 training race grid only.
+
+Estimates:
+  * free-air track speed envelope ``v_env(s)`` (cars > ``free_air_s`` behind any car ahead),
+  * cross-driver base pace spread ``pace_sd``,
+  * steady-section idiosyncratic pace noise level ``ou_sd`` and autocorrelation time ``ou_tau``,
+  * per-braking-zone braking-point variability ``brake_shift_sd`` (with sampling quantisation removed).
+"""
 from __future__ import annotations
 
 import numpy as np
 from scipy.ndimage import gaussian_filter1d
 
 
-def calibrate_from_grid(G: dict, free_air_s: float = 2.0) -> dict:
-    L = G["ref"]["L"]
-    S, v, brk = G["S"], G["v"], G["brk"]
-    ok = G["valid"] & ~G["in_pit"] & (G["status"] == "1")[None, :] & (G["lap"] >= 2)
-    # free air: car ahead (by progress) more than free_air_s ahead in time
-    Sx = np.where(ok, S, -np.inf)
-    order = np.argsort(-Sx, axis=0)
-    gap_ahead = np.full(S.shape, np.inf)
-    T = S.shape[1]
-    for r in range(1, S.shape[0]):
-        a, b = order[r - 1], order[r]
-        g = Sx[a, np.arange(T)] - Sx[b, np.arange(T)]
-        gap_ahead[b, np.arange(T)] = g
-    free = ok & (gap_ahead / np.maximum(v, 1.0) > free_air_s)
-    pos = np.round(S % L).astype(int) % int(np.ceil(L))
-    nb = int(np.ceil(L))
-    sums = np.bincount(pos[free], weights=v[free], minlength=nb)
-    cnts = np.bincount(pos[free], minlength=nb)
-    v_env = np.where(cnts > 0, sums / np.maximum(cnts, 1), np.nan)
-    idx = np.arange(nb)
+def calibrate_from_grid(grid: dict, free_air_s: float = 2.0) -> dict:
+    """Extract simulator dynamics parameters from a training-split race grid."""
+    lap_len = grid["ref"]["L"]
+    pos, speed, brk = grid["S"], grid["v"], grid["brk"]
+    eligible = grid["valid"] & ~grid["in_pit"] & (grid["status"] == "1")[None, :] & (grid["lap"] >= 2)
+
+    # 1) Identify free-air samples where the car immediately ahead is > free_air_s away.
+    s_masked = np.where(eligible, pos, -np.inf)
+    order = np.argsort(-s_masked, axis=0)
+    gap_ahead = np.full(pos.shape, np.inf)
+    n_steps = pos.shape[1]
+    step_idx = np.arange(n_steps)
+
+    for rank_i in range(1, pos.shape[0]):
+        car_ahead, car_behind = order[rank_i - 1], order[rank_i]
+        gap_ahead[car_behind, step_idx] = s_masked[car_ahead, step_idx] - s_masked[car_behind, step_idx]
+
+    free_air = eligible & (gap_ahead / np.maximum(speed, 1.0) > free_air_s)
+
+    # 2) Build wrapped 1 m free-air speed envelope v_env(s).
+    n_bins = int(np.ceil(lap_len))
+    bin_idx = np.round(pos % lap_len).astype(int) % n_bins
+    speed_sums = np.bincount(bin_idx[free_air], weights=speed[free_air], minlength=n_bins)
+    counts = np.bincount(bin_idx[free_air], minlength=n_bins)
+
+    v_env = np.where(counts > 0, speed_sums / np.maximum(counts, 1), np.nan)
+    grid_m = np.arange(n_bins)
     good = np.isfinite(v_env)
-    v_env = np.interp(idx, idx[good], v_env[good], period=nb)
-    v_env = gaussian_filter1d(v_env, 6, mode="wrap")
-    # pace ratio per driver-lap (free air), spread across drivers and within-driver noise
-    ratio = np.where(free, v / np.maximum(v_env[pos], 1.0), np.nan)
-    drv_pace = np.nanmedian(ratio, axis=1)
-    pace_sd = float(np.nanstd(drv_pace))
-    resid = ratio - drv_pace[:, None]
-    # pace noise only on steady sections (|dv_env/ds| small): braking zones mix in positional
-    # misalignment (a few metres of offset where speed changes fast inflates the ratio)
-    steady = np.abs(np.gradient(v_env)) < 0.01
-    resid_steady = np.where(steady[pos], resid, np.nan)
+    v_env = np.interp(grid_m, grid_m[good], v_env[good], period=n_bins)
+    v_env = gaussian_filter1d(v_env, sigma=6, mode="wrap")
+
+    # 3) Decompose free-air pace ratios into driver pace spread + steady-section OU noise.
+    pace_ratio = np.where(free_air, speed / np.maximum(v_env[bin_idx], 1.0), np.nan)
+    driver_pace = np.nanmedian(pace_ratio, axis=1)
+    pace_sd = float(np.nanstd(driver_pace))
+
+    resid = pace_ratio - driver_pace[:, None]
+    # Measure pace noise only on steady sections so slight position offsets in braking zones don't inflate it.
+    steady_section = np.abs(np.gradient(v_env)) < 0.01
+    resid_steady = np.where(steady_section[bin_idx], resid, np.nan)
     ou_sd_all = float(np.nanstd(resid))
     ou_sd = float(np.nanstd(resid_steady))
-    resid = resid_steady
-    # correlation time of the residual (lag at which autocorrelation drops below 1/e)
-    dt = G["t"][1] - G["t"][0]
-    ac = []
+
+    # Estimate autocorrelation time tau where autocorrelation drops below 1/e.
+    dt = grid["t"][1] - grid["t"][0]
+    autocorr = []
     for lag in range(1, 60):
-        a, b = resid[:, :-lag], resid[:, lag:]
-        m = np.isfinite(a) & np.isfinite(b)
-        ac.append(np.corrcoef(a[m], b[m])[0, 1] if m.sum() > 100 else np.nan)
-    ac = np.array(ac)
-    below = np.flatnonzero(ac < np.exp(-1))
-    ou_tau = float((below[0] + 1) * dt) if len(below) else float(60 * dt)
-    # braking-point variability: first brake onset position per (driver, lap, zone)
-    zones = np.flatnonzero(np.diff((np.gradient(v_env) < -0.05).astype(int)) == 1)
-    onsets = {z: [] for z in zones}
-    for i in range(S.shape[0]):
-        on = np.flatnonzero(np.diff(brk[i].astype(int)) == 1) + 1
-        on = on[free[i, on]]
-        p = pos[i, on]
-        for z in zones:
-            d = ((p - z + nb / 2) % nb) - nb / 2
-            sel = np.abs(d) < 60
-            onsets[z].extend(d[sel].tolist())
-    sds = [np.std(x) for x in onsets.values() if len(x) > 30]
-    # remove binary-brake sampling quantisation (uniform over one 0.24 s sample at ~80 m/s)
-    q = (np.nanmedian(v[free]) * 0.24) ** 2 / 12
-    sds = [float(np.sqrt(max(sd ** 2 - q, 1.0))) for sd in sds]
-    return {"v_env": v_env, "L": float(L), "pace_sd": pace_sd, "ou_sd": ou_sd, "ou_tau": ou_tau,
-            "brake_shift_sd": float(np.median(sds)) if sds else 4.0, "n_brake_zones": int(len(zones)),
-            "free_air_frac": float(free.sum() / max(ok.sum(), 1)), "ou_sd_all_sections": ou_sd_all}
+        a, b = resid_steady[:, :-lag], resid_steady[:, lag:]
+        valid_pair = np.isfinite(a) & np.isfinite(b)
+        corr = np.corrcoef(a[valid_pair], b[valid_pair])[0, 1] if valid_pair.sum() > 100 else np.nan
+        autocorr.append(corr)
+
+    below_inv_e = np.flatnonzero(np.array(autocorr) < np.exp(-1.0))
+    ou_tau = float((below_inv_e[0] + 1) * dt) if len(below_inv_e) else float(60 * dt)
+
+    # 4) Estimate braking-point variability around each braking zone onset.
+    brake_zones = np.flatnonzero(np.diff((np.gradient(v_env) < -0.05).astype(int)) == 1)
+    onsets_by_zone: dict[int, list[float]] = {int(z): [] for z in brake_zones}
+
+    for drv_i in range(pos.shape[0]):
+        brake_on = np.flatnonzero(np.diff(brk[drv_i].astype(int)) == 1) + 1
+        brake_on = brake_on[free_air[drv_i, brake_on]]
+        onset_pos = bin_idx[drv_i, brake_on]
+        for z in brake_zones:
+            circ_delta = ((onset_pos - z + n_bins / 2.0) % n_bins) - n_bins / 2.0
+            onsets_by_zone[int(z)].extend(circ_delta[np.abs(circ_delta) < 60.0].tolist())
+
+    zone_sds = [np.std(vals) for vals in onsets_by_zone.values() if len(vals) > 30]
+    # Subtract uniform quantisation variance from 0.24 s binary brake telemetry sampling.
+    quant_var = (np.nanmedian(speed[free_air]) * 0.24) ** 2 / 12.0
+    debiased_sds = [float(np.sqrt(max(sd**2 - quant_var, 1.0))) for sd in zone_sds]
+
+    return {
+        "v_env": v_env,
+        "L": float(lap_len),
+        "pace_sd": pace_sd,
+        "ou_sd": ou_sd,
+        "ou_tau": ou_tau,
+        "brake_shift_sd": float(np.median(debiased_sds)) if debiased_sds else 4.0,
+        "n_brake_zones": int(len(brake_zones)),
+        "free_air_frac": float(free_air.sum() / max(eligible.sum(), 1)),
+        "ou_sd_all_sections": ou_sd_all,
+    }

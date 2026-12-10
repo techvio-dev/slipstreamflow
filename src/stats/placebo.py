@@ -1,9 +1,19 @@
-"""Matched-opponent placebo: donor matching, splicing (raw / endpoint-blended), C2ST.
+"""Matched-opponent placebo (conditional permutation), relative splicing, and C2ST.
 
-Ego/rival convention for the primary contrast (follower history -> leader future):
-ego = leader (car index 0 in `pre`), rival = follower (car index 1).  `role="leader"` swaps.
+Implements the refit-placebo control (Report Section 3; Berrett et al. 2020 CPT):
+  * For each target encounter window, find ``M`` donor encounters on the same
+    circuit from a *different* battle whose rival driver is not the target's ego,
+    matched in standardised tolerance units on the full conditioning set
+    ``Z = (corner phase, initial gap, closing speed, lap, ego 4 s speed history)``.
+  * Transplant the donor rival's history **relative** to its own ego
+    ``(gap, relative speed, throttle, brake, gear, DRS)`` so kinematic
+    consistency is preserved by construction.
+  * Verify indistinguishability via a battle-grouped Classifier Two-Sample Test
+    (C2ST: logistic regression, MLP, gradient-boosted trees).
 """
 from __future__ import annotations
+
+import os
 
 import numpy as np
 import pandas as pd
@@ -11,221 +21,245 @@ from scipy.spatial import cKDTree
 
 from src.config import DT
 
-TOL = {"phase_m": 40.0, "ds0_m": 6.0, "closing_ms": 1.5, "v_ms": 4.0, "lap": 10.0}
+
+# Standardised matching tolerances across the conditioning variables.
+TOL = {
+    "phase_m": 40.0,
+    "ds0_m": 6.0,
+    "closing_ms": 1.5,
+    "v_ms": 4.0,
+    "lap": 10.0,
+}
+
+# 11-channel ego + rival-relative representation (gap = S_rival - S_ego).
+REPR_CH = (
+    "e_v", "e_thr", "e_brk", "e_gear", "e_drs",
+    "gap", "v_rel", "r_thr", "r_brk", "r_gear", "r_drs",
+)
 
 
-def _circuit(race_id: str) -> str:
+def _circuit_name(race_id: str) -> str:
     return race_id.split("_", 1)[1]
 
 
-def match_substitutes(meta: pd.DataFrame, pre: np.ndarray, L_by_race: dict, M: int = 20,
-                      rival: int = 1, same_race_first: bool = True) -> tuple[np.ndarray, np.ndarray]:
-    """Donor window indices (N, M) and standardized match distance (N, M).
+def _smoothstep(n_steps: int) -> np.ndarray:
+    """Cubic C1 smoothstep ramp from 0 to 1 over ``n_steps`` points."""
+    x = np.linspace(0.0, 1.0, n_steps)
+    return x * x * (3.0 - 2.0 * x)
 
-    Donors must come from another battle, have a different rival driver than the target's ego,
-    and share circuit; distance in tolerance units over corner phase, initial gap, closing speed,
-    ego speed and lap.  Same race is preferred via a race-mismatch penalty of 1 tolerance unit.
+
+# ---------------------------------------------------------------------------
+# Conditional-permutation donor matching & relative splicing (v2)
+# ---------------------------------------------------------------------------
+
+def pair_repr(pre: np.ndarray, rival: int = 1) -> np.ndarray:
+    """Convert raw ``(N, 2, P, 6)`` prefixes to ``(N, P, 11)`` ego + rival-relative channels."""
+    ego = pre[:, 1 - rival]
+    riv = pre[:, rival]
+    return np.stack(
+        [
+            ego[..., 1], ego[..., 2], ego[..., 3], ego[..., 4], ego[..., 5],
+            riv[..., 0] - ego[..., 0],
+            riv[..., 1] - ego[..., 1],
+            riv[..., 2], riv[..., 3], riv[..., 4], riv[..., 5],
+        ],
+        axis=-1,
+    ).astype(np.float32)
+
+
+def match_substitutes_v2(
+    meta: pd.DataFrame,
+    pre: np.ndarray,
+    L_by_race: dict[str, float],
+    M: int = 20,
+    rival: int = 1,
+    v_tol: float = 3.0,
+    disjoint_drivers: bool = False,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Find ``M`` nearest matched donor window indices ``(N, M)`` and distances ``(N, M)``.
+
+    Donors share the same circuit (embedded circularly on ``(cos, sin)`` to handle
+    lap wraparound cleanly), must come from a different battle, and prefer the
+    same race via a 1.0 tolerance-unit penalty for cross-year matches.
     """
     ego = 1 - rival
-    phase_m = (meta["s_phase"].to_numpy() * meta["race_id"].map(L_by_race).to_numpy())
-    feats = np.c_[phase_m / TOL["phase_m"], meta["ds0"].to_numpy() / TOL["ds0_m"],
-                  meta["closing0"].to_numpy() / TOL["closing_ms"],
-                  pre[:, ego, -1, 1] / TOL["v_ms"], meta["lap"].to_numpy() / TOL["lap"]]
-    idx = np.full((len(meta), M), -1)
-    dist = np.full((len(meta), M), np.inf)
-    circ = meta["race_id"].map(_circuit).to_numpy()
-    race = meta["race_id"].to_numpy()
-    battle = meta["battle_id"].to_numpy()
-    ego_id = np.where(ego == 0, meta["leader_id"], meta["follower_id"])
-    riv_id = np.where(rival == 0, meta["leader_id"], meta["follower_id"])
-    for c in np.unique(circ):
-        ii = np.flatnonzero(circ == c)
-        F = feats[ii].copy()
-        Lc = L_by_race[race[ii[0]]] / TOL["phase_m"]
-        tree = cKDTree(np.c_[np.cos(2 * np.pi * F[:, 0] / Lc) * Lc / (2 * np.pi),
-                             np.sin(2 * np.pi * F[:, 0] / Lc) * Lc / (2 * np.pi), F[:, 1:]])
-        q = tree.query(np.c_[np.cos(2 * np.pi * F[:, 0] / Lc) * Lc / (2 * np.pi),
-                             np.sin(2 * np.pi * F[:, 0] / Lc) * Lc / (2 * np.pi), F[:, 1:]], k=min(len(ii), 6 * M + 50))
-        for a in range(len(ii)):
-            tgt = ii[a]
-            cand = ii[q[1][a]]
-            d = q[0][a].copy()
-            ok = (battle[cand] != battle[tgt]) & (riv_id[cand] != ego_id[tgt]) & (cand != tgt)
-            if same_race_first:
-                d = d + (race[cand] != race[tgt]) * 1.0
-            cand, d = cand[ok], d[ok]
-            o = np.argsort(d)[:M]
-            idx[tgt, :len(o)] = cand[o]
-            dist[tgt, :len(o)] = d[o]
-    return idx, dist
+    lap_lengths = meta["race_id"].map(L_by_race).to_numpy()
+    phase_m = meta["s_phase"].to_numpy() * lap_lengths
+
+    # Full ego speed prefix weighted so all P steps contribute like ~4 scalar dimensions.
+    ego_v_hist = pre[:, ego, :, 1] / v_tol
+    gap_sign = 1.0 if rival == 0 else -1.0
+
+    cond_features = np.c_[
+        gap_sign * meta["ds0"].to_numpy() / TOL["ds0_m"],
+        meta["closing0"].to_numpy() / TOL["closing_ms"],
+        meta["lap"].to_numpy() / TOL["lap"],
+        ego_v_hist / np.sqrt(ego_v_hist.shape[1] / 4.0),
+    ]
+
+    donor_idx = np.full((len(meta), M), -1, dtype=int)
+    donor_dist = np.full((len(meta), M), np.inf)
+
+    circuits = meta["race_id"].map(_circuit_name).to_numpy()
+    races = meta["race_id"].to_numpy()
+    battles = meta["battle_id"].to_numpy()
+    ego_ids = (meta["leader_id"] if ego == 0 else meta["follower_id"]).to_numpy()
+    riv_ids = (meta["leader_id"] if rival == 0 else meta["follower_id"]).to_numpy()
+
+    for circuit in np.unique(circuits):
+        rows = np.flatnonzero(circuits == circuit)
+        if len(rows) < 2:
+            continue
+
+        # Map circular track phase onto a circle of matching arc-length scale.
+        circ_scale = L_by_race[races[rows[0]]] / TOL["phase_m"]
+        phase_units = phase_m[rows] / TOL["phase_m"]
+        angle = 2.0 * np.pi * phase_units / circ_scale
+        radius = circ_scale / (2.0 * np.pi)
+
+        kd_features = np.c_[np.cos(angle) * radius, np.sin(angle) * radius, cond_features[rows]]
+        tree = cKDTree(kd_features)
+        k_query = min(len(rows), 6 * M + 50)
+        dists, nbrs = tree.query(kd_features, k=k_query)
+
+        for local_i in range(len(rows)):
+            target_row = rows[local_i]
+            cand_rows = rows[nbrs[local_i]]
+            cand_dists = dists[local_i] + (races[cand_rows] != races[target_row]) * 1.0
+
+            eligible = (
+                (battles[cand_rows] != battles[target_row])
+                & (riv_ids[cand_rows] != ego_ids[target_row])
+                & (cand_rows != target_row)
+            )
+            if disjoint_drivers:
+                eligible &= (
+                    (ego_ids[cand_rows] != ego_ids[target_row])
+                    & (ego_ids[cand_rows] != riv_ids[target_row])
+                    & (riv_ids[cand_rows] != riv_ids[target_row])
+                )
+
+            cand_rows = cand_rows[eligible]
+            cand_dists = cand_dists[eligible]
+            top_m = np.argsort(cand_dists)[:M]
+            donor_idx[target_row, : len(top_m)] = cand_rows[top_m]
+            donor_dist[target_row, : len(top_m)] = cand_dists[top_m]
+
+    return donor_idx, donor_dist
 
 
-def _smoothstep(n: int) -> np.ndarray:
-    x = np.linspace(0, 1, n)
-    return x * x * (3 - 2 * x)
+def splice_v2(target_repr: np.ndarray, donor_repr: np.ndarray, mode: str = "raw") -> np.ndarray:
+    """Transplant donor rival-relative channels ``(..., 5:)`` into ``target_repr``.
 
-
-def splice(pre_t: np.ndarray, pre_d: np.ndarray, rival: int = 1, mode: str = "raw") -> np.ndarray:
-    """Replace the rival's prefix in target windows by the donor's rival prefix.
-
-    pre_t, pre_d: (N, 2, P, C) target / donor prefixes (channel 0 = s_rel, 1 = v).
-    raw  : donor's own progress increments re-anchored so the target's gap at t0 is preserved.
-    blend: additionally warp donor speed by a smoothstep so v_rival(t0) equals the target's,
-           and rebuild progress by backward trapezoid integration -> gap AND closing speed at t0
-           preserved, kinematics consistent (dS/dt == v).
+    * ``"raw"``  : copies donor rival-relative trace directly.
+    * ``"blend"``: smoothly warps relative speed to match target's closing speed at t0
+                   and integrates backward so ``d(gap)/dt == v_rel`` holds exactly.
     """
-    out = pre_t.copy()
-    sub = pre_d[:, rival].copy()
-    s_end_t = pre_t[:, rival, -1, 0]
-    if mode == "raw":
-        sub[:, :, 0] = sub[:, :, 0] - sub[:, -1:, 0] + s_end_t[:, None]
-    elif mode == "blend":
-        w = _smoothstep(sub.shape[1])[None, :]
-        v = sub[:, :, 1] + w * (pre_t[:, rival, -1, 1] - sub[:, -1, 1])[:, None]
-        v = np.maximum(v, 0.0)
-        sub[:, :, 1] = v
-        inc = 0.5 * (v[:, 1:] + v[:, :-1]) * DT
-        back = np.concatenate([np.cumsum(inc[:, ::-1], 1)[:, ::-1], np.zeros((len(v), 1))], 1)
-        sub[:, :, 0] = s_end_t[:, None] - back
-    else:
-        raise ValueError(mode)
-    out[:, rival] = sub
-    return out
+    spliced = target_repr.copy()
+    spliced[..., 5:] = donor_repr[..., 5:]
+
+    if mode == "blend":
+        n_steps = target_repr.shape[1]
+        ramp = _smoothstep(n_steps)[None, :]
+        delta_gap0 = (target_repr[:, -1, 5] - donor_repr[:, -1, 5])[:, None]
+        delta_v0 = (target_repr[:, -1, 6] - donor_repr[:, -1, 6])[:, None]
+
+        # Integrate the smoothstep speed warp backward from t0 so gap(t0) is preserved.
+        trapezoids = 0.5 * (ramp[:, 1:] + ramp[:, :-1]) * DT * delta_v0
+        back_integral = np.concatenate(
+            [np.cumsum(trapezoids[:, ::-1], axis=1)[:, ::-1], np.zeros((len(target_repr), 1))],
+            axis=1,
+        )
+        spliced[..., 6] = donor_repr[..., 6] + ramp * delta_v0
+        spliced[..., 5] = donor_repr[..., 5] + delta_gap0 - back_integral
+    elif mode != "raw":
+        raise ValueError(f"Unknown splice mode {mode!r}; expected 'raw' or 'blend'")
+
+    return spliced
 
 
-def c2st_features(pre: np.ndarray) -> np.ndarray:
-    """Flattened prefix + kinematic-consistency features that a splice would perturb."""
-    lead, fol = pre[:, 0], pre[:, 1]
-    gap = lead[:, :, 0] - fol[:, :, 0]
-    clos = fol[:, :, 1] - lead[:, :, 1]
-    cons = []
-    for car in (lead, fol):
-        ds = np.diff(car[:, :, 0], axis=1) / DT
-        vm = 0.5 * (car[:, 1:, 1] + car[:, :-1, 1])
-        cons.append(ds - vm)
-    dgap = np.diff(gap, axis=1)
-    return np.concatenate([pre.reshape(len(pre), -1), gap, clos, cons[0], cons[1], dgap,
-                           np.c_[gap.min(1), gap.max(1), np.abs(dgap).max(1)]], 1).astype(np.float32)
+# ---------------------------------------------------------------------------
+# Classifier Two-Sample Test (C2ST) & swap magnitude checks
+# ---------------------------------------------------------------------------
+
+def c2st_features_v2(repr_arr: np.ndarray) -> np.ndarray:
+    """Flattened 11-channel prefix plus kinematic gap/speed consistency residuals."""
+    gap = repr_arr[..., 5]
+    v_rel = repr_arr[..., 6]
+    kin_consistency = np.diff(gap, axis=1) / DT - 0.5 * (v_rel[:, 1:] + v_rel[:, :-1])
+    gap_summary = np.c_[gap.min(axis=1), gap.max(axis=1), np.abs(np.diff(gap, axis=1)).max(axis=1)]
+    return np.concatenate([repr_arr.reshape(len(repr_arr), -1), kin_consistency, gap_summary], axis=1).astype(
+        np.float32
+    )
 
 
-def c2st(X_real: np.ndarray, X_fake: np.ndarray, groups: np.ndarray, seed: int = 0,
-         models=("logreg", "mlp", "gbt"), n_splits: int = 5) -> dict:
-    """Classifier two-sample test, GroupKFold by battle (real/fake of a window share a group)."""
+def c2st(
+    X_real: np.ndarray,
+    X_fake: np.ndarray,
+    groups: np.ndarray,
+    seed: int = 0,
+    models=("logreg", "mlp", "gbt"),
+    n_splits: int = 5,
+) -> dict:
+    """Battle-grouped Classifier Two-Sample Test (AUC near 0.50 => indistinguishable)."""
     from sklearn.linear_model import LogisticRegression
     from sklearn.metrics import roc_auc_score
     from sklearn.model_selection import GroupKFold
     from sklearn.neural_network import MLPClassifier
     from sklearn.pipeline import make_pipeline
     from sklearn.preprocessing import StandardScaler
-    X = np.concatenate([X_real, X_fake], 0)
+
+    X = np.concatenate([X_real, X_fake], axis=0)
     y = np.r_[np.zeros(len(X_real)), np.ones(len(X_fake))]
-    g = np.r_[groups, groups]
-    res = {}
-    for name in models:
-        aucs = []
-        for tr, te in GroupKFold(n_splits).split(X, y, g):
-            if name == "logreg":
+    group_ids = np.r_[groups, groups]
+
+    results: dict = {}
+    for model_name in models:
+        fold_aucs = []
+        for tr_idx, te_idx in GroupKFold(n_splits).split(X, y, group_ids):
+            if model_name == "logreg":
                 clf = make_pipeline(StandardScaler(), LogisticRegression(C=1.0, max_iter=2000))
-            elif name == "mlp":
-                clf = make_pipeline(StandardScaler(), MLPClassifier((128, 64), early_stopping=True,
-                                                                     max_iter=200, random_state=seed))
+            elif model_name == "mlp":
+                clf = make_pipeline(
+                    StandardScaler(),
+                    MLPClassifier((128, 64), early_stopping=True, max_iter=200, random_state=seed),
+                )
             else:
                 import xgboost as xgb
-                clf = xgb.XGBClassifier(n_estimators=300, max_depth=4, learning_rate=0.08, subsample=0.8,
-                                        colsample_bytree=0.8, tree_method="hist", n_jobs=int(__import__("os").environ.get("F1_NJOBS", "32")), random_state=seed)
-            clf.fit(X[tr], y[tr])
-            aucs.append(roc_auc_score(y[te], clf.predict_proba(X[te])[:, 1]))
-        res[name] = {"auc_mean": float(np.mean(aucs)), "auc_sd": float(np.std(aucs)), "folds": [float(a) for a in aucs]}
-    res["max_auc"] = max(v["auc_mean"] for v in res.values() if isinstance(v, dict))
-    return res
+
+                clf = xgb.XGBClassifier(
+                    n_estimators=300,
+                    max_depth=4,
+                    learning_rate=0.08,
+                    subsample=0.8,
+                    colsample_bytree=0.8,
+                    tree_method="hist",
+                    n_jobs=int(os.environ.get("F1_NJOBS", "32")),
+                    random_state=seed,
+                )
+            clf.fit(X[tr_idx], y[tr_idx])
+            fold_aucs.append(float(roc_auc_score(y[te_idx], clf.predict_proba(X[te_idx])[:, 1])))
+
+        results[model_name] = {
+            "auc_mean": float(np.mean(fold_aucs)),
+            "auc_sd": float(np.std(fold_aucs)),
+            "folds": fold_aucs,
+        }
+
+    results["max_auc"] = max(v["auc_mean"] for v in results.values() if isinstance(v, dict))
+    return results
 
 
-# ============================================================================ v2
-# Conditional-permutation placebo (cf. Berrett et al. 2020, CPT): donors matched on the
-# conditioning set Z = (ego 4 s speed history, corner phase, initial gap, closing speed, lap);
-# the donor rival is transplanted RELATIVE to its own ego (gap, relative speed, its own
-# throttle/brake/gear/DRS), which keeps the pair kinematically consistent by construction.
-REPR_CH = ("e_v", "e_thr", "e_brk", "e_gear", "e_drs", "gap", "v_rel", "r_thr", "r_brk", "r_gear", "r_drs")
+def swap_magnitude(target_repr: np.ndarray, spliced_repr: np.ndarray, random_repr: np.ndarray) -> dict:
+    """Measure how much a placebo swap alters rival kinematics vs. a random donor."""
+    def rms(a: np.ndarray, b: np.ndarray, channel: int) -> np.ndarray:
+        return np.sqrt(np.mean((a[..., channel] - b[..., channel]) ** 2, axis=1))
 
-
-def pair_repr(pre: np.ndarray, rival: int = 1) -> np.ndarray:
-    """(N,2,P,6) -> (N,P,11): ego channels + rival-relative channels (gap = S_r - S_e)."""
-    e, r = pre[:, 1 - rival], pre[:, rival]
-    return np.stack([e[..., 1], e[..., 2], e[..., 3], e[..., 4], e[..., 5],
-                     r[..., 0] - e[..., 0], r[..., 1] - e[..., 1], r[..., 2], r[..., 3], r[..., 4], r[..., 5]],
-                    -1).astype(np.float32)
-
-
-def match_substitutes_v2(meta: pd.DataFrame, pre: np.ndarray, L_by_race: dict, M: int = 20,
-                         rival: int = 1, v_tol: float = 3.0,
-                         disjoint_drivers: bool = False) -> tuple[np.ndarray, np.ndarray]:
-    ego = 1 - rival
-    phase_m = meta["s_phase"].to_numpy() * meta["race_id"].map(L_by_race).to_numpy()
-    vhist = pre[:, ego, :, 1] / v_tol                       # full ego speed history
-    sgn = 1.0 if rival == 0 else -1.0                         # gap sign: rival - ego
-    Z0 = np.c_[sgn * meta["ds0"].to_numpy() / TOL["ds0_m"], meta["closing0"].to_numpy() / TOL["closing_ms"],
-               meta["lap"].to_numpy() / TOL["lap"], vhist / np.sqrt(vhist.shape[1] / 4.0)]
-    idx = np.full((len(meta), M), -1)
-    dist = np.full((len(meta), M), np.inf)
-    circ = meta["race_id"].map(_circuit).to_numpy()
-    race = meta["race_id"].to_numpy()
-    battle = meta["battle_id"].to_numpy()
-    ego_id = (meta["leader_id"] if ego == 0 else meta["follower_id"]).to_numpy()
-    riv_id = (meta["leader_id"] if rival == 0 else meta["follower_id"]).to_numpy()
-    for c in np.unique(circ):
-        ii = np.flatnonzero(circ == c)
-        if len(ii) < 2:
-            continue
-        Lc = L_by_race[race[ii[0]]] / TOL["phase_m"]
-        ph = phase_m[ii] / TOL["phase_m"]
-        F = np.c_[np.cos(2 * np.pi * ph / Lc) * Lc / (2 * np.pi), np.sin(2 * np.pi * ph / Lc) * Lc / (2 * np.pi), Z0[ii]]
-        tree = cKDTree(F)
-        dd, qq = tree.query(F, k=min(len(ii), 6 * M + 50))
-        for a in range(len(ii)):
-            tgt = ii[a]
-            cand = ii[qq[a]]
-            d = dd[a] + (race[cand] != race[tgt]) * 1.0
-            ok = (battle[cand] != battle[tgt]) & (riv_id[cand] != ego_id[tgt]) & (cand != tgt)
-            if disjoint_drivers:
-                ok &= ((ego_id[cand] != ego_id[tgt]) & (ego_id[cand] != riv_id[tgt])
-                       & (riv_id[cand] != riv_id[tgt]))
-            cand, d = cand[ok], d[ok]
-            o = np.argsort(d)[:M]
-            idx[tgt, :len(o)] = cand[o]
-            dist[tgt, :len(o)] = d[o]
-    return idx, dist
-
-
-def splice_v2(R_t: np.ndarray, R_d: np.ndarray, mode: str = "raw") -> np.ndarray:
-    """Transplant donor rival-relative channels into target pair representations."""
-    out = R_t.copy()
-    out[..., 5:] = R_d[..., 5:]
-    if mode == "blend":
-        P_ = R_t.shape[1]
-        w = _smoothstep(P_)[None, :]
-        dgap0 = (R_t[:, -1, 5] - R_d[:, -1, 5])[:, None]
-        dv0 = (R_t[:, -1, 6] - R_d[:, -1, 6])[:, None]
-        inc = 0.5 * (w[:, 1:] + w[:, :-1]) * DT * dv0
-        back = np.concatenate([np.cumsum(inc[:, ::-1], 1)[:, ::-1], np.zeros((len(R_t), 1))], 1)
-        out[..., 6] = R_d[..., 6] + w * dv0
-        out[..., 5] = R_d[..., 5] + dgap0 - back
-    elif mode != "raw":
-        raise ValueError(mode)
-    return out
-
-
-def c2st_features_v2(R: np.ndarray) -> np.ndarray:
-    gap, vrel = R[..., 5], R[..., 6]
-    cons = np.diff(gap, axis=1) / DT - 0.5 * (vrel[:, 1:] + vrel[:, :-1])
-    return np.concatenate([R.reshape(len(R), -1), cons, np.c_[gap.min(1), gap.max(1),
-                                                              np.abs(np.diff(gap, axis=1)).max(1)]], 1).astype(np.float32)
-
-
-def swap_magnitude(R_t: np.ndarray, R_s: np.ndarray, R_rand: np.ndarray) -> dict:
-    """How much the placebo changes the rival history, relative to a random donor."""
-    def rms(a, b, ch):
-        return np.sqrt(np.mean((a[..., ch] - b[..., ch]) ** 2, axis=1))
-    return {"gap_rms_placebo_m": float(np.median(rms(R_t, R_s, 5))), "gap_rms_random_m": float(np.median(rms(R_t, R_rand, 5))),
-            "vrel_rms_placebo": float(np.median(rms(R_t, R_s, 6))), "vrel_rms_random": float(np.median(rms(R_t, R_rand, 6))),
-            "rbrk_disagree_placebo": float(np.mean(R_t[..., 8] != R_s[..., 8])),
-            "rbrk_disagree_random": float(np.mean(R_t[..., 8] != R_rand[..., 8]))}
+    return {
+        "gap_rms_placebo_m": float(np.median(rms(target_repr, spliced_repr, 5))),
+        "gap_rms_random_m": float(np.median(rms(target_repr, random_repr, 5))),
+        "vrel_rms_placebo": float(np.median(rms(target_repr, spliced_repr, 6))),
+        "vrel_rms_random": float(np.median(rms(target_repr, random_repr, 6))),
+        "rbrk_disagree_placebo": float(np.mean(target_repr[..., 8] != spliced_repr[..., 8])),
+        "rbrk_disagree_random": float(np.mean(target_repr[..., 8] != random_repr[..., 8])),
+    }
