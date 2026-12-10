@@ -76,6 +76,12 @@ together. Our contributions are:
         (Sections~\ref{sec:val}--\ref{sec:test}).
 \end{itemize}
 
+\paragraph{Why it matters.} Multi-agent forecasters in driving and sports analytics often credit their
+gains to ``interaction''. We show that shared context alone can produce such gains, and give an audit to run
+first: non-interacting simulator replications and a pre-registered system comparison. For racing, calibrated
+8\,s forecasts of both cars cost 0.1--6\,ms per window. That is fast enough for a live ``ghost'' reference in
+battle debriefs, for broadcast overtake odds and for simulator opponents.
+
 \section{Data and measurement}\label{sec:data}
 
 \paragraph{Sources.} We use the public FastF1-format timing and telemetry archive mirrored by
@@ -435,11 +441,8 @@ runs, so its rival contrasts are not evidence of rival information; part of the 
 exploratory runs) used a second, ROCm, environment; and tyre, fuel and strategy effects are out of scope.
 An exploratory graph ablation on the same 2024 windows (three seeds, all 30 epochs;
 \href{https://github.com/techvio-dev/slipstreamflow/blob/main/PILOT_REPORT.md\#7m-exploratory-full-backbone-graph-ablation-2024-only-13}{\S7m})
-gave fair ES 0.2863 ego-only, 0.2880 one-way and 0.2946 reciprocal (descriptive only: selection
-and reporting share the validation data).
-DRS-disabled laps as a natural experiment and the
-third-node rival-plus-ghost extension remain future work.
-A supervision-matched design is the natural next step toward a paper.
+gave fair ES 0.2863 ego-only, 0.2880 one-way and 0.2946 reciprocal (descriptive only).
+Future work: DRS-disabled laps as a natural experiment, a rival-plus-ghost graph, and a supervision-matched design.
 
 \paragraph{Contributions.}
 \small
