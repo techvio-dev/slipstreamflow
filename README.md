@@ -6,9 +6,11 @@ position, initial gap, and closing speed already explain, and use a controlled r
 check whether standard tests can tell genuine interaction apart from shared track context.
 
 This is the AI2210 (*Deep Learning & Neural Networks*) project of team **Formula-minus-one**.
-The canonical report is in [`docs/report/report.tex`](docs/report/report.tex) (build with
-`make report`). The complete pre-registration audit trail, per-run receipts, and development logs
-are preserved read-only under the `archive/full-research` Git tag.
+The final 8-page report is in [`docs/report/SlipstreamFlow_report.pdf`](docs/report/SlipstreamFlow_report.pdf)
+([source](docs/report/report.tex), rebuild with `make report`), and the 15-slide presentation deck
+plus presenter runbook live in [`docs/presentation/`](docs/presentation/) (rebuild with `make slides`).
+The complete pre-registration audit trail, per-run receipts, and development logs are preserved
+read-only under the `archive/full-research` Git tag.
 
 ---
 
@@ -26,7 +28,7 @@ are preserved read-only under the `archive/full-research` Git tag.
   | ST-GNN-SSM (multiscale diagonal SSM + edge GAT) | 0.298 | 0.285 |
   | Kin-XGBoost (kinematic residual trees + block bootstrap) | 0.369 | 0.368 |
 
-- **Locked 2025 test (scored once, Report §7 & Table 3).** The pre-registered primary hypothesis
+- **Locked 2025 test (scored once, Report §7 & Table 4).** The pre-registered primary hypothesis
   holds: SlipstreamFlow follower → leader with the rival's actual history improves fair energy score
   by **+1.60%** over summary-only (0.2692 → 0.2649, race-cluster one-sided **p = 0.034**, 24 races;
   [`artifacts/test_eval/full/analysis_test_signed.json`](artifacts/test_eval/full/analysis_test_signed.json)).
@@ -46,7 +48,9 @@ Requires Python 3.11, [`uv`](https://docs.astral.sh/uv/) (optional), and `make`:
 make setup-hpc   # create .venv-hpc from requirements-hpc.lock (or install requirements.txt)
 make test        # run the core unit-test suite (CPU, ~15 s)
 make pilot-one   # fetch the 2023 Bahrain GP and build a single-race dataset (CPU)
-make report      # compile docs/report/report.tex into SlipstreamFlow_report.pdf
+make report      # compile docs/report/report.tex into SlipstreamFlow_report.pdf (8 pages)
+make slides      # compile docs/presentation/slides.tex into SlipstreamFlow_slides.pdf (15 slides)
+make playback    # launch the interactive 3D multi-model playback demo (incl. unseen Qatar 2026)
 ```
 
 With an existing Python 3.11 environment, pass `PYTHON=/path/to/python`:
@@ -142,7 +146,7 @@ python -m scripts.run_rl --stage run --seeds 5 --out artifacts/experiments/arena
 ```
 
 Committed final aggregate results live under `artifacts/`:
-- **2025 locked test (Report §7, Table 3):** [`artifacts/test_eval/full/analysis_test_signed.json`](artifacts/test_eval/full/analysis_test_signed.json)
+- **2025 locked test (Report §7, Table 4):** [`artifacts/test_eval/full/analysis_test_signed.json`](artifacts/test_eval/full/analysis_test_signed.json)
 - **2024 validation (Report Table 2 & §5–6):** [`artifacts/test_eval/full/val_summary.json`](artifacts/test_eval/full/val_summary.json), [`artifacts/experiments/freeze_validation_20261202/analysis.json`](artifacts/experiments/freeze_validation_20261202/analysis.json), [`artifacts/experiments/validation_calibration_2024.json`](artifacts/experiments/validation_calibration_2024.json)
 - **Simulator false alarms (Report Table 1, Fig. 2):** [`artifacts/experiments/arena_families_full_schedule.csv`](artifacts/experiments/arena_families_full_schedule.csv), [`artifacts/experiments/arena_families_regimeA.png`](artifacts/experiments/arena_families_regimeA.png)
 - **Accuracy vs. cost (Report Fig. 3):** [`artifacts/nfe_study/full/nfe_study.json`](artifacts/nfe_study/full/nfe_study.json), [`artifacts/nfe_study/full/nfe_pareto.png`](artifacts/nfe_study/full/nfe_pareto.png)
@@ -171,7 +175,9 @@ against what actually happened. Track-map clips:
 
 | File | Contents |
 |---|---|
-| [`docs/report/report.tex`](docs/report/report.tex) | Final AI2210 project report source (`make report`) |
+| [`docs/report/SlipstreamFlow_report.pdf`](docs/report/SlipstreamFlow_report.pdf) | Final 8-page AI2210 technical report PDF ([`report.tex`](docs/report/report.tex), rebuild with `make report`) |
+| [`docs/presentation/SlipstreamFlow_slides.pdf`](docs/presentation/SlipstreamFlow_slides.pdf) | 15-slide 16:9 presentation deck ([`slides.tex`](docs/presentation/slides.tex), rebuild with `make slides`) |
+| [`docs/presentation/PRESENTER_GUIDE.md`](docs/presentation/PRESENTER_GUIDE.md) | Timed speaker runbook, live demo checklist, Q&A answers, and oral-exam code map |
 | [`proposal.txt`](proposal.txt) | Original project proposal |
 | [`PREREGISTRATION.md`](PREREGISTRATION.md) | Signed analysis plan for the 2025 test |
 | [`PREREGISTRATION_2026.md`](PREREGISTRATION_2026.md) | Pre-registered plan for the 2026 transfer study |

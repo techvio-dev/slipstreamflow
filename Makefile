@@ -3,7 +3,7 @@ HPC_ENV ?= .venv-hpc
 ROCM_ENV ?= .venv-rocm
 PYTHON ?= $(HPC_ENV)/bin/python
 
-.PHONY: setup-hpc setup-rocm test pilot-one playback report
+.PHONY: setup-hpc setup-rocm test pilot-one playback report slides
 
 setup-hpc:
 	$(UV) venv --allow-existing --python 3.11 "$(HPC_ENV)"
@@ -26,3 +26,7 @@ playback:
 # Compile docs/report/report.tex into docs/report/SlipstreamFlow_report.pdf
 report:
 	python3 docs/report/build.py
+
+# Compile docs/presentation/slides.tex into docs/presentation/SlipstreamFlow_slides.pdf
+slides:
+	python3 docs/presentation/build.py

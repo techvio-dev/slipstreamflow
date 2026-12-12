@@ -1,0 +1,711 @@
+\documentclass[aspectratio=169,9pt]{beamer}
+
+% ---------------------------------------------------------------------------
+% Typography, packages, and restrained navy + F1 crimson visual theme
+% ---------------------------------------------------------------------------
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[scaled=0.95]{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage[skins]{tcolorbox}
+\usepackage{tikz}
+\usepackage{ragged2e}
+
+\definecolor{navy}{HTML}{16324F}
+\definecolor{navydark}{HTML}{0E2238}
+\definecolor{crimson}{HTML}{B91C1C}
+\definecolor{slate}{HTML}{475569}
+\definecolor{muted}{HTML}{64748B}
+\definecolor{tint}{HTML}{F1F5F9}
+\definecolor{tintred}{HTML}{FEF2F2}
+\definecolor{tintgreen}{HTML}{F0FDF4}
+\definecolor{forest}{HTML}{166534}
+\definecolor{rulecol}{HTML}{CBD5E1}
+
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=7mm, text margin right=7mm}
+\setlength{\leftmargini}{1.05em}
+
+\setbeamercolor{normal text}{fg=navydark,bg=white}
+\setbeamercolor{frametitle}{fg=navy,bg=white}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{itemize item}{fg=crimson}
+\setbeamercolor{itemize subitem}{fg=navy}
+
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamerfont{framesubtitle}{size=\footnotesize,series=\normalfont}
+
+% Compact single-line frametitle bar with subtle crimson + slate underline
+\setbeamertemplate{frametitle}{%
+  \vspace{2mm}%
+  \begin{minipage}{\textwidth}\raggedright
+    {\usebeamerfont{frametitle}\color{navy}\insertframetitle\par}%
+    \ifx\insertframesubtitle\@empty\else
+      \vspace{0.5pt}{\usebeamerfont{framesubtitle}\color{muted}\insertframesubtitle\par}%
+    \fi
+    \vspace{1.5pt}%
+    {\color{crimson}\rule{16mm}{1.3pt}}{\color{rulecol}\rule{\dimexpr\textwidth-16mm\relax}{0.5pt}}%
+  \end{minipage}%
+  \vspace{-1.5mm}%
+}
+
+% Minimal footer with slide number
+\setbeamertemplate{footline}{%
+  \leavevmode%
+  \hbox{%
+    \begin{beamercolorbox}[wd=\paperwidth,ht=4.5mm,dp=1.8mm,leftskip=7mm,rightskip=7mm]{footline}%
+      {\scriptsize\color{muted}\textit{SlipstreamFlow} \;\textbar\; AI2210 Team \textit{Formula-minus-one}}%
+      \hfill%
+      {\scriptsize\bfseries\color{navy}\insertframenumber\,/\,\inserttotalframenumber}%
+    \end{beamercolorbox}%
+  }%
+}
+
+% Reusable compact card styles with ragged-right text (zero awkward hyphenation)
+\tcbset{
+  basecard/.style={
+    enhanced, arc=2pt, boxrule=0.45pt,
+    left=6pt, right=6pt, top=4.5pt, bottom=4.5pt,
+    before skip=0pt, after skip=0pt,
+    before upper={\RaggedRight}
+  },
+  card/.style={
+    basecard, colback=tint, colframe=rulecol,
+    borderline north={1.8pt}{0pt}{navy}
+  },
+  crimsoncard/.style={
+    basecard, colback=tintred, colframe=crimson!35,
+    borderline north={1.8pt}{0pt}{crimson}
+  },
+  greencard/.style={
+    basecard, colback=tintgreen, colframe=forest!35,
+    borderline north={1.8pt}{0pt}{forest}
+  },
+  kpi/.style={
+    basecard, colback=navy, colframe=navy, colupper=white,
+    left=7pt, right=7pt, top=5.5pt, bottom=5.5pt
+  },
+  strip/.style={
+    basecard, colback=tint, colframe=rulecol,
+    borderline west={2.4pt}{0pt}{crimson},
+    left=7pt, right=7pt, top=4pt, bottom=4pt
+  }
+}
+
+\begin{document}
+
+% ===========================================================================
+% SLIDE 1: Title Slide (Dark Navy Hero)
+% ===========================================================================
+{
+\setbeamercolor{background canvas}{bg=navydark}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[crimson] (current page.north west) rectangle ([yshift=-2.4mm]current page.north east);
+    \fill[navy] ([yshift=-2.4mm]current page.north west) rectangle ([yshift=-3.3mm]current page.north east);
+    \fill[crimson] ([yshift=7mm]current page.south west) rectangle ([yshift=7.8mm]current page.south east);
+  \end{tikzpicture}
+
+  \vspace{13mm}
+  {\scriptsize\bfseries\color{crimson!75!white}AI2210 \;|\; DEEP LEARNING \& NEURAL NETWORKS \;|\; FINAL PRESENTATION}\\[8pt]
+  {\fontsize{28}{31}\selectfont\bfseries\color{white}\textit{SlipstreamFlow}:}\\[4pt]
+  {\fontsize{21}{25}\selectfont\bfseries\color{white}Do Formula~1 Rivals Predict Each Other?}\\[7pt]
+  {\normalsize\color{rulecol}Probabilistic Forecasting of Racing Duels with Controlled Multi-Agent Validation}
+
+  \vspace{14mm}
+  {\small\bfseries\color{white}Abdelmonaim Bounite \;\textperiodcentered\; Leonard Jiang Mingming \;\textperiodcentered\; Mohamed Hamdan Abdelhalim Farag Farrag}\\[4pt]
+  {\footnotesize\color{rulecol}Team \textit{Formula-minus-one} \;\textbar\; December 2026 \;\textbar\; \texttt{github.com/techvio-dev/slipstreamflow}}
+\end{frame}
+}
+
+% ===========================================================================
+% SLIDE 2: Impact First ("So What?")
+% ===========================================================================
+\begin{frame}{Why It Matters: Warning, Confirmed Signal, Live Utility}
+  {Opening with the bottom line before the methodology}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[crimsoncard,height=47mm]
+        {\scriptsize\bfseries\color{crimson}1. METHODOLOGICAL WARNING}\\[3pt]
+        {\Large\bfseries\color{navydark}Up to 100\%}\\[-1pt]
+        {\scriptsize\color{slate}false alarms under zero interaction}\\[6pt]
+        \footnotesize
+        Shared corners and pace selection make non-interacting cars look predictive.\\[5pt]
+        We deliver a \textbf{reusable null-arena audit} + pre-registered system contrast any multi-agent study should run first.
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[greencard,height=47mm]
+        {\scriptsize\bfseries\color{forest}2. PRE-REGISTERED PROOF}\\[3pt]
+        {\Large\bfseries\color{navydark}+1.60\% {\footnotesize($p=0.034$)}}\\[-1pt]
+        {\scriptsize\color{slate}on locked 2025 season (24 races)}\\[6pt]
+        \footnotesize
+        Scored \textbf{once} under frozen weights, hashes, and calibration.\\[5pt]
+        Holds across the 2026 regulation change (\textbf{+9.1\%, $p=0.002$}) with zero refitting.
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[card,height=47mm]
+        {\scriptsize\bfseries\color{navy}3. LIVE DEPLOYABILITY}\\[3pt]
+        {\Large\bfseries\color{navydark}0.1--6\,ms}\\[-1pt]
+        {\scriptsize\color{slate}per calibrated 8\,s dual-car window}\\[6pt]
+        \footnotesize
+        Fast enough on a single GPU for:
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item live ``ghost'' battle debriefs
+          \item calibrated broadcast overtake odds
+          \item simulator AI opponents (offline RL)
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{3.5mm}
+  \begin{tcolorbox}[strip]
+    \footnotesize\textbf{\color{navy}Disciplined claim:}
+    We confirm a rival-aware forecaster beats a summary-only system out of sample; we do \emph{not} overclaim causal driver interaction where shared track context cannot be fully excluded.
+  \end{tcolorbox}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 3: The Question & Confounding Trap
+% ===========================================================================
+\begin{frame}{The Question Is Harder Than It Looks}
+  {Forecasting the next 8 seconds of a close duel from 4 seconds of public telemetry}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[card,height=58mm]
+        {\scriptsize\bfseries\color{navy}TASK SETUP (4\,s PREFIX $\to$ 8\,s FUTURE)}\\[5pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item \textbf{Inputs:} 15 causal steps (3.75\,Hz) of progress, speed, throttle, brake, gear, DRS, upcoming qualifying profile \& curvature.
+          \item \textbf{Outputs:} $K=20$ stochastic 30-step progress trajectories + 4-class duel outcome odds.
+          \item \textbf{Directions:}
+            \textbf{F$\to$L} (follower history $\to$ leader future, primary) and \textbf{L$\to$F}.
+          \item \textbf{Contrast:} \emph{Actual} (sees rival's 4\,s history) vs.\ \emph{Summary} (ego + initial gap \& closing speed).
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{tcolorbox}[crimsoncard]
+        {\scriptsize\bfseries\color{crimson}WHY NAIVE ``RIVAL HELPS'' CLAIMS MISLEAD}\\[4pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item \textbf{Shared context:} Both cars hit the same corners, grip drops, wind, and flags---so Car~B predicts Car~A even with zero reaction.
+          \item \textbf{Selection bias:} Cars stay within 1\,s precisely because they run at similar pace.
+          \item \textbf{Supervision gap:} Neural actual models predict both cars jointly; summary predicts ego only.
+        \end{itemize}
+      \end{tcolorbox}
+      \vspace{3mm}
+      \begin{tcolorbox}[strip]
+        \footnotesize\textbf{\color{navy}Pre-registered design:}
+        Confirm the \textbf{system contrast} on locked 2025; probe attribution via \emph{null simulator}, \emph{10 matched-donor refits}, and a \emph{ghost car} (4--15\,s ahead).
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 4: Data Pipeline & Step-0 Measurement Audit
+% ===========================================================================
+\begin{frame}{Data Pipeline \& Step-0 Measurement Audit}
+  {2.8M close-encounter windows across 171 races (2018--2025) with verified causality}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.38\textwidth}
+      \begin{tcolorbox}[card]
+        {\scriptsize\bfseries\color{navy}CHRONOLOGICAL SPLITS (ZERO OVERLAP)}\\[3pt]
+        \scriptsize
+        \begin{tabular}{@{}lr@{}}
+          \textbf{Train (2018--23)} & 1.84M windows \\
+          \textbf{Validation (2024)} & 448k windows \\
+          \textbf{Locked Test (2025)} & 461k windows \\
+          \textbf{Circuit holdout} & 6 Spanish GPs \\
+          \textbf{Transfer (2026)} & 20 races (83k) \\
+        \end{tabular}
+      \end{tcolorbox}
+      \vspace{2.5mm}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{2.5pt}
+        \item \textbf{Gap precision:} \textbf{0.036\,s} ($\approx 2.7$\,m) MAD-$\sigma$ vs.\ official timing loops (0.037\,s causal).
+        \item \textbf{Overtake clarity:} 85\% of 289 passes show one clean sign flip.
+        \item \textbf{Lateral check:} 2.7\,cm median lateral separation $\Rightarrow$ longitudinal model justified.
+        \item \textbf{Leakage check:} truncating at $t_0$ reproduces prefix to $1.5\times10^{-5}$\,m.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.60\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{../report/fig/pilot_gap_audit.png}\\[4pt]
+      {\scriptsize\color{slate}\textbf{Figure 1:} Inter-car gap error vs.\ independent F1 timing loops across 10 audited races (left: seconds; right: metres). Fusing position projection with integrated speed cuts error almost in half (0.064\,s $\to$ 0.036\,s).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 5: Why Naive Tests Fail — Controlled Arena
+% ===========================================================================
+\begin{frame}{Controlled Arena: Catching False Alarms Before Real Data}
+  {Three-regime Bahrain simulator (Regime A: zero interaction, B: coupled, C: hidden confounder)}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \footnotesize
+      Under \textbf{Regime~A (zero interaction)}, any significant gain from rival history is a \textbf{false alarm by construction}.\\[5pt]
+      \scriptsize
+      \begin{tabular}{@{}lcc@{}}
+        \toprule
+        \bfseries Family & \bfseries False alarms ($p<0.05$) & \bfseries Mean gain \\
+        \midrule
+        Kin-XGBoost    & \textbf{\color{forest}0/20}  & $-0.40\%$ \\
+        \rowcolor{tintred}
+        ST-GNN-SSM     & \textbf{\color{crimson}16/20} & $+0.94\%$ \\
+        SlipstreamFlow & \textbf{\color{forest}0/20}  & $-3.95\%$ \\
+        \bottomrule
+      \end{tabular}
+      \vspace{5pt}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{2.5pt}
+        \item Misspecified linear models fail \textbf{50--100\%}; naive spliced placebos fail \textbf{100\%}.
+        \item ST-GNN-SSM's 16/20 rate disqualifies its rival contrasts as interaction proof.
+        \item Budget matters: Flow had 13/20 false alarms at 4 epochs, dropping to \textbf{0/20} at full schedule.
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{../report/fig/arena_families_regimeA.png}\\[4pt]
+      {\scriptsize\color{slate}\textbf{Figure 2:} Regime~A (true gain $= 0$) across 20 replications per family under full training. Filled blue dots = false alarms (one-sided $p < 0.05$).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 6: Three From-Scratch Model Families
+% ===========================================================================
+\begin{frame}{Three From-Scratch Model Families (Zero Pretrained Weights)}
+  {All predict residuals over a constant-pace kinematic baseline; 75 full-study runs trained on cluster GPUs}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[card,height=49mm]
+        {\scriptsize\bfseries\color{slate}PARADIGM 1: CLASSICAL ML}\\[1pt]
+        {\normalsize\bfseries\color{navy}Kin-XGBoost}\\[4pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item Boosted trees on kinematic features + PCA future residuals.
+          \item Resampled training error blocks give $K=20$ stochastic rollouts.
+          \item Direct 4-class duel-outcome classifier (best log loss: \textbf{0.927}).
+          \item Latency: \textbf{0.1\,ms / window}.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.315\textwidth}
+      \begin{tcolorbox}[card,height=49mm]
+        {\scriptsize\bfseries\color{slate}PARADIGM 2: GRAPH + SSM}\\[1pt]
+        {\normalsize\bfseries\color{navy}ST-GNN-SSM}\\[4pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item 3-layer multiscale diagonal SSM (width 128) + bidirectional GAT on gap \& closing speed.
+          \item Autoregressive Gaussian NLL with shared scene + per-car noise.
+          \item Strong marginals, but fragile to ghost inputs \& arena null.
+          \item Latency: \textbf{0.23\,ms / window}.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.335\textwidth}
+      \begin{tcolorbox}[crimsoncard,height=49mm]
+        {\scriptsize\bfseries\color{crimson}PARADIGM 3: FLOW MATCHING (PRIMARY)}\\[1pt]
+        {\normalsize\bfseries\color{navy}SlipstreamFlow}\\[4pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item History encoder $\to$ DiT decoder with \textbf{adaLN-Zero} + \textbf{QK-Norm}.
+          \item Straight-line conditional flow matching ($x_\tau = (1-\tau)x_0 + \tau x_1$):\\[2pt]
+            \mbox{\tiny$\mathcal{L}_{\mathrm{FM}} = \mathbb{E}[\|v_\theta(x_\tau,\tau\!\mid\!h)-(x_1-x_0)\|_2^2]$}
+          \item \texttt{fp32} + QK-Norm + grad clip (+3\% ES). 10 Euler steps: \textbf{6\,ms}.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{3mm}
+  \begin{tcolorbox}[strip]
+    \footnotesize\textbf{\color{navy}Scoring rule:} Strictly proper \textbf{Fair Energy Score} ($K=20$, lower = better), thinned to stride~4 per battle, evaluated via \textbf{race-clustered} sign-flip tests (20,000 draws) and race bootstrap (4,000 draws).
+  \end{tcolorbox}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 7: 2024 Validation, Calibration & Pareto
+% ===========================================================================
+\begin{frame}{2024 Validation: Selection, Calibration \& Speed--Accuracy}
+  {SlipstreamFlow locked as primary before touching 2025; dominates from 4 Euler steps onward}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \scriptsize
+      \begin{tabular}{@{}llccc@{}}
+        \toprule
+        \bfseries Family & \bfseries System & \bfseries ES $\downarrow$ & \bfseries Cal.\ cov. & \bfseries Log loss \\
+        \midrule
+        \textbf{Flow} & actual  & \textbf{\color{crimson}0.279} & 0.751 & 1.021 \\
+                      & summary & 0.285 & 0.711 & --    \\
+        \rowcolor{tint}
+        ST-GNN        & actual  & 0.298 & 0.729 & 1.014 \\
+        \rowcolor{tint}
+                      & summary & 0.285 & 0.730 & --    \\
+        Kin-XGB       & actual  & 0.369 & 0.731 & \textbf{0.927} \\
+                      & summary & 0.368 & 0.730 & 0.948 \\
+        \bottomrule
+      \end{tabular}
+      \vspace{5pt}
+      \footnotesize
+      \begin{itemize}\setlength{\itemsep}{3pt}
+        \item \textbf{Frozen 2024 rehearsal:} Flow F$\to$L gain \textbf{+2.27\%} (race-cluster one-sided $p=0.063$; battle-clustered $p=5\times10^{-5}$ shows why race clustering is vital).
+        \item \textbf{Held-out calibration:} Flow 8\,s coverage \textbf{60.1\% $\to$ 75.1\%} (benchmark 72.38\%); outcome log loss \textbf{1.021 $\to$ 0.972}.
+        \item \textbf{NFE frontier:} accuracy plateaus by 8--10 steps ($\approx 6$\,ms/window on one RTX~5000 Ada).
+      \end{itemize}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \centering
+      \includegraphics[width=0.95\linewidth]{../report/fig/nfe_pareto.png}\\[3pt]
+      {\scriptsize\color{slate}\textbf{Figure 3:} Fair energy score vs.\ wall-clock latency (ms/window, 20 samples) on 2024 validation (3 seeds, 29,208 windows).}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 8: Generative Sequence Diagnostics
+% ===========================================================================
+\begin{frame}{Generative Sequence Analysis: Marginals vs.\ Conditional Skill}
+  {Distributional realism, braking-onset lag, gap-change motifs, diversity, and novelty on 2024}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.55\textwidth}
+      \centering\footnotesize
+      \begin{tabular}{@{}lrrrr@{}}
+        \toprule
+        \bfseries Family & \bfseries Speed W1 & \bfseries Gap W1 & \bfseries Lag W1 & \bfseries Trigram JS \\
+                         & \scriptsize(m/s) $\downarrow$ & \scriptsize(m) $\downarrow$ & \scriptsize(s) $\downarrow$ & \scriptsize(bits) $\downarrow$ \\
+        \midrule
+        SlipstreamFlow & 0.22 & 1.03 & \textbf{\color{crimson}0.088} & 0.0149 \\
+        \rowcolor{tint}
+        ST-GNN-SSM     & \textbf{0.20} & \textbf{0.72} & 0.175 & \textbf{0.0004} \\
+        Kin-XGBoost    & 0.26 & -- & -- & -- \\
+        \bottomrule
+      \end{tabular}
+      \vspace{5mm}
+      \begin{tcolorbox}[card]
+        \footnotesize\textbf{\color{navy}Complementary strengths (112,748 windows, 3 seeds):}
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{ST-GNN-SSM} closely reproduces marginal gap and short-horizon gap-change motifs.
+          \item \textbf{SlipstreamFlow} matches the inter-car braking-onset lag distribution twice as closely (0.088\,s vs.\ 0.175\,s) and wins conditional ES.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \begin{tcolorbox}[crimsoncard,height=55mm]
+        {\scriptsize\bfseries\color{crimson}DIVERSITY, NOVELTY \& KEY LESSON}\\[4pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item \textbf{Within-window spread:} 0.31 (Flow), 0.49 (ST-GNN), 0.69 (Kin-XGB)---explains Flow's raw under-dispersion before calibration.
+          \item \textbf{Nearest-train distance ratio:} 1.02 (Flow), 1.06 (ST-GNN), 1.31 (Kin-XGB) on 2k vs.\ 50k probe (no obvious collapse).
+          \item \textbf{Takeaway:} Realistic marginal rollouts do \emph{not} guarantee accurate conditional forecasts (ST-GNN still degrades 24\% on ghost inputs).
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 9: Locked 2025 Confirmatory Test (Hero Slide)
+% ===========================================================================
+\begin{frame}{Locked 2025 Confirmatory Test: Primary Hypothesis Met}
+  {Single-pass evaluation under cryptographically signed code, 75 checkpoint hashes, and frozen calibration}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.56\textwidth}
+      \begin{tcolorbox}[kpi]
+        {\scriptsize\bfseries\color{crimson!65!white}PRE-REGISTERED PRIMARY CONTRAST (SLIPSTREAMFLOW F$\to$L)}\\[4pt]
+        {\fontsize{28}{30}\selectfont\bfseries +1.60\%} \;\;{\small\color{rulecol}one-sided \textbf{\color{white}$p = 0.034$}}\\[6pt]
+        {\footnotesize Fair ES: \textbf{0.2692} (summary) $\to$ \textbf{0.2649} (actual), gain $0.0043$}\\
+        {\scriptsize\color{rulecol}Race-cluster 95\% CI: $[0.0003,\, 0.0091]$ \;\textbar\; 24 races \;\textbar\; 115,602 windows}
+      \end{tcolorbox}
+      \vspace{3mm}
+      \begin{tcolorbox}[greencard]
+        {\scriptsize\bfseries\color{forest}FROZEN 2024 CALIBRATION TRANSFERS CLEANLY TO 2025}\\[3pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item 8\,s endpoint coverage: \textbf{56.6\% $\to$ 72.2\%} (exact match to 72.38\% benchmark).
+          \item 4-class duel-outcome log loss: \textbf{1.022 $\to$ 0.972}.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.41\textwidth}
+      \begin{tcolorbox}[card,height=56mm]
+        {\scriptsize\bfseries\color{navy}EXPERIMENTAL INTEGRITY RECEIPTS}\\[5pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{4.5pt}
+          \item \textbf{Zero peeking:} 2025 remained untouched until the full 75-run 2024 rehearsal passed.
+          \item \textbf{Signed protocol:} code, data hashes, 75 checkpoints, and calibration locked upfront.
+          \item \textbf{Complete pass:} 36 core runs, 9 ghost runs, and 30 donor refits scored once; zero reselection.
+          \item \textbf{Exact provenance:} every confirmatory run ran in the signed CUDA environment.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 10: 2025 Secondary Tests & Exploratory Attribution
+% ===========================================================================
+\begin{frame}{2025 Secondary Tests \& Exploratory Attribution}
+  {Significance alone is not a rival benefit; exploratory checks fit interaction without proving causality}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.53\textwidth}
+      {\scriptsize\bfseries\color{navy}PRE-REGISTERED SECONDARY FAMILY (HOLM ACROSS 10)}\\[3pt]
+      \scriptsize
+      \begin{tabular}{@{}lrr@{}}
+        \toprule
+        \bfseries Hypothesis & \bfseries Effect & \bfseries Holm $p$ \\
+        \midrule
+        ST-GNN-SSM F$\to$L ES & \color{crimson}$-6.75\%$ (summary) & 0.0005 \\
+        \rowcolor{tint}
+        Kin-XGB F$\to$L outcome log loss & $0.943 \to 0.921$ & 0.0005 \\
+        Kin-XGB F$\to$L outcome Brier & $0.554 \to 0.542$ & 0.0005 \\
+        \rowcolor{tint}
+        Kin-XGB L$\to$F outcome log loss & $0.939 \to 0.920$ & 0.0005 \\
+        Kin-XGB L$\to$F outcome Brier & $0.553 \to 0.542$ & 0.0005 \\
+        \rowcolor{tint}
+        Kin-XGB L$\to$F ES & $+1.22\%$ & 0.009 \\
+        ST-GNN-SSM L$\to$F ES & \color{crimson}$-3.92\%$ (summary) & 0.030 \\
+        \rowcolor{tint}
+        Kin-XGB F$\to$L ES & $-0.19\%$ & 0.39 \\
+        SlipstreamFlow L$\to$F ES & $+0.52\%$ & 0.66 \\
+        \rowcolor{tint}
+        SlipstreamFlow direction asym. & $+0.0030$ & 0.66 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+    \begin{column}{0.44\textwidth}
+      \begin{tcolorbox}[card]
+        {\scriptsize\bfseries\color{navy}CONVERGING EXPLORATORY EVIDENCE}\\[3pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item \textbf{Donor placebo (10 refits):} Flow seed-0 actual beats donor mean by \textbf{+1.8\%} ($p=0.006$, unadjusted).
+          \item \textbf{Braking zones ahead:} gain concentrates at \textbf{+2.5\%} vs.\ +0.9\% elsewhere.
+          \item \textbf{Tightest duels ($<0.3$\,s):} gain rises to \textbf{+4.0\%}.
+        \end{itemize}
+      \end{tcolorbox}
+      \vspace{2.5mm}
+      \begin{tcolorbox}[crimsoncard]
+        {\scriptsize\bfseries\color{crimson}HONEST LIMIT ON CAUSAL PROOF}\\[2pt]
+        \footnotesize
+        On ghost-car windows, rival (+0.5\%) vs.\ ghost ($-0.2\%$) do \textbf{not} differ ($p=0.77$). Consistent with interaction, not proven caused by it.
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 11: Zero-Refit 2026 Regulation Transfer
+% ===========================================================================
+\begin{frame}{Zero-Refit Transfer to the 2026 Technical Regulations}
+  {Aero overhaul + DRS permanently retired: rival-history gain stays positive across all 3 held-out seasons}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.58\textwidth}
+      {\scriptsize\bfseries\color{navy}CROSS-SEASON CONSISTENCY: SLIPSTREAMFLOW F$\to$L}\\[3pt]
+      \scriptsize
+      \begin{tabular}{@{}llrrcc@{}}
+        \toprule
+        \bfseries Season & \bfseries Role & \bfseries Races & \bfseries Windows & \bfseries Gain & \bfseries $p$ (1-s) \\
+        \midrule
+        2024 Val & Rehearsal & 24 & 112,748 & $+2.27\%$ & 0.063 \\
+        \rowcolor{tintgreen}
+        \textbf{2025 Test} & \textbf{Confirmatory} & \textbf{24} & \textbf{115,602} & \textbf{+1.60\%} & \textbf{0.034} \\
+        \rowcolor{tint}
+        \textbf{2026} & \textbf{Zero-refit} & \textbf{20} & \textbf{83,330} & \textbf{\color{crimson}+9.14\%} & \textbf{0.002} \\
+        \bottomrule
+      \end{tabular}
+      \vspace{4mm}
+      \begin{tcolorbox}[card]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item Analysis plan committed \textbf{before} downloading any 2026 telemetry; \textbf{zero weights refitted}.
+          \item DRS channel is identically \textbf{0.0\%} across 2026 (vs.\ 9.2\% in 2024).
+          \item Gain change vs.\ 2024 is within uncertainty ($-1.9$ to $+15.0$\,pp CI).
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.39\textwidth}
+      \begin{tcolorbox}[crimsoncard,height=55mm]
+        {\scriptsize\bfseries\color{crimson}WHAT HAPPENED TO ABSOLUTE ERROR?}\\[4pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{4pt}
+          \item Pooled ES roughly \textbf{doubles} across all 3 families (1.9--2.1$\times$ vs.\ 2024).
+          \item \textbf{Telemetry quality drives much of it:} 5.8\% of 2026 windows fail the filter (vs.\ 0.19\% in 2024), with 2 broken-position races.
+          \item On a per-race median view, 2026 is only \textbf{1.3--1.5$\times$} harder than 2024.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 12: Live Interactive Demos
+% ===========================================================================
+\begin{frame}{Live Demos: Monza Overtake \& 3-D Multi-Model Playback}
+  {Interactive tools pre-loaded locally via \texttt{make playback} (Monza, Spa, Suzuka 2024 + unseen Qatar 2026)}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \centering
+      \includegraphics[width=\linewidth]{../../artifacts/figures/img/demo_overtake_forecasts.png}\\[4pt]
+      {\scriptsize\color{slate}\textbf{Pilot Monza duel (ALB passing BOT, lap 25):} $K=20$ sampled futures per model vs.\ truth (left) and joint signed gap crossing zero (right).}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{tcolorbox}[kpi]
+        {\scriptsize\bfseries\color{crimson!65!white}LIVE DEMO LAUNCH}\\[3pt]
+        \footnotesize
+        1. \texttt{artifacts/figures/monza\_replay.html}\\
+        2. \texttt{make playback} $\to$ 3-D viewer across \textbf{4 circuits}, including unseen \textbf{Qatar 2026} (guided tour: \texttt{?tour=1}).
+      \end{tcolorbox}
+      \vspace{2.5mm}
+      \begin{tcolorbox}[card]
+        {\scriptsize\bfseries\color{navy}``HOW DID IT FORECAST UNSEEN QATAR 2026?''}\\[3pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{2pt}
+          \item Solid cars replay \textbf{real telemetry}; models predict only the 8\,s \textbf{ghost} from the last 4\,s + qualifying lap.
+          \item Track- \& driver-agnostic relative features transfer to Lusail without retraining.
+          \item Outputs calibrated \textbf{odds} ($\approx 27\%$ on pass windows vs.\ $3\%$ elsewhere), not certainties.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 13: Extension — Offline RL in F1-CorridorArena
+% ===========================================================================
+\begin{frame}{Stretch Extension: Offline RL in \texttt{F1-CorridorArena}}
+  {Flow-matching action prior + IQL critic distillation in a two-car braking-and-gap game}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.48\textwidth}
+      \begin{tcolorbox}[card,height=55mm]
+        {\scriptsize\bfseries\color{navy}TWO-TIER OFFLINE RL LADDER}\\[5pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{4.5pt}
+          \item \textbf{Dataset:} 10,000 episodes logged from 5 scripted drivers on the calibrated Bahrain speed profile.
+          \item \textbf{Tier 1 (Reranking):} sample actions from a Flow-BC prior and pick highest learned $Q(s,a)$.
+          \item \textbf{Tier 2 (Distillation):} distill a 1-step policy from the Flow prior via an \textbf{IQL critic} (Flow Q-Learning), tuning anchor weight $\alpha$ on held-out validation episodes.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{tcolorbox}[greencard]
+        {\scriptsize\bfseries\color{forest}WHAT WORKED (5 SEEDS $\times$ 2,000 EPISODES)}\\[3pt]
+        {\Large\bfseries\color{navydark}+181\,m {\footnotesize\normalfont vs.\ behaviour cloning}}\\[2pt]
+        {\footnotesize 95\% CI $[134,\, 228]$\,m per 40\,s episode; transfers to a held-out defender and stricter pass rule.}
+      \end{tcolorbox}
+      \vspace{3mm}
+      \begin{tcolorbox}[crimsoncard]
+        {\scriptsize\bfseries\color{crimson}HONEST FAILURE ANALYSIS}\\[3pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{2.5pt}
+          \item Only matches the best scripted driver ($+2$\,m, CI $-44$ to $+49$).
+          \item Trails a reactive defender (\textbf{$-48$\,m}); partly exploits lenient pass rules rather than opponent-specific strategy.
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 14: Limitations, Audit Transparency & Reproducibility
+% ===========================================================================
+\begin{frame}{Limitations, Audit Transparency \& Reproducibility}
+  {Clear scientific boundaries and a clean, line-by-line reviewable submission codebase}
+
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.52\textwidth}
+      \begin{tcolorbox}[card,height=56mm]
+        {\scriptsize\bfseries\color{navy}TRANSPARENT LIMITATIONS \& AUDIT NOTES}\\[4pt]
+        \footnotesize
+        \begin{itemize}\setlength{\itemsep}{3pt}
+          \item \textbf{Scope:} longitudinal-only; tyre wear, fuel load, and pit strategy are outside the 8\,s horizon.
+          \item \textbf{Supervision:} actual (joint) vs.\ summary (ego-only) neural systems differ in supervision.
+          \item \textbf{Placebo floor:} 10 refits floor exact permutation $p$ at $1/11$.
+          \item \textbf{Post-freeze audit:} ghost inputs skipped quality filter (0.05\% of 2024 ghost windows); Flow validation shared noise stream after epoch~0; 18/25 ST-GNN runs peaked near 30 epochs (none invalidate locked 2025).
+        \end{itemize}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \begin{tcolorbox}[greencard,height=56mm]
+        {\scriptsize\bfseries\color{forest}SUBMISSION-READY REPOSITORY}\\[4pt]
+        \footnotesize
+        Pruned 822 $\to$ \textbf{125 clean files} (full research history archived at tag \texttt{archive/full-research}); all 28 \texttt{src/} modules commented for line-by-line oral review.\\[6pt]
+        \texttt{make test} \hfill \textit{31 unit \& integrity tests}\\
+        \texttt{make report} \hfill \textit{8-page technical PDF}\\
+        \texttt{make slides} \hfill \textit{this 15-slide deck}\\
+        \texttt{make playback} \hfill \textit{3-D live demo viewer}\\[6pt]
+        \textbf{Future work:} DRS-disabled natural experiment, \mbox{rival\,+\,ghost} graph, supervision-matched design.
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% ===========================================================================
+% SLIDE 15: Closing & Q&A Cheat-Strip
+% ===========================================================================
+{
+\setbeamercolor{background canvas}{bg=navydark}
+\begin{frame}[plain]
+  \begin{tikzpicture}[remember picture,overlay]
+    \fill[crimson] (current page.north west) rectangle ([yshift=-2.4mm]current page.north east);
+    \fill[crimson] ([yshift=7mm]current page.south west) rectangle ([yshift=7.8mm]current page.south east);
+  \end{tikzpicture}
+
+  \vspace{10mm}
+  {\fontsize{26}{30}\selectfont\bfseries\color{white}Thank You --- Questions?}\\[4pt]
+  {\normalsize\color{rulecol}\textit{SlipstreamFlow}: Do Formula~1 Rivals Predict Each Other?}
+
+  \vspace{8mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[basecard,colback=navy,colframe=crimson,boxrule=0.8pt,colupper=white,height=24mm]
+        {\scriptsize\bfseries\color{crimson!65!white}LOCKED 2025 PRIMARY}\\[3pt]
+        {\Large\bfseries +1.60\%} {\footnotesize($p=0.034$)}\\[3pt]
+        {\scriptsize Flow F$\to$L ES: $0.2692 \to 0.2649$\\24 races, 115,602 windows}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[basecard,colback=navy,colframe=rulecol!50,boxrule=0.6pt,colupper=white,height=24mm]
+        {\scriptsize\bfseries\color{rulecol}NULL ARENA CONTROL}\\[3pt]
+        {\Large\bfseries 0/20} {\footnotesize vs.\ \bfseries 16/20}\\[3pt]
+        {\scriptsize Flow \& XGB calibrated on null;\\ST-GNN raises false alarms}
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[basecard,colback=navy,colframe=rulecol!50,boxrule=0.6pt,colupper=white,height=24mm]
+        {\scriptsize\bfseries\color{rulecol}2026 TRANSFER \& SPEED}\\[3pt]
+        {\Large\bfseries +9.1\%} {\footnotesize\textbar\; \bfseries 0.1--6\,ms}\\[3pt]
+        {\scriptsize Zero refit after DRS removal\\Calibrated 8\,s cov.\ $56.6\% \to 72.2\%$}
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{9mm}
+  {\small\color{rulecol}Abdelmonaim Bounite \;\textperiodcentered\; Leonard Jiang Mingming \;\textperiodcentered\; Mohamed Hamdan Abdelhalim Farag Farrag}\\[3pt]
+  {\footnotesize\color{rulecol!85!white}Code, report, slides \& live playback: \texttt{github.com/techvio-dev/slipstreamflow}}
+\end{frame}
+}
+
+\end{document}

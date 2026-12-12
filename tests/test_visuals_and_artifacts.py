@@ -20,9 +20,13 @@ def test_all_visuals_and_demo_assets_present():
         ART / "experiments" / "arena_families_regimeA.png",
         ART / "nfe_study" / "full" / "nfe_pareto.png",
         ROOT / "docs" / "report" / "report.tex",
+        ROOT / "docs" / "report" / "SlipstreamFlow_report.pdf",
         ROOT / "docs" / "report" / "fig" / "pilot_gap_audit.png",
         ROOT / "docs" / "report" / "fig" / "arena_families_regimeA.png",
         ROOT / "docs" / "report" / "fig" / "nfe_pareto.png",
+        ROOT / "docs" / "presentation" / "slides.tex",
+        ROOT / "docs" / "presentation" / "SlipstreamFlow_slides.pdf",
+        ROOT / "docs" / "presentation" / "PRESENTER_GUIDE.md",
         ROOT / "docs" / "demo" / "playback" / "index.html",
         ROOT / "docs" / "demo" / "playback" / "data.sha256",
     ]
