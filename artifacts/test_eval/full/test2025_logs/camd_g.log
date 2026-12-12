@@ -1,7 +1,0 @@
-job=585295 task=0 host=auh7-1b-gpu-297 start=2026-12-02T19:48:50Z
-/vast/users/mingming.jiang/work/slipstreamflow-test2025-issue56/repo/src/models/ssm.py:34: UserWarning: Failed to write temporarily kernel cache file! File path was /vast/users/mingming.jiang/.cache/torch/kernels/exp_kernel_vectorized4_archgfx90a:sramecc+:xnack-_nvrtc9.0_ptx_43825_97e8ed7ac821afd97204b2318aa7fa35255e27ec_tmp_306576. This warning will only appear once per process. (Triggered internally at /pytorch/aten/src/ATen/native/hip/jit_utils.cpp:1670.)
-  lam = torch.exp(torch.complex(-nu, self.theta))
-{"run": "stgnn_actual_F2L_s0_ghost", "n": 100538, "es": 0.33104115558752883, "temp": 1.0, "wall_s": 159.0}
-{"run": "stgnn_actual_F2L_s0_subghost", "n": 100538, "es": 0.2798128596834415, "temp": 1.0, "wall_s": 85.7}
-{"run": "stgnn_summary_F2L_s0_subghost", "n": 100538, "es": 0.26678132192448134, "temp": 1.0, "wall_s": 22.4}
-complete=2026-12-02T19:54:36Z

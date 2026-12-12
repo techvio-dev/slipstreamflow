@@ -1,49 +1,82 @@
-"""Central configuration for the SlipstreamFlow feasibility pilot.
+"""Central project configuration for SlipstreamFlow.
 
-Every path is relative to the repository root so the same code runs locally and on
-the cluster. Nothing here is fitted on data; all data-dependent constants (scalers,
-thresholds) are fitted inside the pipeline on the training fold only.
+All paths are resolved relative to the repository root (overridable via the
+``F1_CACHE`` and ``F1_ARTIFACTS`` environment variables) so the same code runs
+locally on a laptop and on a GPU cluster.
+
+Nothing in this file is fitted on data; every data-dependent constant (input
+scalers, target standardisations, calibration parameters) is fitted strictly on
+the training or validation fold inside the pipeline.
 """
 from __future__ import annotations
 
+import datetime
+import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
 
+
+# ---------------------------------------------------------------------------
+# Repository & cache directory layout
+# ---------------------------------------------------------------------------
+
 ROOT = Path(__file__).resolve().parents[1]
 CACHE = Path(os.environ.get("F1_CACHE", ROOT / "data_cache"))
 ART = Path(os.environ.get("F1_ARTIFACTS", ROOT / "artifacts"))
-TIF1_CACHE = CACHE / "tif1_cache"          # tif1's own sqlite/http cache
-SESS_CACHE = CACHE / "sessions"            # our normalised parquet per session
-OPENF1_CACHE = CACHE / "openf1_cache"      # raw gzipped JSON per request
-TUMFTM_CACHE = CACHE / "tumftm"            # TUMFTM centre lines + track widths
 
-# ---- time grid -----------------------------------------------------------------
-PREFIX_STEPS = 15                          # 4 s observed prefix
-FUTURE_STEPS = 30                          # 8 s continuation
-DT = 4.0 / PREFIX_STEPS                    # 0.2667 s  (~3.75 Hz, native feed rate)
+TIF1_CACHE = CACHE / "tif1_cache"        # tif1's internal HTTP / SQLite cache
+SESS_CACHE = CACHE / "sessions"          # normalised per-session Parquet files
+OPENF1_CACHE = CACHE / "openf1_cache"    # gzipped OpenF1 JSON responses
+TUMFTM_CACHE = CACHE / "tumftm"          # TUMFTM centre lines & track widths
 
-# ---- encounter definition (prefix-only) ------------------------------------------
-TAU_MAX = 1.0        # s, time gap at t0 (DRS-style proximity) for a 2-car duel
-TAU_PACK = 1.0       # s, consecutive time gap for chaining cars into a pack
-WINDOW_STRIDE = 4    # grid steps between successive anchors t0 inside a battle (~1.07 s)
-BATTLE_BRIDGE = 3.0  # s, a pair stays the same battle if proximity breaks < this long
+for _directory in (CACHE, ART, TIF1_CACHE, SESS_CACHE, OPENF1_CACHE, TUMFTM_CACHE):
+    _directory.mkdir(parents=True, exist_ok=True)
 
+os.environ.setdefault("TIF1_CACHE_DIR", str(TIF1_CACHE))
+
+
+# ---------------------------------------------------------------------------
+# Unified discrete time grid (Report Section 2: Data and measurement)
+# ---------------------------------------------------------------------------
+
+PREFIX_STEPS = 15                        # 4 s observed history prefix
+FUTURE_STEPS = 30                        # 8 s forecast horizon
+DT = 4.0 / PREFIX_STEPS                  # 0.2667 s per step (~3.75 Hz)
+
+
+# ---------------------------------------------------------------------------
+# Prefix-only close-encounter definition
+# ---------------------------------------------------------------------------
+
+TAU_MAX = 1.0        # max time gap at anchor t0 (s) to enter a 2-car duel
+TAU_PACK = 1.0       # max consecutive time gap (s) to chain cars into a pack
+WINDOW_STRIDE = 4    # grid steps (~1.07 s) between consecutive anchors in a battle
+BATTLE_BRIDGE = 3.0  # gap interruption (s) below which a pair stays one battle
+
+
+# ---------------------------------------------------------------------------
+# Race event schedules & chronological train / val / test splits
+# ---------------------------------------------------------------------------
 
 @dataclass(frozen=True)
 class Event:
+    """Metadata identifying a single Formula 1 Grand Prix and its study split."""
+
     year: int
-    gp: str             # tif1 / FastF1 event name
-    openf1: str         # OpenF1 circuit_short_name
-    tumftm: str | None  # TUMFTM racetrack-database file stem
-    split: str          # train | val | test
+    gp: str               # tif1 / FastF1 Grand Prix name
+    openf1: str           # OpenF1 circuit_short_name (for cross-source audits)
+    tumftm: str | None    # TUMFTM racetrack-database file stem (for lateral audit)
+    split: str            # "train" | "val" | "test" | "holdout" | "transfer2026"
 
     @property
     def race_id(self) -> str:
-        return f"{self.year}_{self.gp.replace(' Grand Prix', '').replace(' ', '')}"
+        """Compact identifier such as ``2024_Italian``."""
+        short_name = self.gp.replace(" Grand Prix", "").replace(" ", "")
+        return f"{self.year}_{short_name}"
 
 
-# Pilot slice: 4 circuits x (2023 train, 2024 val) + 2 circuits 2025 locked pilot test.
+# Ten-race pilot slice: 4 circuits across 2023 (train), 2024 (val), and 2025 (test).
 PILOT_EVENTS: list[Event] = [
     Event(2023, "Bahrain Grand Prix", "Sakhir", "Sakhir", "train"),
     Event(2023, "British Grand Prix", "Silverstone", "Silverstone", "train"),
@@ -57,80 +90,120 @@ PILOT_EVENTS: list[Event] = [
     Event(2025, "Italian Grand Prix", "Monza", "Monza", "test"),
 ]
 
-# Rough calendar sizes used only for projections (championship GPs).
-SEASON_RACES = {2018: 21, 2019: 21, 2020: 17, 2021: 22, 2022: 22, 2023: 22, 2024: 24, 2025: 24}
+# Championship calendar lengths used for pilot-to-full-study volume projections.
+SEASON_RACES: dict[int, int] = {
+    2018: 21,
+    2019: 21,
+    2020: 17,
+    2021: 22,
+    2022: 22,
+    2023: 22,
+    2024: 24,
+    2025: 24,
+}
 
-for _p in (CACHE, ART, TIF1_CACHE, SESS_CACHE, OPENF1_CACHE, TUMFTM_CACHE):
-    _p.mkdir(parents=True, exist_ok=True)
-os.environ.setdefault("TIF1_CACHE_DIR", str(TIF1_CACHE))
+# Spatial generalisation holdout: excluded from 2018-2023 training, kept in 2024/2025.
+HOLDOUT_GP = "Spanish Grand Prix"
 
-
-# ---- full study ----------------------------------------------------------------------
-HOLDOUT_GP = "Spanish Grand Prix"   # spatial sanity check: never seen in training (2018-2023)
-
-
-def full_events(years=range(2018, 2026), holdout: str | None = HOLDOUT_GP) -> list[Event]:
-    """Every championship GP 2018-2025 (tif1 schedule, cached on disk).
-
-    Splits are chronological: <=2023 train, 2024 val, 2025 locked test. The hold-out circuit's
-    2018-2023 races move to split 'holdout' (excluded from training); its 2024/2025 races stay in
-    val/test and are reported separately as unseen-circuit performance.
-    """
-    import json
-    p = CACHE / "full_schedule.json"
-    if p.exists():
-        sched = json.loads(p.read_text())
-    else:
-        import tif1
-        sched = []
-        for y in years:
-            s = tif1.get_event_schedule(y)
-            for _, r in s.iterrows():
-                if int(r["RoundNumber"]) == 0 or "Testing" in str(r["EventName"]):
-                    continue
-                sched.append({"year": int(y), "gp": str(r["EventName"]), "round": int(r["RoundNumber"])})
-        p.write_text(json.dumps(sched, indent=1))
-    out = []
-    for r in sched:
-        if r["year"] not in years:
-            continue
-        split = "train" if r["year"] <= 2023 else ("val" if r["year"] == 2024 else "test")
-        if holdout and r["gp"] == holdout and split == "train":
-            split = "holdout"
-        out.append(Event(r["year"], r["gp"], "", None, split))
-    return out
-
-
+# Out-of-distribution regulation-change transfer season (Report Section 8).
 TRANSFER_YEAR = 2026
 TRANSFER_SPLIT = f"transfer{TRANSFER_YEAR}"
 
 
-def transfer_events(year: int = TRANSFER_YEAR, today: str | None = None) -> list[Event]:
-    """Completed GPs of the regulation-shift season (issue #22), split 'transfer2026'.
+def full_events(
+    years=range(2018, 2026),
+    holdout: str | None = HOLDOUT_GP,
+) -> list[Event]:
+    """Return all championship Grands Prix for 2018-2025, cached locally.
 
-    Kept apart from full_events() so that the 2018-2025 schedule, its cache file and its splits
-    do not change. The schedule and the cut-off date are cached on first use; a round counts as
-    completed when its event date is before the cut-off (default: the day of first use).
+    Splits are strictly chronological:
+      * 2018-2023 -> ``train`` (except the held-out circuit -> ``holdout``)
+      * 2024      -> ``val``
+      * 2025      -> ``test`` (scored once under the pre-registered plan)
     """
-    import datetime
-    import json
-    p = CACHE / f"transfer_schedule_{year}.json"
-    if p.exists():
-        rec = json.loads(p.read_text())
+    schedule_path = CACHE / "full_schedule.json"
+
+    if schedule_path.exists():
+        schedule = json.loads(schedule_path.read_text())
     else:
         import tif1
-        s = tif1.get_event_schedule(year)
-        rounds = [{"year": int(year), "gp": str(r["EventName"]), "round": int(r["RoundNumber"]),
-                   "date": str(r["EventDate"])[:10]}
-                  for _, r in s.iterrows()
-                  if int(r["RoundNumber"]) != 0 and "Testing" not in str(r["EventName"])]
-        rec = {"cutoff": today or datetime.date.today().isoformat(), "rounds": rounds}
-        p.write_text(json.dumps(rec, indent=1))
-    return [Event(r["year"], r["gp"], "", None, f"transfer{year}")
-            for r in rec["rounds"] if r["date"] < rec["cutoff"]]
+
+        schedule = []
+        for year in years:
+            season_table = tif1.get_event_schedule(year)
+            for _, row in season_table.iterrows():
+                round_num = int(row["RoundNumber"])
+                event_name = str(row["EventName"])
+                if round_num == 0 or "Testing" in event_name:
+                    continue
+                schedule.append({
+                    "year": int(year),
+                    "gp": event_name,
+                    "round": round_num,
+                })
+        schedule_path.write_text(json.dumps(schedule, indent=1))
+
+    result: list[Event] = []
+    for entry in schedule:
+        year = entry["year"]
+        if year not in years:
+            continue
+
+        if year <= 2023:
+            split = "holdout" if (holdout and entry["gp"] == holdout) else "train"
+        elif year == 2024:
+            split = "val"
+        else:
+            split = "test"
+
+        result.append(Event(year, entry["gp"], "", None, split))
+
+    return result
+
+
+def transfer_events(
+    year: int = TRANSFER_YEAR,
+    today: str | None = None,
+) -> list[Event]:
+    """Return completed Grands Prix of the 2026 regulation-change season.
+
+    Stored separately from ``full_schedule.json`` so the primary 2018-2025 study
+    schedule and splits remain immutable.
+    """
+    schedule_path = CACHE / f"transfer_schedule_{year}.json"
+
+    if schedule_path.exists():
+        record = json.loads(schedule_path.read_text())
+    else:
+        import tif1
+
+        season_table = tif1.get_event_schedule(year)
+        rounds = [
+            {
+                "year": int(year),
+                "gp": str(row["EventName"]),
+                "round": int(row["RoundNumber"]),
+                "date": str(row["EventDate"])[:10],
+            }
+            for _, row in season_table.iterrows()
+            if int(row["RoundNumber"]) != 0 and "Testing" not in str(row["EventName"])
+        ]
+        cutoff = today or datetime.date.today().isoformat()
+        record = {"cutoff": cutoff, "rounds": rounds}
+        schedule_path.write_text(json.dumps(record, indent=1))
+
+    split_name = f"transfer{year}"
+    return [
+        Event(entry["year"], entry["gp"], "", None, split_name)
+        for entry in record["rounds"]
+        if entry["date"] < record["cutoff"]
+    ]
 
 
 def events(name: str) -> list[Event]:
+    """Dispatch event list by dataset name: ``pilot``, ``full``, or ``transfer2026``."""
     if name == "pilot":
         return PILOT_EVENTS
-    return transfer_events() if name == TRANSFER_SPLIT else full_events()
+    if name == TRANSFER_SPLIT:
+        return transfer_events()
+    return full_events()

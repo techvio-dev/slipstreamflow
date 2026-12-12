@@ -1,4 +1,11 @@
-"""Race -> unified grid tensor cache (drivers x time) used by audit, dataset and arena."""
+"""Build and cache unified ``(n_drivers, T)`` race grids for audits and windowing.
+
+Every cached grid carries two aligned progress/telemetry streams:
+  * smoothed channels (``S, v, thr, ...``): used for ground-truth targets,
+    outcome labels, and timing-loop audits;
+  * strictly causal channels (``S_c, v_c, thr_c, ...``): used exclusively for
+    prefix-only encounter selection and model inputs.
+"""
 from __future__ import annotations
 
 import pickle
@@ -12,67 +19,114 @@ from src.data.geometry import build_refpath
 from src.data.progress import driver_track, in_intervals, pit_intervals, resample, status_on_grid
 from src.data.sources import read_session, session_dir
 
+
 GRID_CACHE = CACHE / "grid"
 GRID_CACHE.mkdir(parents=True, exist_ok=True)
 CHANNELS = ("S", "v", "thr", "brk", "gear", "drs", "rpm", "e_lat")
 
 
-def build_race_grid(ev: Event, method: str = "fused", force: bool = False) -> dict:
-    """Grid with two estimators: smoothed `method` (targets/labels/audit) and a strictly
-    causal one stored with suffix `_c` (model inputs and prefix-only selection)."""
-    p = GRID_CACHE / f"{ev.race_id}_{method}.pkl"
-    if p.exists() and not force:
-        with open(p, "rb") as fh:
+def build_race_grid(event: Event, method: str = "fused", force: bool = False) -> dict:
+    """Build (or load from pickle cache) the synchronised race grid for ``event``."""
+    cache_path = GRID_CACHE / f"{event.race_id}_{method}.pkl"
+    if cache_path.exists() and not force:
+        with open(cache_path, "rb") as fh:
             return pickle.load(fh)
-    t_build = time.time()
-    sess = read_session(ev, "R")
-    laps, tel = sess["laps"], sess["tel"]
+
+    t_start = time.time()
+    session = read_session(event, "R")
+    laps, tel = session["laps"], session["tel"]
+
     if np.isfinite(tel["X"].to_numpy()).mean() < 0.5:
-        raise RuntimeError(f"{ev.race_id}: no position data in the archive (X/Y missing) - race skipped")
-    ref_p = session_dir(ev, "Q") / "ref_laps.parquet"
-    if ref_p.exists():
-        ref_tel, ref_source = pd.read_parquet(ref_p), "qualifying"
+        raise RuntimeError(f"{event.race_id}: position telemetry (X/Y) is missing — skipping race")
+
+    # Prefer the qualifying reference path; fall back to fastest early race lap if Q is absent.
+    quali_ref_path = session_dir(event, "Q") / "ref_laps.parquet"
+    if quali_ref_path.exists():
+        ref_tel = pd.read_parquet(quali_ref_path)
+        ref_source = "qualifying"
     else:
-        # fallback (flagged): fastest of laps 2-5 of the race itself (geometry from early laps only)
-        early = laps[laps["LapNumber"].between(2, 5) & laps["LapTime"].notna()]
-        best = early.loc[early["LapTime"].idxmin()]
-        ref_tel = tel[(tel["Driver"] == best["Driver"]) & (tel["LapNumber"] == best["LapNumber"])].copy()
-        ref_tel["LapTime"] = float(best["LapTime"])
+        early_laps = laps[laps["LapNumber"].between(2, 5) & laps["LapTime"].notna()]
+        best_lap = early_laps.loc[early_laps["LapTime"].idxmin()]
+        ref_tel = tel[
+            (tel["Driver"] == best_lap["Driver"]) & (tel["LapNumber"] == best_lap["LapNumber"])
+        ].copy()
+        ref_tel["LapTime"] = float(best_lap["LapTime"])
         ref_source = "race_laps_2_5"
+
     ref = build_refpath(ref_tel)
     drivers = sorted(tel["Driver"].unique())
-    tracks = {d: driver_track(tel[tel["Driver"] == d], ref) for d in drivers}
+    tracks = {drv: driver_track(tel[tel["Driver"] == drv], ref) for drv in drivers}
+
+    # Build uniform 3.75 Hz grid spanning lap 1 start through the final lap finish.
     lap1 = laps[laps["LapNumber"] == 1]
-    t_start = float(np.nanmin(lap1["LapStartTime"])) if len(lap1) else float(tel["SessionTime"].min())
-    t_end = float(np.nanmax(laps["Time"]))
-    tg = np.arange(t_start, t_end, DT)
-    G = {c: np.full((len(drivers), len(tg)), np.nan, np.float64 if c == "S" else np.float32) for c in CHANNELS}
-    G.update({f"{c}_c": np.full((len(drivers), len(tg)), np.nan, np.float64 if c == "S" else np.float32) for c in CHANNELS})
-    G["valid"] = np.zeros((len(drivers), len(tg)), bool)
-    G["valid_c"] = np.zeros((len(drivers), len(tg)), bool)
-    G["in_pit"] = np.zeros((len(drivers), len(tg)), bool)
-    G["lap"] = np.zeros((len(drivers), len(tg)), np.int16)
-    for i, d in enumerate(drivers):
-        r = resample(tracks[d], tg, method=method)
-        rc = resample(tracks[d], tg, method="causal")
-        for c in CHANNELS:
-            G[c][i] = r[c]
-            G[f"{c}_c"][i] = rc[c]
-        G["valid"][i] = r["valid"]
-        G["valid_c"][i] = rc["valid"]
-        ld = laps[laps["Driver"] == d]
-        G["in_pit"][i] = in_intervals(tg, pit_intervals(ld))
-        # official lap number on the grid (lap start times are timing-line crossings)
-        ls = ld.sort_values("LapNumber")
-        idx = np.searchsorted(ls["LapStartTime"].to_numpy(dtype=float), tg, side="right") - 1
-        G["lap"][i] = np.where(idx >= 0, ls["LapNumber"].to_numpy()[np.clip(idx, 0, None)], 0)
-    status = status_on_grid(sess["track_status"], tg) if "track_status" in sess else np.full(len(tg), "1")
-    out = {"race_id": ev.race_id, "split": ev.split, "year": ev.year, "drivers": drivers, "t": tg,
-           "status": status, "ref": {"L": ref.length, "xy": ref.xy, "v_ref": ref.v_ref,
-                                      "brake_ref": ref.brake_ref, "curv": ref.curvature},
-           "raw_stats": {d: {k: tracks[d][k] for k in ("n_pos", "n_car", "n_rows", "pos_interpolated")} for d in drivers},
-           "pos_interpolated": bool(np.mean([tracks[d]["pos_interpolated"] for d in drivers]) > 0.5),
-           "build_s": round(time.time() - t_build, 1), "method": method, "ref_source": ref_source, **G}
-    with open(p, "wb") as fh:
-        pickle.dump(out, fh, protocol=4)
-    return out
+    t_start_race = float(np.nanmin(lap1["LapStartTime"])) if len(lap1) else float(tel["SessionTime"].min())
+    t_end_race = float(np.nanmax(laps["Time"]))
+    grid_t = np.arange(t_start_race, t_end_race, DT)
+
+    n_drv, n_steps = len(drivers), len(grid_t)
+    grid: dict[str, np.ndarray] = {}
+    for ch in CHANNELS:
+        dtype = np.float64 if ch == "S" else np.float32
+        grid[ch] = np.full((n_drv, n_steps), np.nan, dtype=dtype)
+        grid[f"{ch}_c"] = np.full((n_drv, n_steps), np.nan, dtype=dtype)
+
+    grid["valid"] = np.zeros((n_drv, n_steps), dtype=bool)
+    grid["valid_c"] = np.zeros((n_drv, n_steps), dtype=bool)
+    grid["in_pit"] = np.zeros((n_drv, n_steps), dtype=bool)
+    grid["lap"] = np.zeros((n_drv, n_steps), dtype=np.int16)
+
+    for drv_idx, drv in enumerate(drivers):
+        res_smooth = resample(tracks[drv], grid_t, method=method)
+        res_causal = resample(tracks[drv], grid_t, method="causal")
+
+        for ch in CHANNELS:
+            grid[ch][drv_idx] = res_smooth[ch]
+            grid[f"{ch}_c"][drv_idx] = res_causal[ch]
+
+        grid["valid"][drv_idx] = res_smooth["valid"]
+        grid["valid_c"][drv_idx] = res_causal["valid"]
+
+        driver_laps = laps[laps["Driver"] == drv]
+        grid["in_pit"][drv_idx] = in_intervals(grid_t, pit_intervals(driver_laps))
+
+        # Map official lap numbers onto the grid via timing-line start timestamps.
+        laps_sorted = driver_laps.sort_values("LapNumber")
+        lap_starts = laps_sorted["LapStartTime"].to_numpy(dtype=float)
+        lap_idx = np.searchsorted(lap_starts, grid_t, side="right") - 1
+        lap_vals = laps_sorted["LapNumber"].to_numpy()
+        grid["lap"][drv_idx] = np.where(lap_idx >= 0, lap_vals[np.clip(lap_idx, 0, None)], 0)
+
+    status = (
+        status_on_grid(session["track_status"], grid_t)
+        if "track_status" in session
+        else np.full(n_steps, "1")
+    )
+
+    result = {
+        "race_id": event.race_id,
+        "split": event.split,
+        "year": event.year,
+        "drivers": drivers,
+        "t": grid_t,
+        "status": status,
+        "ref": {
+            "L": ref.length,
+            "xy": ref.xy,
+            "v_ref": ref.v_ref,
+            "brake_ref": ref.brake_ref,
+            "curv": ref.curvature,
+        },
+        "raw_stats": {
+            drv: {k: tracks[drv][k] for k in ("n_pos", "n_car", "n_rows", "pos_interpolated")}
+            for drv in drivers
+        },
+        "pos_interpolated": bool(np.mean([tracks[d]["pos_interpolated"] for d in drivers]) > 0.5),
+        "build_s": round(time.time() - t_start, 1),
+        "method": method,
+        "ref_source": ref_source,
+        **grid,
+    }
+
+    with open(cache_path, "wb") as fh:
+        pickle.dump(result, fh, protocol=4)
+    return result

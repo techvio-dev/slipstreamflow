@@ -1,6 +1,6 @@
 # Multi-model ghost playback (exploratory demo)
 
-**Run it (fresh clone):** from the repo root, `make playback` (or `python3 scripts/dev/playback_serve.py`).
+**Run it (fresh clone):** from the repo root, `make playback` (or `python3 scripts/demo/playback_serve.py`).
 It downloads the four race files (8 MB) from the [`playback-data`](https://github.com/techvio-dev/slipstreamflow/releases/tag/playback-data)
 release with the GitHub CLI (`gh auth login` once; the repo is private), checks them against
 `data.sha256`, serves the page at http://127.0.0.1:8765 and opens it. Opening `index.html` directly as a file does
@@ -23,15 +23,15 @@ Outcome probabilities and the 10–90% ranges use the frozen 2024 calibration
 (`artifacts/experiments/validation_calibration_2024.json`: a temperature per run, an interval scale
 per family and direction). The "Car or driver?" tab summarises
 `artifacts/experiments/teammate_residuals_2024.json` (exploratory, 2024 validation only), made by
-`python -m scripts.dev.teammate_residuals slipstreamflow_val_predictions_2024.npz --out ...` from the
+`python -m scripts.demo.teammate_residuals slipstreamflow_val_predictions_2024.npz --out ...` from the
 `val-predictions-2024` release: real 8 s progress minus the forecast median, centred on the field
 for the same race and role, compared between teammates with a battle-level bootstrap. Qatar 2026 (29 Nov) was never used
 by any model or analysis; the 2024 races are validation races.
 
 Rebuild (laptop or GPU node; data and checkpoints from the `full-study-data-checkpoints` release):
 
-    F1_CACHE=... python -m scripts.dev.playback_ingest 2026:Qatar 2024:Italian 2024:Belgian 2024:Japanese
-    F1_CACHE=... OMP_NUM_THREADS=1 python -m scripts.dev.make_playback --out docs/demo/playback/data \
+    F1_CACHE=... python -m scripts.demo.playback_ingest 2026:Qatar 2024:Italian 2024:Belgian 2024:Japanese
+    F1_CACHE=... OMP_NUM_THREADS=1 python -m scripts.demo.make_playback --out docs/demo/playback/data \
         2026_Qatar 2024_Italian 2024_Belgian 2024_Japanese
     cd docs/demo/playback/data && shasum -a 256 *.json > ../data.sha256
     gh release upload playback-data docs/demo/playback/data/*.json --clobber

@@ -1,7 +1,9 @@
-"""Training / sampling harness for the neural families (ST-GNN-SSM, SlipstreamFlow).
+"""Shared neural preprocessing, training loop, and timed sampling harness.
 
-Everything data-dependent (input scalers, per-horizon target scales) is fitted on TRAIN only.
-Logs throughput (windows/s), epoch time, peak GPU memory and K-sample inference latency.
+Used by both neural paradigms (ST-GNN-SSM and SlipstreamFlow). Every
+data-dependent transform — context scalers, per-horizon increment statistics,
+residual statistics, and the evaluation energy-score scale — is fitted strictly
+on the training fold inside ``Prep``.
 """
 from __future__ import annotations
 
@@ -12,171 +14,278 @@ import numpy as np
 from src.models.common import H, Scaler, View
 
 
+# ---------------------------------------------------------------------------
+# Train-fitted input/target standardisation & batch assembly
+# ---------------------------------------------------------------------------
+
 class Prep:
-    """Train-fitted transforms shared by both neural families."""
+    """Train-fitted standardisation transforms shared by ST-GNN-SSM and SlipstreamFlow."""
 
-    def __init__(self, Vtr: View):
-        self.ctx = Scaler().fit(Vtr.ctx)
-        self.ctx.sd[:, -H:] = 1.0      # kin extrapolation kept in metres (used to build residuals)
+    def __init__(self, train_view: View):
+        # Standardise context features, keeping the trailing H kinematic columns in metres
+        # so we can compute exact progress residuals without inverse-scaling rounding noise.
+        self.ctx = Scaler().fit(train_view.ctx)
+        self.ctx.sd[:, -H:] = 1.0
         self.ctx.mu[:, -H:] = 0.0
-        inc = np.diff(np.c_[np.zeros(len(Vtr)), Vtr.y_ego], axis=1)
-        self.inc_mu, self.inc_sd = inc.mean(0), inc.std(0) + 1e-6
-        kin = Vtr.ctx[:, -H:]
-        self.res_mu = np.stack([(Vtr.y_ego - kin).mean(0), (Vtr.y_riv - kin).mean(0)], -1)
-        self.res_sd = np.stack([(Vtr.y_ego - kin).std(0), (Vtr.y_riv - kin).std(0)], -1) + 1e-6
-        self.y_scale = Vtr.y_ego.std(0) + 1e-6          # evaluation scaling (frozen, train-fit)
 
-    def batch(self, V: View, idx: np.ndarray, use_rival: bool, device) -> dict:
+        # Per-step increment statistics for ST-GNN-SSM.
+        ego_increments = np.diff(np.c_[np.zeros(len(train_view)), train_view.y_ego], axis=1)
+        self.inc_mu = ego_increments.mean(axis=0)
+        self.inc_sd = ego_increments.std(axis=0) + 1e-6
+
+        # Per-horizon residual statistics (progress minus kinematic baseline) for SlipstreamFlow.
+        kin_baseline = train_view.ctx[:, -H:]
+        ego_res = train_view.y_ego - kin_baseline
+        riv_res = train_view.y_riv - kin_baseline
+        self.res_mu = np.stack([ego_res.mean(axis=0), riv_res.mean(axis=0)], axis=-1)
+        self.res_sd = np.stack([ego_res.std(axis=0), riv_res.std(axis=0)], axis=-1) + 1e-6
+
+        # Frozen evaluation scale used by fair energy score across all models.
+        self.y_scale = train_view.y_ego.std(axis=0) + 1e-6
+
+    def batch(self, view: View, idx: np.ndarray, use_rival: bool, device) -> dict:
+        """Slice ``view`` at ``idx`` and assemble a ready-to-run GPU/CPU tensor dict.
+
+        When ``use_rival=False`` (summary mode), ``riv_seq`` is zeroed so rival
+        telemetry cannot leak into either the encoder or ``last_inc_r``, and
+        ``x1`` retains only the ego residual channel ``(B, H, 1)``.
+        """
         import torch
-        t = lambda a: torch.as_tensor(np.asarray(a, np.float32), device=device)  # noqa: E731
-        riv = V.riv_seq[idx] if use_rival else np.zeros_like(V.riv_seq[idx])
-        ctx = V.ctx[idx]
-        kin = ctx[:, -H:]
-        kin_inc = (np.diff(np.c_[np.zeros(len(idx)), kin], axis=1) - self.inc_mu) / self.inc_sd
-        ctx_s = self.ctx(ctx)
-        ctx_s[:, -H:] = kin / 100.0
-        inc_e_m = np.diff(np.c_[np.zeros(len(idx)), V.y_ego[idx]], axis=1)
-        inc_r_m = np.diff(np.c_[np.zeros(len(idx)), V.y_riv[idx]], axis=1)
-        last_e = V.ego_prog[idx][:, -1] - V.ego_prog[idx][:, -2]
-        last_r = last_e + (riv[:, -1, 0] - riv[:, -2, 0])
-        x1 = np.stack([V.y_ego[idx] - kin, V.y_riv[idx] - kin], -1)
+
+        def to_tensor(array: np.ndarray) -> torch.Tensor:
+            return torch.as_tensor(np.asarray(array, dtype=np.float32), device=device)
+
+        riv_seq = view.riv_seq[idx] if use_rival else np.zeros_like(view.riv_seq[idx])
+        ctx_raw = view.ctx[idx]
+        kin = ctx_raw[:, -H:]
+
+        # Standardise context features; scale kinematic forecast by 1/100 m for neural inputs.
+        ctx_scaled = self.ctx(ctx_raw)
+        ctx_scaled[:, -H:] = kin / 100.0
+
+        # Per-step progress increments (metres and standardised).
+        zeros_col = np.zeros(len(idx))
+        kin_inc = (np.diff(np.c_[zeros_col, kin], axis=1) - self.inc_mu) / self.inc_sd
+        inc_ego_m = np.diff(np.c_[zeros_col, view.y_ego[idx]], axis=1)
+        inc_riv_m = np.diff(np.c_[zeros_col, view.y_riv[idx]], axis=1)
+
+        # Last observed prefix increment (used to seed step 1 in ST-GNN-SSM).
+        ego_prog = view.ego_prog[idx]
+        last_ego_m = ego_prog[:, -1] - ego_prog[:, -2]
+        last_riv_m = last_ego_m + (riv_seq[:, -1, 0] - riv_seq[:, -2, 0])
+
+        # Standardised flow-matching target residual: (B, H, 2) or (B, H, 1).
+        x1 = np.stack([view.y_ego[idx] - kin, view.y_riv[idx] - kin], axis=-1)
         x1 = (x1 - self.res_mu) / self.res_sd
         if not use_rival:
             x1 = x1[..., :1]
-        return {"ego_seq": t(V.ego_seq[idx]), "ego_prog": t(V.ego_prog[idx]), "riv_seq": t(riv),
-                "ctx": t(ctx_s), "kin_inc": t(kin_inc), "inc_e": t((inc_e_m - self.inc_mu) / self.inc_sd),
-                "inc_r": t((inc_r_m - self.inc_mu) / self.inc_sd), "inc_e_m": t(inc_e_m), "inc_r_m": t(inc_r_m),
-                "last_inc_e": t((last_e - self.inc_mu[0]) / self.inc_sd[0]),
-                "last_inc_r": t((last_r - self.inc_mu[0]) / self.inc_sd[0]), "x1": t(x1)}
+
+        return {
+            "ego_seq": to_tensor(view.ego_seq[idx]),
+            "ego_prog": to_tensor(ego_prog),
+            "riv_seq": to_tensor(riv_seq),
+            "ctx": to_tensor(ctx_scaled),
+            "kin_inc": to_tensor(kin_inc),
+            "inc_e": to_tensor((inc_ego_m - self.inc_mu) / self.inc_sd),
+            "inc_r": to_tensor((inc_riv_m - self.inc_mu) / self.inc_sd),
+            "inc_e_m": to_tensor(inc_ego_m),
+            "inc_r_m": to_tensor(inc_riv_m),
+            "last_inc_e": to_tensor((last_ego_m - self.inc_mu[0]) / self.inc_sd[0]),
+            "last_inc_r": to_tensor((last_riv_m - self.inc_mu[0]) / self.inc_sd[0]),
+            "x1": to_tensor(x1),
+        }
 
 
-def distributed_loss(model, loss_fn, device):
-    """Wrap a scalar per-window mean loss; DDP averages equal-sized rank gradients."""
+# ---------------------------------------------------------------------------
+# Training loop (AdamW + OneCycleLR + finite-loss & gradient-norm guards)
+# ---------------------------------------------------------------------------
+
+def train(
+    model,
+    loss_fn,
+    prep: Prep,
+    train_view: View,
+    use_rival: bool,
+    device,
+    epochs: int = 3,
+    bs: int = 512,
+    lr: float = 1e-3,
+    clip: float | None = 1.0,
+    max_steps: int | None = None,
+    seed: int = 0,
+    amp: bool = False,
+    log=print,
+    log_every: int = 50,
+    on_epoch_end=None,
+    on_step_end=None,
+) -> dict:
+    """Train a PyTorch trajectory model on a single GPU or CPU.
+
+    Uses AdamW (weight decay 1e-4), a OneCycleLR schedule (10% warmup), global
+    gradient-norm clipping, and non-finite loss/gradient step skipping.
+
+    Returns:
+        Summary dictionary with wall time, throughput (windows/s), step counts,
+        skipped steps, peak GPU memory, parameter count, and logged history.
+    """
     import torch
-    from torch.nn.parallel import DistributedDataParallel
 
-    class LossModule(torch.nn.Module):
-        def __init__(self):
-            super().__init__()
-            self.model = model
+    if bs <= 0:
+        raise ValueError("batch size must be positive")
 
-        def forward(self, batch):
-            return loss_fn(self.model, batch)
-
-    return DistributedDataParallel(LossModule(), device_ids=[device.index] if device.type == "cuda" else None,
-                                   broadcast_buffers=False)
-
-
-def train(model, loss_fn, prep: Prep, Vtr: View, use_rival: bool, device, epochs: int = 3, bs: int = 512,
-          lr: float = 1e-3, clip: float | None = 1.0, max_steps: int | None = None, seed: int = 0,
-          amp: bool = False, log=print, log_every: int = 50, on_epoch_end=None, on_step_end=None,
-          distributed: bool = False) -> dict:
-    import torch
-    import torch.distributed as dist
-    rank, world = (dist.get_rank(), dist.get_world_size()) if distributed else (0, 1)
-    if bs <= 0 or bs % world:
-        raise ValueError("global batch size must be positive and divisible by the number of ranks")
     torch.manual_seed(seed)
     rng = np.random.default_rng(seed)
     model.to(device)
-    parallel_loss = distributed_loss(model, loss_fn, device) if distributed else None
-    opt = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
-    n = len(Vtr)
-    steps_per_epoch = n // bs
-    total = epochs * steps_per_epoch if max_steps is None else min(max_steps, epochs * steps_per_epoch)
-    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=lr, total_steps=max(total, 1), pct_start=0.1)
+
+    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-4)
+
+    n_windows = len(train_view)
+    steps_per_epoch = n_windows // bs
+    total_steps = (
+        epochs * steps_per_epoch
+        if max_steps is None
+        else min(max_steps, epochs * steps_per_epoch)
+    )
+    scheduler = torch.optim.lr_scheduler.OneCycleLR(
+        optimizer, max_lr=lr, total_steps=max(total_steps, 1), pct_start=0.1
+    )
+
     if device.type == "cuda":
         torch.cuda.reset_peak_memory_stats(device)
-    hist, step, skipped, t0, seen = [], 0, 0, time.time(), 0
-    t_data = 0.0
+
+    history: list[dict] = []
+    step = 0
+    skipped = 0
+    windows_seen = 0
+    data_time_s = 0.0
     last_loss = float("nan")
-    for ep in range(epochs):
+    t_start = time.time()
+
+    for epoch in range(epochs):
         model.train()
-        perm = rng.permutation(n)
-        for i in range(steps_per_epoch):
-            if step >= total:
+        perm = rng.permutation(n_windows)
+
+        for batch_idx in range(steps_per_epoch):
+            if step >= total_steps:
                 break
-            # Every rank generates the same global permutation; split each ORIGINAL
-            # batch rather than changing the number of optimizer/scheduler steps.
-            idx = perm[i * bs + rank * (bs // world):i * bs + (rank + 1) * (bs // world)]
-            td = time.time()
-            b = prep.batch(Vtr, idx, use_rival, device)
-            t_data += time.time() - td
+
+            idx = perm[batch_idx * bs : (batch_idx + 1) * bs]
+
+            t_batch = time.time()
+            batch = prep.batch(train_view, idx, use_rival, device)
+            data_time_s += time.time() - t_batch
+
             with torch.autocast(device_type=device.type, dtype=torch.bfloat16, enabled=amp):
-                loss = parallel_loss(b) if distributed else loss_fn(model, b)
-            reported_loss = loss.detach().clone()
-            if distributed:
-                dist.all_reduce(reported_loss)
-                reported_loss /= world
-            opt.zero_grad(set_to_none=True)
-            if not torch.isfinite(reported_loss):  # all ranks take the same skip branch
-                if distributed:
-                    # Finish DDP's reduction before skipping the optimizer step.
-                    # Otherwise its reducer rejects the next forward as incomplete.
-                    (loss * 0).backward()
-                    opt.zero_grad(set_to_none=True)
+                loss = loss_fn(model, batch)
+
+            optimizer.zero_grad(set_to_none=True)
+
+            # Skip optimizer update if loss exploded to NaN / Inf.
+            if not torch.isfinite(loss):
                 skipped += 1
-                sched.step()
+                scheduler.step()
                 step += 1
-                if step >= total:
-                    break
                 continue
+
             loss.backward()
-            gn = torch.nn.utils.clip_grad_norm_(model.parameters(), clip if clip else 1e9)
-            if not torch.isfinite(gn):
+            grad_norm = torch.nn.utils.clip_grad_norm_(model.parameters(), clip if clip else 1e9)
+
+            if not torch.isfinite(grad_norm):
                 skipped += 1
-                opt.zero_grad(set_to_none=True)
+                optimizer.zero_grad(set_to_none=True)
             else:
-                opt.step()
-            sched.step()
-            last_loss = float(reported_loss)
-            seen += len(idx) * world
+                optimizer.step()
+
+            scheduler.step()
+            last_loss = float(loss.detach())
+            windows_seen += len(idx)
             step += 1
+
             if step % log_every == 0 or step == 1:
-                hist.append({"step": step, "loss": last_loss, "grad_norm": float(gn), "t": time.time() - t0})
-            if on_step_end is not None and rank == 0:
-                on_step_end(step, model, sched.get_last_lr()[0])
-            if step >= total:
-                break
-        if rank == 0:
-            log(f"epoch {ep} loss {last_loss:.4f} steps {step} {seen / max(time.time() - t0, 1e-9):.0f} win/s")
-        stop = bool(on_epoch_end(ep, model)) if on_epoch_end is not None and rank == 0 else False
-        if distributed:
-            decision = [stop]
-            dist.broadcast_object_list(decision, src=0)
-            stop = decision[0]
-        if stop:
-            if rank == 0:
-                log(f"early stop at epoch {ep}")
+                history.append({
+                    "step": step,
+                    "loss": last_loss,
+                    "grad_norm": float(grad_norm),
+                    "t": time.time() - t_start,
+                })
+
+            if on_step_end is not None:
+                on_step_end(step, model, scheduler.get_last_lr()[0])
+
+        elapsed = max(time.time() - t_start, 1e-9)
+        log(f"epoch {epoch} loss {last_loss:.4f} steps {step} {windows_seen / elapsed:.0f} win/s")
+
+        if on_epoch_end is not None and bool(on_epoch_end(epoch, model)):
+            log(f"early stop at epoch {epoch}")
             break
-        if step >= total:
+
+        if step >= total_steps:
             break
+
     if device.type == "cuda":
         torch.cuda.synchronize(device)
-    wall = max(time.time() - t0, 1e-9)
-    return {"wall_s": wall, "windows_per_s": seen / wall, "steps": step, "skipped_steps": skipped,
-            "data_time_frac": t_data / wall,
-            "peak_mem_gb": (torch.cuda.max_memory_allocated(device) / 1e9) if device.type == "cuda" else None,
-            "n_params": int(sum(p.numel() for p in model.parameters())), "history": hist}
+
+    wall_s = max(time.time() - t_start, 1e-9)
+    peak_mem_gb = (
+        torch.cuda.max_memory_allocated(device) / 1e9 if device.type == "cuda" else None
+    )
+
+    return {
+        "wall_s": wall_s,
+        "windows_per_s": windows_seen / wall_s,
+        "steps": step,
+        "skipped_steps": skipped,
+        "data_time_frac": data_time_s / wall_s,
+        "peak_mem_gb": peak_mem_gb,
+        "n_params": int(sum(p.numel() for p in model.parameters())),
+        "history": history,
+    }
 
 
-def timed_sampling(sample_fn, prep: Prep, V: View, use_rival: bool, device, K: int = 20, bs: int = 256,
-                   max_windows: int = 4096, seed: int = 0) -> tuple[np.ndarray, dict]:
+# ---------------------------------------------------------------------------
+# Isolated, reproducible batched sampling with latency measurement
+# ---------------------------------------------------------------------------
+
+def timed_sampling(
+    sample_fn,
+    prep: Prep,
+    view: View,
+    use_rival: bool,
+    device,
+    K: int = 20,
+    bs: int = 256,
+    max_windows: int = 4096,
+    seed: int = 0,
+) -> tuple[np.ndarray, dict]:
+    """Run ``sample_fn(batch, K)`` over ``view`` inside an isolated RNG scope.
+
+    Isolates CPU and CUDA RNG state with ``torch.random.fork_rng`` so validation
+    sampling during training does not disturb the outer training noise stream.
+    """
     import torch
-    # manual_seed touches every visible CUDA generator, even for CPU sampling.
-    # fork_rng also restores CPU state and unwinds safely if batching/sampling fails.
-    with torch.random.fork_rng(devices=list(range(torch.cuda.device_count()))):
+
+    cuda_devices = list(range(torch.cuda.device_count()))
+    with torch.random.fork_rng(devices=cuda_devices):
         torch.manual_seed(seed)
-        idx_all = np.arange(min(len(V), max_windows))
-        outs = []
+        indices = np.arange(min(len(view), max_windows))
+        chunks = []
+
         if device.type == "cuda":
             torch.cuda.synchronize(device)
-        t0 = time.time()
-        for i in range(0, len(idx_all), bs):
-            b = prep.batch(V, idx_all[i:i + bs], use_rival, device)
-            outs.append(sample_fn(b, K).float().cpu().numpy())
+        t_start = time.time()
+
+        for start in range(0, len(indices), bs):
+            batch = prep.batch(view, indices[start : start + bs], use_rival, device)
+            chunks.append(sample_fn(batch, K).float().cpu().numpy())
+
         if device.type == "cuda":
             torch.cuda.synchronize(device)
-        wall = time.time() - t0
-        return np.concatenate(outs, 0), {"windows": int(len(idx_all)), "wall_s": wall,
-                                         "ms_per_window_K": 1e3 * wall / len(idx_all)}
+        wall_s = time.time() - t_start
+
+        samples = np.concatenate(chunks, axis=0)
+        timing = {
+            "windows": int(len(indices)),
+            "wall_s": wall_s,
+            "ms_per_window_K": 1e3 * wall_s / len(indices),
+        }
+        return samples, timing

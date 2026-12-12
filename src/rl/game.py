@@ -1,25 +1,23 @@
-"""Braking-and-gap corridor game (issue #23, proposal Track 2B). Simulator only.
+"""Braking-and-gap corridor game for the offline RL extension (Report Section 8).
 
-Two cars on the calibrated 1-D speed envelope. Each decision step (DT) every car chooses a
-desired longitudinal acceleration in [-1, 1] (fraction of maximum braking / traction).
+Vectorised 1-D two-car game running on the calibrated Bahrain speed envelope.
+At each decision step (``DT = 4/15 s``), each car chooses a normalised
+longitudinal acceleration in ``[-1, 1]`` (full braking to full traction):
 
-Rules
-  corner limit   v_lim(s) = v_env(s) * grip, with a hidden per-car grip factor redrawn every time
-                 the car enters a corner or braking section, so the risk cannot be learned away.
-                 A car more than TOL above its limit in a corner runs wide: its speed is scrubbed to
-                 SCRUB * v_lim, its traction is capped for LOCK_S seconds, and it loses
-                 PEN_BASE_M + PEN_PER_MS * excess-speed metres.
-  aero           the car behind, at time gap tau, has w = exp(-tau / 0.5): its straight-line cap
-                 rises by TOW * w and its corner limit falls by DIRTY * w.
-  no pass-through the car behind may get past only under the pass rule; otherwise it is held
-                 MIN_GAP metres behind and cannot be faster than the car ahead.
-  pass rule      "zone": inside a braking zone with a speed advantage of at least dv_zone.
-                 The unseen evaluation rule also allows a pass on a straight with dv_straight.
-                 A car that has just run wide can always be passed.
-  payoff         zero-sum: metres gained on the opponent plus WIN_BONUS_M for finishing ahead;
-                 reward[i] = d(s_i - s_j) / 10 per step, and the bonus on the last step.
+  * **Corner grip limit**: ``v_lim(s) = v_env(s) * grip``, where hidden per-car
+    grip is redrawn on every corner entry. Exceeding ``(1 + TOL) * v_lim`` in a
+    corner causes the car to run wide: speed is scrubbed to ``SCRUB * v_lim``,
+    traction is capped to 30% for ``LOCK_S`` seconds, and distance is lost in
+    proportion to excess speed.
+  * **Aero coupling**: the car behind gets ``TOW * w`` straight-line speed bonus
+    and ``DIRTY * w`` corner speed penalty, where ``w = exp(-tau / 0.5 s)``.
+  * **No pass-through & pass rule**: the trailing car stays at least ``MIN_GAP``
+    behind unless it meets the passing speed-advantage rule (or the car ahead
+    just ran wide).
+  * **Zero-sum payoff**: relative metres gained over the 40 s episode plus
+    ``WIN_BONUS_M`` for finishing ahead.
 
-Batched over episodes with numpy; car index 0 is the ego (starts behind), 1 the opponent.
+Car index 0 is the attacker (starts behind); car index 1 is the defender.
 """
 from __future__ import annotations
 
@@ -30,24 +28,35 @@ import numpy as np
 
 from src.config import ART, DT
 
-SUB = 5                 # integration sub-steps per decision
-A_BRAKE = 45.0          # m/s^2, as in src/arena/sim.py
-SCRUB, LOCK_S = 0.60, 2.0
-TOL = 0.02               # the hard corner limit is 2% above v_lim; beyond it the car runs wide
-TOW, DIRTY = 0.02, 0.015
-MIN_GAP = 5.0
-PEN_BASE_M, PEN_PER_MS = 10.0, 2.0    # distance lost when running wide: base + per m/s of excess
-WIN_BONUS_M = 600.0     # finishing ahead is worth this many metres of relative progress
-LOOK = np.arange(0, 400, 25.0)          # envelope look-ahead offsets in the observation (m)
-OBS_DIM = 9 + len(LOOK)
+
+# ---------------------------------------------------------------------------
+# Game physics & reward constants
+# ---------------------------------------------------------------------------
+
+SUB = 5                         # Euler integration sub-steps per decision
+A_BRAKE = 45.0                  # max braking deceleration (m/s^2)
+SCRUB = 0.60                    # speed fraction retained after running wide
+LOCK_S = 2.0                    # traction-lock penalty duration (s)
+TOL = 0.02                      # corner overspeed tolerance before running wide
+TOW = 0.02                      # slipstream straight-line bonus
+DIRTY = 0.015                   # dirty-air corner speed penalty
+MIN_GAP = 5.0                   # minimum following gap when blocked (m)
+PEN_BASE_M = 10.0               # base distance lost on a wide moment (m)
+PEN_PER_MS = 2.0                # extra distance lost per m/s excess speed
+WIN_BONUS_M = 600.0             # terminal bonus for finishing ahead (m)
+LOOK = np.arange(0, 400, 25.0)  # envelope lookahead offsets in observation (m)
+OBS_DIM = 9 + len(LOOK)         # total observation dimensionality (25)
 
 
-def a_max(v):
-    return np.clip(14.0 - 0.09 * v, 2.0, 12.0)
+def a_max(speed):
+    """Speed-dependent maximum traction acceleration (m/s^2)."""
+    return np.clip(14.0 - 0.09 * speed, 2.0, 12.0)
 
 
 @dataclass(frozen=True)
 class PassRule:
+    """Speed advantage (m/s) required to pass in a braking zone or on a straight."""
+
     dv_zone: float = 2.0
     dv_straight: float = np.inf
 
@@ -57,181 +66,269 @@ UNSEEN_RULE = PassRule(dv_zone=3.5, dv_straight=8.0)
 
 
 def load_track() -> dict:
+    """Load the calibrated Bahrain speed envelope and derive corner & braking masks."""
     cal = json.loads((ART / "stage3_arena" / "arena_calibration.json").read_text())
-    v_env = np.asarray(cal["v_env"], float)
-    dv = np.gradient(v_env)
-    bz = dv < -0.02
-    n = len(v_env)
-    zone = np.convolve(np.r_[bz, bz[:60]].astype(int), np.ones(61, int), "valid")[:n] > 0   # zone within 60 m
-    corner = (v_env < 0.85 * v_env.max()) | bz        # limit applies in corners and on every braking metre
-    return {"v_env": v_env, "L": n, "zone": zone, "corner": corner}
+    v_env = np.asarray(cal["v_env"], dtype=float)
+    n_m = len(v_env)
 
+    brake_m = np.gradient(v_env) < -0.02
+    zone = np.convolve(np.r_[brake_m, brake_m[:60]].astype(int), np.ones(61, int), "valid")[:n_m] > 0
+    corner = (v_env < 0.85 * v_env.max()) | brake_m
+    return {"v_env": v_env, "L": n_m, "zone": zone, "corner": corner}
+
+
+# ---------------------------------------------------------------------------
+# Vectorised two-car environment
+# ---------------------------------------------------------------------------
 
 class Game:
-    """Vectorised two-car game. step() takes actions (n, 2) in [-1, 1]."""
+    """Batched ``n``-episode two-car corridor game. ``step()`` takes actions ``(n, 2)``."""
 
-    def __init__(self, track: dict, n: int, seed: int, rule: PassRule = TRAIN_RULE, horizon_s: float = 40.0,
-                 grip_mean: float = 1.05, grip_sd: float = 0.02):
-        self.tr, self.n, self.rule = track, n, rule
+    def __init__(
+        self,
+        track: dict,
+        n: int,
+        seed: int,
+        rule: PassRule = TRAIN_RULE,
+        horizon_s: float = 40.0,
+        grip_mean: float = 1.05,
+        grip_sd: float = 0.02,
+    ):
+        self.tr = track
+        self.n = n
+        self.rule = rule
         self.T = int(round(horizon_s / DT))
+
         rng = np.random.default_rng(seed)
         self.rng_grip = np.random.default_rng(seed + 7919)
-        self.grip_mean, self.grip_sd = grip_mean, grip_sd
-        self.was_corner = np.zeros((n, 2), bool)
-        L, v_env = track["L"], track["v_env"]
-        start = rng.uniform(0, L, n)
-        v0 = np.interp(start, np.arange(L), v_env)
-        gap = rng.uniform(0.3, 1.0, n) * v0
-        self.s = np.stack([start, start + gap], 1)                  # ego behind
-        self.v = 0.97 * np.stack([v0, np.interp((start + gap) % L, np.arange(L), v_env)], 1)
+        self.grip_mean = grip_mean
+        self.grip_sd = grip_sd
+        self.was_corner = np.zeros((n, 2), dtype=bool)
+
+        lap_len, v_env = track["L"], track["v_env"]
+        track_grid = np.arange(lap_len)
+
+        # Spawn attacker (car 0) 0.3–1.0 s behind defender (car 1) at a random track position.
+        start_s = rng.uniform(0.0, lap_len, n)
+        v0_att = np.interp(start_s, track_grid, v_env)
+        gap_m = rng.uniform(0.3, 1.0, n) * v0_att
+
+        self.s = np.stack([start_s, start_s + gap_m], axis=1)
+        self.v = 0.97 * np.stack([v0_att, np.interp((start_s + gap_m) % lap_len, track_grid, v_env)], axis=1)
         self.grip = np.clip(grip_mean + grip_sd * rng.standard_normal((n, 2)), 0.97, 1.10)
+
         self.lock = np.zeros((n, 2))
         self.prev_a = np.zeros((n, 2))
         self.brk = np.zeros((n, 2))
         self.t = 0
-        self.stats = {"overshoot": np.zeros((n, 2), int), "passes": np.zeros((n, 2), int)}
+        self.stats = {"overshoot": np.zeros((n, 2), dtype=int), "passes": np.zeros((n, 2), dtype=int)}
         self.rel0 = self.s[:, 0] - self.s[:, 1]
 
-    # ------------------------------------------------------------------------------------
-    def _env(self, s):
-        return self.tr["v_env"][(s % self.tr["L"]).astype(int)]
+    def _env(self, pos: np.ndarray) -> np.ndarray:
+        return self.tr["v_env"][(pos % self.tr["L"]).astype(int)]
 
     def obs(self, car: int) -> np.ndarray:
-        """Observation of `car`: own speed, signed gap, closing speed, order, opponent brake, own last
-        action, zone flag, traction lock, elapsed-time fraction, and the envelope ahead."""
-        o = 1 - car
-        s, v = self.s[:, car], self.v[:, car]
-        gap = self.s[:, o] - s                                         # > 0: opponent ahead
-        look = np.stack([self._env(s + d) for d in LOOK], 1) / 80.0
-        zone = self.tr["zone"][(s % self.tr["L"]).astype(int)]
-        return np.concatenate([np.stack([v / 80.0, np.clip(gap, -150, 150) / 50.0, (v - self.v[:, o]) / 10.0,
-                                         (gap > 0).astype(float), self.brk[:, o], self.prev_a[:, car],
-                                         zone.astype(float), self.lock[:, car],
-                                         np.full(self.n, self.t / self.T)], 1), look], 1).astype(np.float32)
+        """Build 25-D observation vector ``(n, OBS_DIM)`` for ``car`` (0 or 1)."""
+        opp = 1 - car
+        pos, vel = self.s[:, car], self.v[:, car]
+        gap = self.s[:, opp] - pos  # > 0 when opponent is ahead
 
-    def step(self, act: np.ndarray):
-        act = np.clip(np.asarray(act, float), -1.0, 1.0)
+        lookahead = np.stack([self._env(pos + d) for d in LOOK], axis=1) / 80.0
+        in_zone = self.tr["zone"][(pos % self.tr["L"]).astype(int)].astype(float)
+
+        scalars = np.stack(
+            [
+                vel / 80.0,
+                np.clip(gap, -150.0, 150.0) / 50.0,
+                (vel - self.v[:, opp]) / 10.0,
+                (gap > 0.0).astype(float),
+                self.brk[:, opp],
+                self.prev_a[:, car],
+                in_zone,
+                self.lock[:, car],
+                np.full(self.n, self.t / self.T),
+            ],
+            axis=1,
+        )
+        return np.concatenate([scalars, lookahead], axis=1).astype(np.float32)
+
+    def step(self, actions: np.ndarray) -> tuple[np.ndarray, bool]:
+        """Advance all episodes by one ``DT`` decision step and return ``(rewards, done)``."""
+        act = np.clip(np.asarray(actions, dtype=float), -1.0, 1.0)
         rel_before = self.s[:, 0] - self.s[:, 1]
         h = DT / SUB
-        L = self.tr["L"]
-        idx = np.arange(self.n)
+        lap_len = self.tr["L"]
+        ep_idx = np.arange(self.n)
+
         for _ in range(SUB):
-            behind = np.argmin(self.s, 1)                              # index of the car behind
+            behind = np.argmin(self.s, axis=1)
             ahead = 1 - behind
-            gap = self.s[idx, ahead] - self.s[idx, behind]
-            w = np.exp(-(gap / np.maximum(self.v[idx, behind], 1.0)) / 0.5)
-            pos = (self.s % L).astype(int)
-            corner, zone = self.tr["corner"][pos], self.tr["zone"][pos]
-            enter = corner & ~self.was_corner
-            if enter.any():
-                new = np.clip(self.grip_mean + self.grip_sd * self.rng_grip.standard_normal((self.n, 2)), 0.95, 1.12)
-                self.grip = np.where(enter, new, self.grip)
-            self.was_corner = corner
-            lim = self._env(self.s) * self.grip
-            aero = np.zeros((self.n, 2))
-            aero[idx, behind] = w
-            lim = lim * np.where(corner, 1 - DIRTY * aero, 1 + TOW * aero)
-            amax = a_max(self.v) * np.where(self.lock > 0, 0.3, 1.0)
-            acc = np.where(act >= 0, act * amax, act * A_BRAKE)
-            v_new = np.maximum(self.v + acc * h, 5.0)
-            over = (v_new > lim * (1 + TOL)) & corner
-            # corners: no clipping below the hard limit (clipping would be free braking);
-            # straights: the power-limited cap
-            v_new = np.where(over, SCRUB * lim, np.where(corner, v_new, np.minimum(v_new, lim)))
-            self.stats["overshoot"] += over
-            self.lock = np.where(over, LOCK_S, np.maximum(self.lock - h, 0.0))
-            # running wide also costs distance, growing with the excess speed, so that never braking
-            # cannot beat braking properly
-            s_new = self.s + v_new * h - over * (PEN_BASE_M + PEN_PER_MS * np.maximum(self.v + acc * h - lim, 0.0))
-            # pass resolution for the car behind
-            sb, sa = s_new[idx, behind], s_new[idx, ahead]
-            contact = sb > sa - MIN_GAP
-            dv = v_new[idx, behind] - v_new[idx, ahead]
-            zb = zone[idx, behind]
-            wide = self.lock[idx, ahead] > 0
-            ok = contact & (((dv >= self.rule.dv_zone) & zb) | ((dv >= self.rule.dv_straight) & ~zb) | wide)
-            # a successful pass needs the car to actually get ahead; until then it may close in
-            blocked = contact & ~ok
-            s_new[idx[blocked], behind[blocked]] = sa[blocked] - MIN_GAP
-            v_new[idx[blocked], behind[blocked]] = np.minimum(v_new[idx[blocked], behind[blocked]],
-                                                              v_new[idx[blocked], ahead[blocked]])
-            passed = ok & (sb > sa)
-            self.stats["passes"][idx[passed], behind[passed]] += 1
-            self.s, self.v = s_new, v_new
+            gap = self.s[ep_idx, ahead] - self.s[ep_idx, behind]
+            wake = np.exp(-(gap / np.maximum(self.v[ep_idx, behind], 1.0)) / 0.5)
+
+            pos_idx = (self.s % lap_len).astype(int)
+            in_corner = self.tr["corner"][pos_idx]
+            in_zone = self.tr["zone"][pos_idx]
+
+            # Redraw hidden corner grip whenever a car enters a new corner section.
+            entering = in_corner & ~self.was_corner
+            if entering.any():
+                fresh_grip = np.clip(
+                    self.grip_mean + self.grip_sd * self.rng_grip.standard_normal((self.n, 2)),
+                    0.95,
+                    1.12,
+                )
+                self.grip = np.where(entering, fresh_grip, self.grip)
+            self.was_corner = in_corner
+
+            # Effective speed limit including aero wake (dirty air in corners, tow on straights).
+            v_lim = self._env(self.s) * self.grip
+            aero_w = np.zeros((self.n, 2))
+            aero_w[ep_idx, behind] = wake
+            v_lim = v_lim * np.where(in_corner, 1.0 - DIRTY * aero_w, 1.0 + TOW * aero_w)
+
+            # Integrate acceleration and apply run-wide penalties if exceeding corner limit.
+            max_tr = a_max(self.v) * np.where(self.lock > 0.0, 0.3, 1.0)
+            accel = np.where(act >= 0.0, act * max_tr, act * A_BRAKE)
+            v_raw = np.maximum(self.v + accel * h, 5.0)
+            overshot = (v_raw > v_lim * (1.0 + TOL)) & in_corner
+
+            v_next = np.where(overshot, SCRUB * v_lim, np.where(in_corner, v_raw, np.minimum(v_raw, v_lim)))
+            self.stats["overshoot"] += overshot
+            self.lock = np.where(overshot, LOCK_S, np.maximum(self.lock - h, 0.0))
+
+            excess_v = np.maximum(self.v + accel * h - v_lim, 0.0)
+            s_next = self.s + v_next * h - overshot * (PEN_BASE_M + PEN_PER_MS * excess_v)
+
+            # Resolve passing vs blocking for the car behind.
+            s_behind = s_next[ep_idx, behind]
+            s_ahead = s_next[ep_idx, ahead]
+            contact = s_behind > s_ahead - MIN_GAP
+            dv = v_next[ep_idx, behind] - v_next[ep_idx, ahead]
+            zone_behind = in_zone[ep_idx, behind]
+            ahead_wide = self.lock[ep_idx, ahead] > 0.0
+
+            can_pass = contact & (
+                ((dv >= self.rule.dv_zone) & zone_behind)
+                | ((dv >= self.rule.dv_straight) & ~zone_behind)
+                | ahead_wide
+            )
+            blocked = contact & ~can_pass
+            s_next[ep_idx[blocked], behind[blocked]] = s_ahead[blocked] - MIN_GAP
+            v_next[ep_idx[blocked], behind[blocked]] = np.minimum(
+                v_next[ep_idx[blocked], behind[blocked]],
+                v_next[ep_idx[blocked], ahead[blocked]],
+            )
+
+            passed = can_pass & (s_behind > s_ahead)
+            self.stats["passes"][ep_idx[passed], behind[passed]] += 1
+            self.s, self.v = s_next, v_next
+
         self.brk = (act < -0.2).astype(float)
         self.prev_a = act
         self.t += 1
-        rel = self.s[:, 0] - self.s[:, 1]
-        r = (rel - rel_before) / 10.0
+
+        rel_now = self.s[:, 0] - self.s[:, 1]
+        reward = (rel_now - rel_before) / 10.0
         done = self.t >= self.T
         if done:
-            r = r + WIN_BONUS_M / 10.0 * np.where(rel > 0, 1.0, -1.0) / 2 + WIN_BONUS_M / 20.0
-        return np.stack([r, -r], 1), done
+            reward = reward + WIN_BONUS_M / 10.0 * np.where(rel_now > 0.0, 1.0, -1.0) / 2.0 + WIN_BONUS_M / 20.0
+
+        return np.stack([reward, -reward], axis=1), done
 
     def payoff_m(self) -> np.ndarray:
-        """Metres the ego gained on the opponent since the start."""
-        rel = self.s[:, 0] - self.s[:, 1]
-        return rel - self.rel0 + WIN_BONUS_M * (rel > 0)
+        """Total episode payoff in metres: relative progress gained + terminal win bonus."""
+        rel_now = self.s[:, 0] - self.s[:, 1]
+        return rel_now - self.rel0 + WIN_BONUS_M * (rel_now > 0.0)
 
 
-# ---- scripted policies ----------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Scripted reference drivers & rollout runner
+# ---------------------------------------------------------------------------
+
 @dataclass(frozen=True)
 class Scripted:
-    """Envelope tracker. margin: target speed relative to the envelope; shift: brakes this many
-    metres later; dive: extra margin when attacking (behind, within 0.5 s, approaching a zone);
-    defend: extra margin when ahead with the opponent within 0.6 s and not dropping back;
-    noise: sd of Gaussian action noise."""
+    """Lookahead speed-envelope driver with optional dive, defence, and action noise."""
+
     name: str
-    margin: float = 0.0
-    shift: float = 0.0
-    dive: float = 0.0
-    defend: float = 0.0
-    noise: float = 0.0
+    margin: float = 0.0     # target speed bonus relative to envelope
+    shift: float = 0.0      # late-braking shift (m)
+    dive: float = 0.0       # extra margin when attacking into a braking zone
+    defend: float = 0.0     # extra margin when defending a braking zone
+    noise: float = 0.0      # Gaussian action noise std
 
-    def act(self, g: Game, car: int, rng: np.random.Generator) -> np.ndarray:
-        o = 1 - car
-        s, v = g.s[:, car], g.v[:, car]
-        gap = g.s[:, o] - s
-        tau = np.abs(gap) / np.maximum(v, 1.0)
-        zone = g.tr["zone"][(s % g.tr["L"]).astype(int)]
-        margin = np.full(g.n, float(self.margin))
-        margin += self.dive * ((gap > 0) & (tau < 0.5) & zone)
-        margin += self.defend * ((gap < 0) & (tau < 0.6) & (g.v[:, o] - v > -1.0) & zone)
-        d = np.arange(5.0, 305.0, 10.0)
-        tgt = np.stack([g._env(s + np.maximum(x - self.shift, 0.0)) for x in d], 1) * (1 + margin[:, None])
-        need = ((tgt ** 2 - v[:, None] ** 2) / (2 * d[None, :])).min(1)      # most demanding deceleration ahead
-        now = (g._env(s + v * DT) * (1 + margin) - v) / DT                    # do not overshoot the target next step
-        acc = np.minimum(need, now)
-        a = np.where(acc >= 0, np.minimum(acc / a_max(v), 1.0), np.clip(acc / A_BRAKE * 1.1, -1.0, 0.0))
-        if self.noise > 0:
-            a = a + self.noise * rng.standard_normal(g.n)
-        return np.clip(a, -1.0, 1.0)
+    def act(self, game: Game, car: int, rng: np.random.Generator) -> np.ndarray:
+        opp = 1 - car
+        pos, vel = game.s[:, car], game.v[:, car]
+        gap = game.s[:, opp] - pos
+        tau = np.abs(gap) / np.maximum(vel, 1.0)
+        in_zone = game.tr["zone"][(pos % game.tr["L"]).astype(int)]
+
+        margin = np.full(game.n, float(self.margin))
+        margin += self.dive * ((gap > 0.0) & (tau < 0.5) & in_zone)
+        margin += self.defend * ((gap < 0.0) & (tau < 0.6) & (game.v[:, opp] - vel > -1.0) & in_zone)
+
+        look_d = np.arange(5.0, 305.0, 10.0)
+        targets = np.stack([game._env(pos + np.maximum(d - self.shift, 0.0)) for d in look_d], axis=1) * (
+            1.0 + margin[:, None]
+        )
+        # Most demanding kinematic deceleration needed to make every upcoming corner.
+        needed_acc = ((targets**2 - vel[:, None] ** 2) / (2.0 * look_d[None, :])).min(axis=1)
+        immediate_acc = (game._env(pos + vel * DT) * (1.0 + margin) - vel) / DT
+        accel = np.minimum(needed_acc, immediate_acc)
+
+        action = np.where(
+            accel >= 0.0,
+            np.minimum(accel / a_max(vel), 1.0),
+            np.clip(accel / A_BRAKE * 1.1, -1.0, 0.0),
+        )
+        if self.noise > 0.0:
+            action = action + self.noise * rng.standard_normal(game.n)
+        return np.clip(action, -1.0, 1.0)
 
 
-POOL = [Scripted("cautious", margin=0.0, noise=0.05),
-        Scripted("nominal", margin=0.03, noise=0.05),
-        Scripted("pusher", margin=0.05, noise=0.05),
-        Scripted("diver", margin=0.03, dive=0.03, noise=0.05),
-        Scripted("erratic", margin=0.03, noise=0.25)]
-# held out of the data: reacts to pressure by braking later, and is a little quicker everywhere
+# Five behaviour policies logged in the offline dataset, plus one held-out defender.
+POOL = [
+    Scripted("cautious", margin=0.0, noise=0.05),
+    Scripted("nominal", margin=0.03, noise=0.05),
+    Scripted("pusher", margin=0.05, noise=0.05),
+    Scripted("diver", margin=0.03, dive=0.03, noise=0.05),
+    Scripted("erratic", margin=0.03, noise=0.25),
+]
 HELD_OUT = Scripted("reactive_defender", margin=0.03, defend=0.03, noise=0.05)
 
 
-def play(track, ego, opp, n: int, seed: int, rule: PassRule = TRAIN_RULE, log: bool = False):
-    """Roll out n episodes. ego / opp are objects with .act(game, car, rng). Returns summary (+ log)."""
-    g = Game(track, n, seed, rule)
+def play(
+    track: dict,
+    ego,
+    opp,
+    n: int,
+    seed: int,
+    rule: PassRule = TRAIN_RULE,
+    log: bool = False,
+) -> dict:
+    """Roll out ``n`` episodes of ``ego`` vs. ``opp`` and return payoffs (+ optional transitions)."""
+    game = Game(track, n, seed, rule)
     rng = np.random.default_rng(seed + 1)
-    rec = {"obs": [], "act": [], "rew": []} if log else None
+    traj_log = {"obs": [], "act": [], "rew": []} if log else None
+
     done = False
     while not done:
-        o0 = g.obs(0) if log else None
-        a = np.stack([ego.act(g, 0, rng), opp.act(g, 1, rng)], 1)
-        r, done = g.step(a)
+        obs_ego = game.obs(0) if log else None
+        actions = np.stack([ego.act(game, 0, rng), opp.act(game, 1, rng)], axis=1)
+        rewards, done = game.step(actions)
         if log:
-            rec["obs"].append(o0); rec["act"].append(a[:, 0].astype(np.float32)); rec["rew"].append(r[:, 0].astype(np.float32))
-    out = {"payoff_m": g.payoff_m(), "ahead": g.s[:, 0] > g.s[:, 1], "overshoot": g.stats["overshoot"][:, 0],
-           "passes": g.stats["passes"][:, 0]}
+            traj_log["obs"].append(obs_ego)
+            traj_log["act"].append(actions[:, 0].astype(np.float32))
+            traj_log["rew"].append(rewards[:, 0].astype(np.float32))
+
+    result = {
+        "payoff_m": game.payoff_m(),
+        "ahead": game.s[:, 0] > game.s[:, 1],
+        "overshoot": game.stats["overshoot"][:, 0],
+        "passes": game.stats["passes"][:, 0],
+    }
     if log:
-        rec["final_obs"] = g.obs(0)
-        out["log"] = {k: (np.stack(v, 1) if isinstance(v, list) else v) for k, v in rec.items()}
-    return out
+        traj_log["final_obs"] = game.obs(0)
+        result["log"] = {k: (np.stack(v, axis=1) if isinstance(v, list) else v) for k, v in traj_log.items()}
+    return result
